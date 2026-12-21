@@ -36,6 +36,7 @@ import com.shangkeschedule.navigation.removeFlowInCurrentTabSegment
 import com.shangkeschedule.tool.AppExternalLinks
 import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.tool.ExternalTextImport
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.ui.adapters.AdapterStatusScreen
 import com.shangkeschedule.ui.agenda.AgendaScreen
 import com.shangkeschedule.ui.cert.CertExamScreen
@@ -268,10 +269,10 @@ fun ScreenContent(
     var showStarPrompt by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        runCatching {
-            if (appSettingsRepository.getAppSettingsOnce().starPromptShown) return@runCatching
+        runSuspendCatching {
+            if (appSettingsRepository.getAppSettingsOnce().starPromptShown) return@runSuspendCatching
             val oldestTableAt = courseTableRepository.getAllCourseTables().first()
-                .minOfOrNull { it.createdAt } ?: return@runCatching
+                .minOfOrNull { it.createdAt } ?: return@runSuspendCatching
             val ageDays = (Clock.System.now().toEpochMilliseconds() - oldestTableAt) / MILLIS_PER_DAY
             if (ageDays >= STAR_PROMPT_MIN_TABLE_AGE_DAYS) showStarPrompt = true
         }
@@ -279,12 +280,12 @@ fun ScreenContent(
 
     fun handleImportSuccess(importedTableId: String? = null) {
         scope.launch {
-            val currentTableId = runCatching {
+            val currentTableId = runSuspendCatching {
                 courseConversionRepository.getCurrentTableId()
             }.getOrNull()
 
             if (!importedTableId.isNullOrBlank() && importedTableId != currentTableId) {
-                runCatching {
+                runSuspendCatching {
                     appSettingsRepository.updateCurrentCourseTableId(importedTableId)
                 }.onFailure { AppLog.w("App", "切换到导入的新课表失败", it) }
             }

@@ -13,6 +13,7 @@ import com.shangkeschedule.data.db.widget.WidgetCourse
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.notification.plan.ReminderEngine
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.flow.first
 import org.koin.core.annotation.Single
 import kotlinx.datetime.DateTimeUnit
@@ -103,13 +104,13 @@ class DynamicIslandManager(
         val today = Clock.System.now()
             .toLocalDateTime(TimeZone.currentSystemDefault())
             .date
-        val courses = runCatching {
+        val courses = runSuspendCatching {
             widgetRepository
                 .getWidgetCoursesByDateRange(today.toString(), today.plusDaysCompat(6).toString())
                 .first()
         }.getOrDefault(emptyList())
         val now = System.currentTimeMillis()
-        val skipped = runCatching { appSettingsRepository.getAppSettingsOnce().skippedDates }
+        val skipped = runSuspendCatching { appSettingsRepository.getAppSettingsOnce().skippedDates }
             .getOrDefault(emptySet())
         for (i in 0L..6L) {
             val date = today.plusDaysCompat(i.toInt())

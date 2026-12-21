@@ -9,6 +9,7 @@ import com.shangkeschedule.data.model.AppThemeMode
 import com.shangkeschedule.data.model.AppThemePreset
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.StyleSettingsRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,7 +73,7 @@ class ThemeShareViewModel(
     /** 读取当前主题（预设 + 深浅模式 + 整份样式）并编码成分享串；任何一步失败返回 null。 */
     private suspend fun currentSnapshot(): Pair<ThemeShareContent, AppSettingsModel>? =
         withContext(Dispatchers.Default) {
-            runCatching {
+            runSuspendCatching {
                 val settings = appSettingsRepository.getAppSettingsOnce()
                 val content = ThemeShareContent(
                     preset = settings.themePreset.value,
@@ -133,7 +134,7 @@ class ThemeShareViewModel(
                 return@launch
             }
             val ok = withContext(Dispatchers.IO) {
-                runCatching {
+                runSuspendCatching {
                     // 1) 先落预设：骨架与「配色为空时」的回落色板都以它为准。
                     appSettingsRepository.updateThemePreset(AppThemePreset.fromString(content.preset))
                     // 2) 深浅模式（仓库没有单独的 setter，按既有做法整包写回）。

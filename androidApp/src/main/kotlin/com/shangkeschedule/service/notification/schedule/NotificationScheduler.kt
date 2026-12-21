@@ -7,6 +7,7 @@ import com.shangkeschedule.data.repository.MorningAlarmSemesterRepository
 import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.notification.plan.ReminderEngine
 import com.shangkeschedule.service.DynamicIslandManager
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.service.notification.alarm.AlarmScheduler
 import com.shangkeschedule.service.notification.control.AutoModeScheduler
 import com.shangkeschedule.service.notification.morning.MorningAlarmScheduler
@@ -117,11 +118,11 @@ class NotificationScheduler(
 
         // 考试倒计时提醒（G3）：只依赖「日程」里的考试条目，与课程读库无关，
         // 因此放在课程读取**之前** —— 课程库读失败时它仍应正常更新（考试照旧要倒计时）。
-        runCatching { examCountdownNotifier.sync(settings.examCountdownReminderEnabled, today) }
+        runSuspendCatching { examCountdownNotifier.sync(settings.examCountdownReminderEnabled, today) }
             .onFailure { Log.w(TAG, "考试倒计时提醒失败，不影响其余排程: ${it.message}") }
 
         // 单次读库，供三套调度共用（旧版各读一次，且读的是不同的日期范围）
-        val courses = runCatching {
+        val courses = runSuspendCatching {
             widgetRepository.getWidgetCoursesByDateRange(
                 today.toString(),
                 today.plus(WINDOW_DAYS, DateTimeUnit.DAY).toString()
@@ -134,13 +135,13 @@ class NotificationScheduler(
             // 而用户关闭开关的那一刻很可能正好读库失败，漏了就是永久残留。
             // 关闭开关时即使读库失败也独立清理对应旧排程与通知，避免旧闹钟继续发通知
             if (!settings.reminderEnabled) {
-                runCatching {
+                runSuspendCatching {
                     alarms.cancelCourseReminders()
                     courseReminders.clearNotifications()
                 }.onFailure { Log.w(TAG, "关闭课前提醒时清理旧排程失败: ${it.message}") }
             }
             if (!settings.nextClassNotificationEnabled) {
-                runCatching {
+                runSuspendCatching {
                     nextClassNotifier.cancel()
                     NextClassNotificationWorker.cancel(context)
                 }.onFailure { Log.w(TAG, "撤下「下一节课」常驻通知失败: ${it.message}") }
@@ -212,7 +213,7 @@ class NotificationScheduler(
         // 灵动岛窗口此前**没有任何外部触发点**（只靠自己的 START 闹钟自举，而 START 闹钟
         // 又要靠本方法排出来）→ 开机 / 设置变更 / 课表变更后窗口永远不重排。
         // KDoc 早已声明「由 SyncManager 在同步完成时调用」，这里补上缺失的那一环。
-        runCatching { dynamicIsland?.sync() }
+        runSuspendCatching { dynamicIsland?.sync() }
             .onFailure { Log.w(TAG, "灵动岛窗口重排失败，不影响其余排程: ${it.message}") }
 
         // 小组件「课表边界」精确闹钟（v4.67.36）：在每节课的开始前 15 分 / 开始 /
@@ -222,7 +223,7 @@ class NotificationScheduler(
         // 复用上面已读好的 [effective]（已剔除跳过日），不再多读一次库。
         // 组件上的静态内容（日期、课名、颜色）仍由 tick 与数据变更驱动 —— 两类刷新职责不同，
         // 这里只管时间推进，因此不必也不应取代 tick（见 WidgetRefreshAlarmReceiver 的 KDoc）。
-        runCatching {
+        runSuspendCatching {
             WidgetBoundaryAlarmScheduler(context).reschedule(effective, today, now)
         }.onFailure { Log.w(TAG, "小组件边界刷新排程失败，不影响其余排程: ${it.message}") }
 
@@ -239,7 +240,7 @@ class NotificationScheduler(
         // schedule() 同请求码 FLAG_UPDATE_CURRENT 顶替，幂等；hasAnyWidget 守卫与
         // 其余 5 处挂锚点调用点（WorkManagerHelper / onEnabled / 升级 / 时间变更 /
         // 触发自续）口径一致 —— 无组件用户不多挂零点闹钟。
-        runCatching {
+        runSuspendCatching {
             if (WorkManagerHelper.hasAnyWidget(context.applicationContext)) {
                 WidgetDayBoundaryAlarmScheduler(context).schedule(now = now)
             }
@@ -261,7 +262,7 @@ class NotificationScheduler(
         //
         // 失败不影响任何排程结果：组件刷新失败的后果只是「下次 tick 再刷一次」，
         // 而反过来让整个重排失败则会导致当日提醒真空。
-        runCatching {
+        runSuspendCatching {
             updateAllWidgets(context.applicationContext, WidgetRefreshReason.REQUIRED)
         }.onFailure { Log.w(TAG, "小组件重绘失败，不影响其余排程: ${it.message}") }
 

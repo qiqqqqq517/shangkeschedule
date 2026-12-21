@@ -2,6 +2,7 @@ package com.shangkeschedule.ui.schedule
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.data.db.main.CourseTable
 import com.shangkeschedule.data.db.main.CourseWithWeeks
 import com.shangkeschedule.data.db.main.TimeSlot
@@ -407,7 +408,7 @@ class WeeklyScheduleViewModel(
 
     fun deleteCourseWeekOccurrence(courseId: String, weekNumber: Int) {
         viewModelScope.launch {
-            val succeeded = runCatching {
+            val succeeded = runSuspendCatching {
                 courseTableRepository.deleteCourseWeekOccurrence(courseId, weekNumber)
             }.isSuccess
             _deleteOccurrenceResult.emit(succeeded)

@@ -7,6 +7,7 @@ import com.shangkeschedule.data.db.main.CourseTableConfig
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
 import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -153,7 +154,7 @@ class ManageCourseTablesViewModel(
      *
      * @return true 表示已成功写入库
      */
-    suspend fun createNewCourseTableNow(newTableName: String): Boolean = runCatching {
+    suspend fun createNewCourseTableNow(newTableName: String): Boolean = runSuspendCatching {
         courseTableRepository.createNewCourseTable(newTableName)
         true
     }.getOrElse { e ->
@@ -173,7 +174,7 @@ class ManageCourseTablesViewModel(
      *
      * @return true 表示已成功写入库
      */
-    suspend fun updateCourseTableNow(updatedCourseTable: CourseTable): Boolean = runCatching {
+    suspend fun updateCourseTableNow(updatedCourseTable: CourseTable): Boolean = runSuspendCatching {
         courseTableRepository.updateCourseTable(updatedCourseTable)
         true
     }.getOrElse { e ->

@@ -239,158 +239,235 @@ fun BackupScreen(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
 
-            CardGroup(title = stringResource(Res.string.section_data_maintenance)) {
-                MenuActionItem(
-                    title = stringResource(Res.string.item_backup_data),
-                    subtitle = stringResource(Res.string.desc_backup_data),
-                    icon = vectorResource(Res.drawable.upload_24px),
-                    enabled = !state.isBusy,
-                    onClick = { showBackupTargetDialog = true }
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal),
-                    color = appColors().divider,
-                    thickness = 0.5.dp
-                )
-                MenuActionItem(
-                    title = stringResource(Res.string.item_restore_data),
-                    subtitle = stringResource(Res.string.desc_restore_data),
-                    icon = vectorResource(Res.drawable.download_24px),
-                    enabled = !state.isBusy,
-                    onClick = { showRestoreTargetDialog = true }
-                )
-            }
+            BackupMaintenanceCard(
+                isBusy = state.isBusy,
+                onBackupClick = { showBackupTargetDialog = true },
+                onRestoreClick = { showRestoreTargetDialog = true }
+            )
 
-            CardGroup(title = stringResource(Res.string.section_service_config)) {
-                MenuActionItem(
-                    title = stringResource(Res.string.item_webdav_config),
-                    subtitle = when {
-                        state.baseUrl.isBlank() -> stringResource(Res.string.desc_webdav_unconfigured)
-                        state.legacyInsecureWarning -> stringResource(Res.string.backup_webdav_legacy_insecure_warning)
-                        else -> stringResource(Res.string.desc_webdav_connected, state.baseUrl)
-                    },
-                    icon = vectorResource(Res.drawable.cloud_24px),
-                    onClick = { showConfigDialog = true }
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal),
-                    color = appColors().divider,
-                    thickness = 0.5.dp
-                )
-                SettingItem(
-                    title = stringResource(Res.string.item_webdav_auto_sync),
-                    subtitle = when {
-                        state.baseUrl.isBlank() -> stringResource(Res.string.desc_webdav_auto_sync_unconfigured)
-                        state.legacyInsecureWarning -> stringResource(Res.string.backup_webdav_legacy_insecure_warning)
-                        state.autoSyncEnabled -> stringResource(Res.string.desc_webdav_auto_sync_enabled)
-                        else -> stringResource(Res.string.desc_webdav_auto_sync_disabled)
-                    },
-                    leadingIcon = vectorResource(Res.drawable.sync_alt_24px),
-                    onClick = if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && !state.isBusy) {
-                        { viewModel.setWebDavAutoSyncEnabled(!state.autoSyncEnabled) }
-                    } else {
-                        null
-                    },
-                    trailingContent = {
-                        AppSwitch(
-                            checked = state.autoSyncEnabled,
-                            onCheckedChange = if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && !state.isBusy) {
-                                { viewModel.setWebDavAutoSyncEnabled(it) }
-                            } else {
-                                null
-                            },
-                            enabled = state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && !state.isBusy
-                        )
-                    }
-                )
-                val summary = state.snapshotSummary
-                if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && summary != null) {
-                    val sizeMb = ((summary.totalBytes / (1024.0 * 1024.0)) * 10.0).toInt() / 10.0
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal),
-                        color = appColors().divider,
-                        thickness = 0.5.dp
-                    )
-                    MenuActionItem(
-                        title = stringResource(Res.string.backup_webdav_prune_action),
-                        subtitle = stringResource(
-                            Res.string.backup_webdav_snapshots_summary,
-                            summary.snapshots.size,
-                            "${sizeMb} MiB"
-                        ),
-                        icon = vectorResource(Res.drawable.cloud_24px),
-                        enabled = !state.isBusy,
-                        onClick = { viewModel.pruneWebDavSnapshots() }
-                    )
-                }
-            }
+            BackupServiceConfigCard(
+                state = state,
+                onConfigClick = { showConfigDialog = true },
+                onToggleAutoSync = { viewModel.setWebDavAutoSyncEnabled(it) },
+                onPruneSnapshots = { viewModel.pruneWebDavSnapshots() }
+            )
         }
         }
     }
 
+    BackupDialogs(
+        state = state,
+        showConfigDialog = showConfigDialog,
+        showBackupTargetDialog = showBackupTargetDialog,
+        showRestoreTargetDialog = showRestoreTargetDialog,
+        pendingRestoreTarget = pendingRestoreTarget,
+        showDisconnectConfirm = showDisconnectConfirm,
+        pendingInsecureConfig = pendingInsecureConfig,
+        webdavInvalidUrlMsg = webdavInvalidUrlMsg,
+        webdavUnconfiguredMsg = webdavUnconfiguredMsg,
+        onDismissConfig = { showConfigDialog = false },
+        onRequestDisconnect = {
+            showConfigDialog = false
+            showDisconnectConfirm = true
+        },
+        onRequestInsecureConfirm = { cfg ->
+            showConfigDialog = false
+            pendingInsecureConfig = cfg
+        },
+        onDismissBackupTarget = { showBackupTargetDialog = false },
+        onDismissRestoreTarget = { showRestoreTargetDialog = false },
+        onSelectPendingRestore = { pendingRestoreTarget = it },
+        onDismissPendingRestore = { pendingRestoreTarget = null },
+        onDismissDisconnectConfirm = { showDisconnectConfirm = false },
+        onDismissInsecureConfirm = { pendingInsecureConfig = null },
+        onTestWebDav = { u, n, p, r, allowInsecureHttp ->
+            viewModel.testWebDavConnection(u, n, p, r, allowInsecureHttp = allowInsecureHttp)
+        },
+        onBackupWebDav = { viewModel.backupToWebDav() },
+        onExportLocalZip = {
+            scope.launch {
+                val buffer = Buffer()
+                if (!viewModel.exportToLocalZip(buffer)) return@launch
+                val bytes = buffer.readByteArray()
+                if (bytes.isEmpty()) {
+                    snackbarHostState.showSnackbar(streamOpenFailedMsg)
+                    return@launch
+                }
+                val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                val year = now.year
+                val month = now.month.number.toString().padStart(2, '0')
+                val day = now.day.toString().padStart(2, '0')
+                fileManager.exportFile("ShangKe_Backup_${year}${month}${day}.zip", bytes)
+            }
+        },
+        onRestoreWebDav = { viewModel.restoreFromWebDav() },
+        onPickLocalZip = { fileManager.importFileStream(listOf("zip"), MAX_BACKUP_ZIP_BYTES) },
+        onDisconnectWebDav = { viewModel.disconnectWebDav() },
+        onShowMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
+    )
+}
+
+@Composable
+private fun BackupMaintenanceCard(
+    isBusy: Boolean,
+    onBackupClick: () -> Unit,
+    onRestoreClick: () -> Unit
+) {
+    CardGroup(title = stringResource(Res.string.section_data_maintenance)) {
+        MenuActionItem(
+            title = stringResource(Res.string.item_backup_data),
+            subtitle = stringResource(Res.string.desc_backup_data),
+            icon = vectorResource(Res.drawable.upload_24px),
+            enabled = !isBusy,
+            onClick = onBackupClick
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal),
+            color = appColors().divider,
+            thickness = 0.5.dp
+        )
+        MenuActionItem(
+            title = stringResource(Res.string.item_restore_data),
+            subtitle = stringResource(Res.string.desc_restore_data),
+            icon = vectorResource(Res.drawable.download_24px),
+            enabled = !isBusy,
+            onClick = onRestoreClick
+        )
+    }
+}
+
+@Composable
+private fun BackupServiceConfigCard(
+    state: BackupUiState,
+    onConfigClick: () -> Unit,
+    onToggleAutoSync: (Boolean) -> Unit,
+    onPruneSnapshots: () -> Unit
+) {
+    val autoSyncEnabled = state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && !state.isBusy
+    CardGroup(title = stringResource(Res.string.section_service_config)) {
+        MenuActionItem(
+            title = stringResource(Res.string.item_webdav_config),
+            subtitle = when {
+                state.baseUrl.isBlank() -> stringResource(Res.string.desc_webdav_unconfigured)
+                state.legacyInsecureWarning -> stringResource(Res.string.backup_webdav_legacy_insecure_warning)
+                else -> stringResource(Res.string.desc_webdav_connected, state.baseUrl)
+            },
+            icon = vectorResource(Res.drawable.cloud_24px),
+            onClick = onConfigClick
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal),
+            color = appColors().divider,
+            thickness = 0.5.dp
+        )
+        SettingItem(
+            title = stringResource(Res.string.item_webdav_auto_sync),
+            subtitle = when {
+                state.baseUrl.isBlank() -> stringResource(Res.string.desc_webdav_auto_sync_unconfigured)
+                state.legacyInsecureWarning -> stringResource(Res.string.backup_webdav_legacy_insecure_warning)
+                state.autoSyncEnabled -> stringResource(Res.string.desc_webdav_auto_sync_enabled)
+                else -> stringResource(Res.string.desc_webdav_auto_sync_disabled)
+            },
+            leadingIcon = vectorResource(Res.drawable.sync_alt_24px),
+            onClick = if (autoSyncEnabled) {
+                { onToggleAutoSync(!state.autoSyncEnabled) }
+            } else {
+                null
+            },
+            trailingContent = {
+                AppSwitch(
+                    checked = state.autoSyncEnabled,
+                    onCheckedChange = if (autoSyncEnabled) onToggleAutoSync else null,
+                    enabled = autoSyncEnabled
+                )
+            }
+        )
+        val summary = state.snapshotSummary
+        if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && summary != null) {
+            val sizeMb = ((summary.totalBytes / (1024.0 * 1024.0)) * 10.0).toInt() / 10.0
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal),
+                color = appColors().divider,
+                thickness = 0.5.dp
+            )
+            MenuActionItem(
+                title = stringResource(Res.string.backup_webdav_prune_action),
+                subtitle = stringResource(
+                    Res.string.backup_webdav_snapshots_summary,
+                    summary.snapshots.size,
+                    "${sizeMb} MiB"
+                ),
+                icon = vectorResource(Res.drawable.cloud_24px),
+                enabled = !state.isBusy,
+                onClick = onPruneSnapshots
+            )
+        }
+    }
+}
+
+@Composable
+private fun BackupDialogs(
+    state: BackupUiState,
+    showConfigDialog: Boolean,
+    showBackupTargetDialog: Boolean,
+    showRestoreTargetDialog: Boolean,
+    pendingRestoreTarget: BackupTarget?,
+    showDisconnectConfirm: Boolean,
+    pendingInsecureConfig: List<String>?,
+    webdavInvalidUrlMsg: String,
+    webdavUnconfiguredMsg: String,
+    onDismissConfig: () -> Unit,
+    onRequestDisconnect: () -> Unit,
+    onRequestInsecureConfirm: (List<String>) -> Unit,
+    onDismissBackupTarget: () -> Unit,
+    onDismissRestoreTarget: () -> Unit,
+    onSelectPendingRestore: (BackupTarget) -> Unit,
+    onDismissPendingRestore: () -> Unit,
+    onDismissDisconnectConfirm: () -> Unit,
+    onDismissInsecureConfirm: () -> Unit,
+    onTestWebDav: (String, String, String, String, Boolean) -> Unit,
+    onBackupWebDav: () -> Unit,
+    onExportLocalZip: () -> Unit,
+    onRestoreWebDav: () -> Unit,
+    onPickLocalZip: () -> Unit,
+    onDisconnectWebDav: () -> Unit,
+    onShowMessage: (String) -> Unit
+) {
     if (showConfigDialog) {
         WebDavConfigDialog(
             state = state,
-            onDismiss = { showConfigDialog = false },
+            onDismiss = onDismissConfig,
             onSave = { u, n, p, r ->
                 when (validateWebDavUrl(u, allowInsecureHttp = false)) {
                     WebDavUrlValidation.ValidHttps, WebDavUrlValidation.ValidAllowedHttp -> {
-                        viewModel.testWebDavConnection(u, n, p, r, allowInsecureHttp = false)
-                        showConfigDialog = false
+                        onTestWebDav(u, n, p, r, false)
+                        onDismissConfig()
                     }
                     is WebDavUrlValidation.RequiresInsecureConfirmation -> {
-                        showConfigDialog = false
-                        pendingInsecureConfig = listOf(u, n, p, r)
+                        onRequestInsecureConfirm(listOf(u, n, p, r))
                     }
                     WebDavUrlValidation.Invalid -> {
-                        showConfigDialog = false
-                        scope.launch { snackbarHostState.showSnackbar(webdavInvalidUrlMsg) }
+                        onDismissConfig()
+                        onShowMessage(webdavInvalidUrlMsg)
                     }
                 }
             },
-            onDisconnect = {
-                // 先关闭配置弹窗，再弹出解除绑定的二次确认
-                showConfigDialog = false
-                showDisconnectConfirm = true
-            }
+            onDisconnect = onRequestDisconnect
         )
     }
 
     if (showBackupTargetDialog) {
         TargetSelectionDialog(
             title = stringResource(Res.string.dialog_title_backup_target),
-            onDismiss = { showBackupTargetDialog = false },
+            onDismiss = onDismissBackupTarget,
             onTargetSelected = { target ->
-                showBackupTargetDialog = false
+                onDismissBackupTarget()
                 when (target) {
                     BackupTarget.WEBDAV -> {
-                        if (state.baseUrl.isNotBlank()) {
-                            viewModel.backupToWebDav()
-                        } else {
-                            scope.launch { snackbarHostState.showSnackbar(webdavUnconfiguredMsg) }
-                        }
+                        if (state.baseUrl.isNotBlank()) onBackupWebDav()
+                        else onShowMessage(webdavUnconfiguredMsg)
                     }
-                    BackupTarget.LOCAL_ZIP -> {
-                        scope.launch {
-                            val buffer = Buffer()
-                            val isSuccess = viewModel.exportToLocalZip(buffer)
-
-                            if (isSuccess) {
-                                val bytes = buffer.readByteArray()
-
-                                if (bytes.isNotEmpty()) {
-                                    val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-                                    val year = now.year
-                                    val month = now.month.number.toString().padStart(2, '0')
-                                    val day = now.day.toString().padStart(2, '0')
-                                    val defaultFileName = "ShangKe_Backup_${year}${month}${day}.zip"
-                                    fileManager.exportFile(defaultFileName, bytes)
-                                } else {
-                                    snackbarHostState.showSnackbar(streamOpenFailedMsg)
-                                }
-                            }
-                        }
-                    }
+                    BackupTarget.LOCAL_ZIP -> onExportLocalZip()
                 }
             }
         )
@@ -399,21 +476,15 @@ fun BackupScreen(
     if (showRestoreTargetDialog) {
         TargetSelectionDialog(
             title = stringResource(Res.string.dialog_title_restore_source),
-            onDismiss = { showRestoreTargetDialog = false },
+            onDismiss = onDismissRestoreTarget,
             onTargetSelected = { target ->
-                showRestoreTargetDialog = false
+                onDismissRestoreTarget()
                 when (target) {
                     BackupTarget.WEBDAV -> {
-                        if (state.baseUrl.isNotBlank()) {
-                            pendingRestoreTarget = target
-                        } else {
-                            scope.launch { snackbarHostState.showSnackbar(webdavUnconfiguredMsg) }
-                        }
+                        if (state.baseUrl.isNotBlank()) onSelectPendingRestore(target)
+                        else onShowMessage(webdavUnconfiguredMsg)
                     }
-                    BackupTarget.LOCAL_ZIP -> {
-                        // 恢复会覆盖当前数据：先统一确认，确认后再打开本地文件选择器
-                        pendingRestoreTarget = target
-                    }
+                    BackupTarget.LOCAL_ZIP -> onSelectPendingRestore(target)
                 }
             }
         )
@@ -422,15 +493,15 @@ fun BackupScreen(
     // 恢复前的二次确认（WebDAV / 本地 Zip 共用，覆盖当前课表数据不可撤销）
     pendingRestoreTarget?.let { target ->
         AppDangerDialog(
-            onDismissRequest = { pendingRestoreTarget = null },
+            onDismissRequest = onDismissPendingRestore,
             title = stringResource(Res.string.dialog_title_confirm_restore),
             text = stringResource(Res.string.dialog_text_confirm_restore),
             confirmText = stringResource(Res.string.action_restore),
             onConfirm = {
-                pendingRestoreTarget = null
+                onDismissPendingRestore()
                 when (target) {
-                    BackupTarget.WEBDAV -> viewModel.restoreFromWebDav()
-                    BackupTarget.LOCAL_ZIP -> fileManager.importFileStream(listOf("zip"), MAX_BACKUP_ZIP_BYTES)
+                    BackupTarget.WEBDAV -> onRestoreWebDav()
+                    BackupTarget.LOCAL_ZIP -> onPickLocalZip()
                 }
             }
         )
@@ -439,14 +510,14 @@ fun BackupScreen(
     // 解除 WebDAV 绑定的二次确认
     if (showDisconnectConfirm) {
         AppDangerDialog(
-            onDismissRequest = { showDisconnectConfirm = false },
+            onDismissRequest = onDismissDisconnectConfirm,
             title = stringResource(Res.string.dialog_title_confirm_webdav_disconnect),
             text = stringResource(Res.string.dialog_text_confirm_webdav_disconnect),
             confirmText = stringResource(Res.string.action_confirm),
             onConfirm = {
-                viewModel.disconnectWebDav()
-                showConfigDialog = false
-                showDisconnectConfirm = false
+                onDisconnectWebDav()
+                onDismissConfig()
+                onDismissDisconnectConfirm()
             }
         )
     }
@@ -454,13 +525,13 @@ fun BackupScreen(
     // 明文 HTTP WebDAV 风险二次确认（默认要求 HTTPS）
     pendingInsecureConfig?.let { cfg ->
         AppDangerDialog(
-            onDismissRequest = { pendingInsecureConfig = null },
+            onDismissRequest = onDismissInsecureConfirm,
             title = stringResource(Res.string.backup_webdav_insecure_title),
             text = stringResource(Res.string.backup_webdav_insecure_message),
             confirmText = stringResource(Res.string.backup_webdav_allow_insecure_confirm),
             onConfirm = {
-                pendingInsecureConfig = null
-                viewModel.testWebDavConnection(cfg[0], cfg[1], cfg[2], cfg[3], allowInsecureHttp = true)
+                onDismissInsecureConfirm()
+                onTestWebDav(cfg[0], cfg[1], cfg[2], cfg[3], true)
             }
         )
     }

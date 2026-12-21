@@ -501,7 +501,8 @@ private fun TodayTodoRow(
                             lineHeight = 14.sp
                         ),
                         color = colors.textSecondary,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 todo.note?.takeIf { it.isNotBlank() }?.let { note ->

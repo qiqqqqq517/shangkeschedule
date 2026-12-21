@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -305,18 +306,17 @@ internal fun TodayNextClassCard(
                     .background(colors.primary)
             )
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = if (isPaperHero) 24.dp else 18.dp,
-                    end = 14.dp,
-                    top = 15.dp,
-                    bottom = 14.dp
-                ),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        val stackForLargeFont = LocalDensity.current.fontScale >= 1.5f
+        val heroContentPadding = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = if (isPaperHero) 24.dp else 18.dp,
+                end = 14.dp,
+                top = 15.dp,
+                bottom = 14.dp
+            )
+        val mainContent: @Composable (Modifier) -> Unit = { contentModifier ->
+            Column(modifier = contentModifier) {
                 Row(
                     modifier = when {
                         isGlassHero -> Modifier
@@ -375,8 +375,10 @@ internal fun TodayNextClassCard(
                     }
                 }
             }
+        }
+        val trailingContent: @Composable (Alignment.Horizontal) -> Unit = { alignment ->
             Column(
-                horizontalAlignment = Alignment.End,
+                horizontalAlignment = alignment,
                 verticalArrangement = Arrangement.Center
             ) {
                 if (data.timeRange.isNotBlank()) {
@@ -404,7 +406,9 @@ internal fun TodayNextClassCard(
                             ),
                             color = badgeFg,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                 }
@@ -434,6 +438,23 @@ internal fun TodayNextClassCard(
                         )
                     }
                 }
+            }
+        }
+        if (stackForLargeFont) {
+            Column(
+                modifier = heroContentPadding,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                mainContent(Modifier.fillMaxWidth())
+                trailingContent(Alignment.Start)
+            }
+        } else {
+            Row(
+                modifier = heroContentPadding,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                mainContent(Modifier.weight(1f))
+                trailingContent(Alignment.End)
             }
         }
     }

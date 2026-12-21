@@ -4,10 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -52,30 +48,22 @@ class DynamicIslandAlarmReceiver : BroadcastReceiver(), KoinComponent {
                     return
                 }
                 lastStartHandledAt.set(now)
-                val pendingResult = goAsync()
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                    try {
-                        // sync 内部会再次校验设置、权限与时间窗口，确实在窗口内才启动
-                        dynamicIslandManager.sync()
-                    } catch (e: Exception) {
-                        Log.e(TAG, "窗口开始同步失败", e)
-                    } finally {
-                        pendingResult.finish()
-                    }
+                launchAsync(
+                    tag = TAG,
+                    onError = { e -> Log.e(TAG, "窗口开始同步失败", e) }
+                ) {
+                    // sync 内部会再次校验设置、权限与时间窗口，确实在窗口内才启动
+                    dynamicIslandManager.sync()
                 }
             }
             DynamicIslandManager.ACTION_DYNAMIC_ISLAND_STOP -> {
                 DynamicIslandService.stop(ctx)
-                val pendingResult = goAsync()
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                    try {
-                        // 跨天兜底：为下一个未来窗口排程闹钟
-                        dynamicIslandManager.scheduleNextWindow()
-                    } catch (e: Exception) {
-                        Log.e(TAG, "窗口结束排程失败", e)
-                    } finally {
-                        pendingResult.finish()
-                    }
+                launchAsync(
+                    tag = TAG,
+                    onError = { e -> Log.e(TAG, "窗口结束排程失败", e) }
+                ) {
+                    // 跨天兜底：为下一个未来窗口排程闹钟
+                    dynamicIslandManager.scheduleNextWindow()
                 }
             }
         }

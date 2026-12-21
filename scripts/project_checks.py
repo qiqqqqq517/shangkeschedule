@@ -19,6 +19,7 @@ CHECKS = {
     "widget": ["scripts/check_widget_contrast.py", "--quiet"],
     "adapters": ["scripts/check_adapters.py", "--dangerous-baseline", "scripts/adapters-dangerous-baseline.json"],
     "version": ["scripts/check_version_sync.py", "--quiet"],
+    "kotlin": ["scripts/check_kotlin_hygiene.py", "--quiet"],
 }
 LOCAL_DIRS = (".trae/", ".zcode/", ".claude/", ".workbuddy/", ".commandcode/", "build_qa/", "tools/")
 LOCAL_NAMES = {"工作日志.md", "keystore.properties", "local.properties", "google-services.json", "adapter_secrets.properties"}
@@ -53,6 +54,8 @@ def affected(path):
     for name, command in CHECKS.items():
         if path in command:
             result.add(name)
+    if path.startswith(("androidApp/src/main/kotlin/", "shared/src/commonMain/kotlin/", "shared/src/androidMain/kotlin/")) and path.endswith(".kt"):
+        result.add("kotlin")
     if path.startswith("shared/src/commonMain/kotlin/") and path.endswith(".kt"):
         result.update(("a11y", "font"))
         if path.startswith("shared/src/commonMain/kotlin/com/shangkeschedule/ui/"):

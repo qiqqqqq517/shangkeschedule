@@ -10,12 +10,9 @@ import androidx.core.content.getSystemService
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.service.PermissionNoticeNotifier
+import com.shangkeschedule.service.launchAsync
 import com.shangkeschedule.service.notification.schedule.NotificationSyncWorker
 import com.shangkeschedule.service.notification.schedule.NotificationScheduler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -70,36 +67,33 @@ class AlarmPermissionReceiver : BroadcastReceiver(), KoinComponent {
             else "精确闹钟权限被撤销：提示用户并降级重排，保证提醒仍会触发"
         )
 
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                if (granted) {
-                    PermissionNoticeNotifier.clear(ctx, PermissionNoticeNotifier.NOTICE_ID_EXACT_ALARM)
-                } else {
-                    // 只提示一次由 AlarmScheduler 的「每轮一次」节流负责；这里只在权限
-                    // 状态**发生变化**时提示，不在一轮重排里反复刷屏。
-                    PermissionNoticeNotifier.notifyExactAlarmMissing(ctx)
-                }
-                val summary = NotificationScheduler(
-                    context = ctx.applicationContext,
-                    appSettingsRepository = appSettingsRepository,
-                    widgetRepository = widgetRepository
-                ).reschedule()
-                Log.i(
-                    TAG,
-                    "按新权限重排完成：课程 ${summary.reminderCount} 条，自动模式 ${summary.autoModeCount} 条"
-                )
-                // R41-09：与 TimeChangeReceiver 同源修法 —— 策略级失败必须可自愈，
-                // 不能只留一行日志（此处尤其关键：权限刚变更，正是重排最容易失败的时刻）。
-                if (summary.needsRetry) {
-                    Log.w(TAG, "有 ${summary.failedStrategies} 个策略排程失败，请求重排补齐")
-                    NotificationSyncWorker.enqueue(context = ctx.applicationContext)
-                }
-            } catch (e: Exception) {
+        launchAsync(
+            tag = TAG,
+            onError = { e ->
                 Log.e(TAG, "按新权限重排失败，请求补排", e)
                 NotificationSyncWorker.enqueue(context = ctx.applicationContext)
-            } finally {
-                pendingResult.finish()
+            }
+        ) {
+            if (granted) {
+                PermissionNoticeNotifier.clear(ctx, PermissionNoticeNotifier.NOTICE_ID_EXACT_ALARM)
+            } else {
+                // 只提示一次由 AlarmScheduler 的「每轮一次」节流负责；这里只在权限
+                // 状态**发生变化**时提示，不在一轮重排里反复刷屏。
+                PermissionNoticeNotifier.notifyExactAlarmMissing(ctx)
+            }
+            val summary = NotificationScheduler(
+                context = ctx.applicationContext,
+                appSettingsRepository = appSettingsRepository,
+                widgetRepository = widgetRepository
+            ).reschedule()
+            Log.i(
+                TAG,
+                "按新权限重排完成：课程 ${summary.reminderCount} 条，自动模式 ${summary.autoModeCount} 条"
+            )
+            // R41-09：与 TimeChangeReceiver 同源修法 —— 策略级失败必须可自愈
+            if (summary.needsRetry) {
+                Log.w(TAG, "有 ${summary.failedStrategies} 个策略排程失败，请求重排补齐")
+                NotificationSyncWorker.enqueue(context = ctx.applicationContext)
             }
         }
     }

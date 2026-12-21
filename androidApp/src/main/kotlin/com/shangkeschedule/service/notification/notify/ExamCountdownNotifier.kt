@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.MainActivity
 import com.shangkeschedule.R
 import com.shangkeschedule.data.db.main.ScheduleCategory
@@ -50,7 +51,7 @@ class ExamCountdownNotifier(private val context: Context) {
         }
 
         val events = withTimeoutOrNull(READ_TIMEOUT) {
-            runCatching { Deps.scheduleEventRepository.getAllEvents().first() }
+            runSuspendCatching { Deps.scheduleEventRepository.getAllEvents().first() }
                 .onFailure { Log.e(TAG, "读取考试日程失败", it) }
                 .getOrNull()
         }

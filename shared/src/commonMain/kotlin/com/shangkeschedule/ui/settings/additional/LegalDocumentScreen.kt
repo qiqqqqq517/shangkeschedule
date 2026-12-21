@@ -21,6 +21,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
@@ -99,6 +100,8 @@ fun LegalDocumentScreen(type: String, onBack: () -> Unit) {
             // 读内置文档 + 解码走后台调度器，别占合成线程。
             val text = withContext(Dispatchers.Default) { Res.readBytes(document.resPath).decodeToString() }
             LegalContentState.Success(text)
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             LegalContentState.Error
         }

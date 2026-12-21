@@ -174,6 +174,8 @@ class TextImportViewModel(
                 model = model,
                 format = getString(Res.string.import_fmt_strict_json)
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // 缺字段 / 不是该结构 → 交回通用解析
             null

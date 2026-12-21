@@ -1,5 +1,7 @@
 package com.shangkeschedule.ui.note
 
+import com.shangkeschedule.tool.runSuspendCatching
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -249,7 +251,7 @@ fun CourseNoteScreen(
                     imageLoading = true
                     scope.launch {
                         try {
-                            val bytes = runCatching {
+                            val bytes = runSuspendCatching {
                                 cropImageBitmapNative(bitmap, 0, 0, bitmap.width, bitmap.height)
                             }.getOrNull()
                             if (bytes == null || bytes.isEmpty()) {

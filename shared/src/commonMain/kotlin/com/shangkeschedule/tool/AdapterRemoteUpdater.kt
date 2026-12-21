@@ -367,7 +367,7 @@ class AdapterRemoteUpdater(
         "-" + Random.nextLong(0, Long.MAX_VALUE).toString(36)
 
     private suspend fun notifyVerificationFailure() {
-        runCatching {
+        runSuspendCatching {
             val message = getString(Res.string.adapter_remote_update_failed)
             withContext(Dispatchers.Main) {
                 ToastManager.show(message)

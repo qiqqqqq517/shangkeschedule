@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseNote
 import com.shangkeschedule.data.db.main.MAX_SECTIONS_LENGTH
 import com.shangkeschedule.data.repository.CourseNoteRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -81,7 +82,7 @@ class CourseNoteViewModel(
             var saved = false
             try {
                 val written = mutableListOf<String>()
-                val result = runCatching {
+                val result = runSuspendCatching {
                     val id = noteId ?: editingNoteId ?: courseNoteRepository.newNoteId()
                     editingNoteId = id
                     val existing = courseNoteRepository.getNoteOnce(id)

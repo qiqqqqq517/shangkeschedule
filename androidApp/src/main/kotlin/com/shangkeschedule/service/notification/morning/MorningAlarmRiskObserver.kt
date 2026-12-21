@@ -7,6 +7,7 @@ import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
 import com.shangkeschedule.data.repository.MorningAlarmSemesterRepository
 import com.shangkeschedule.data.repository.TimeSlotRepository
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,9 @@ internal class MorningAlarmRiskObserver(
     timeSlots: TimeSlotRepository,
     semesters: MorningAlarmSemesterRepository
 ) {
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(
+        Dispatchers.IO + SupervisorJob() + appCoroutineExceptionHandler("MorningAlarmRiskObserver")
+    )
     private val coordinator = MorningAlarmCoordinator(context.applicationContext, settings, semesters)
 
     init {

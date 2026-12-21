@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -334,7 +335,7 @@ internal fun TodayTimelineItem(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
     ) {
-        Box(modifier = Modifier.width(56.dp).fillMaxHeight()) {
+        Box(modifier = Modifier.widthIn(min = 56.dp, max = 104.dp).fillMaxHeight()) {
             Text(
                 text = startTime,
                 style = MaterialTheme.typography.labelMedium.copy(
@@ -345,6 +346,8 @@ internal fun TodayTimelineItem(
                 ),
                 color = colors.textPrimary,
                 maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp)
             )
             if (!isLast) {

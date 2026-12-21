@@ -3,6 +3,7 @@ package com.shangkeschedule.ui.settings.notification
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.api.date.ApiDateImporter
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.data.db.widget.WidgetCourse
 import com.shangkeschedule.data.model.AutoControlMode
 import com.shangkeschedule.data.model.AppSettingsModel
@@ -172,7 +173,7 @@ class NotificationSettingsViewModel(
      */
     fun refreshMorningAlarmPreview() {
         viewModelScope.launch {
-            val computed = runCatching {
+            val computed = runSuspendCatching {
                 withContext(Dispatchers.IO) {
                     val state = _uiState.value
                     val today = Clock.System.now()
@@ -333,7 +334,7 @@ class NotificationSettingsViewModel(
     fun updateHolidays(onResult: (Result<Int>) -> Unit = {}) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
-            val result = runCatching {
+            val result = runSuspendCatching {
                 withContext(Dispatchers.IO) {
                     ApiDateImporter.importAndSaveSkippedDates(appSettingsRepository)
                 }
@@ -351,7 +352,7 @@ class NotificationSettingsViewModel(
      */
     fun clearSkippedDates(onResult: (Result<Unit>) -> Unit = {}) {
         viewModelScope.launch {
-            val result = runCatching { appSettingsRepository.updateSkippedDates(emptySet()) }
+            val result = runSuspendCatching { appSettingsRepository.updateSkippedDates(emptySet()) }
             if (result.isSuccess) {
                 refreshMorningAlarmPreview()
                 dismissDialog()
@@ -368,7 +369,7 @@ class NotificationSettingsViewModel(
      */
     fun addSkippedDate(date: LocalDate) {
         viewModelScope.launch {
-            runCatching { appSettingsRepository.addSkippedDates(listOf(date.toString())) }
+            runSuspendCatching { appSettingsRepository.addSkippedDates(listOf(date.toString())) }
             refreshMorningAlarmPreview()
         }
     }
@@ -376,7 +377,7 @@ class NotificationSettingsViewModel(
     /** 手动移除一个跳过日期。 */
     fun removeSkippedDate(date: String) {
         viewModelScope.launch {
-            runCatching { appSettingsRepository.removeSkippedDate(date) }
+            runSuspendCatching { appSettingsRepository.removeSkippedDate(date) }
             refreshMorningAlarmPreview()
         }
     }
@@ -394,7 +395,7 @@ class NotificationSettingsViewModel(
                 onResult(false)
                 return@launch
             }
-            val result = runCatching { appSettingsRepository.addSkippedDates(dates) }
+            val result = runSuspendCatching { appSettingsRepository.addSkippedDates(dates) }
             refreshMorningAlarmPreview()
             onResult(result.isSuccess)
         }

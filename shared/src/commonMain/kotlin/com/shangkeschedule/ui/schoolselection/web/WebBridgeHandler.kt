@@ -1,5 +1,7 @@
 package com.shangkeschedule.ui.schoolselection.web
 
+import com.shangkeschedule.tool.runSuspendCatching
+
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.wb_adapter_error_fmt
 import shangkeschedule.shared.generated.resources.wb_adapter_network_error
@@ -499,7 +501,7 @@ class WebBridgeHandler(
                 return@launch
             }
 
-            val result = runCatching {
+            val result = runSuspendCatching {
                 val importedCoursesList = json.decodeFromString<List<CourseImportExport.ImportCourseJsonModel>>(coursesJsonString)
                 courseConversionRepository.importCoursesFromList(tableId, importedCoursesList)
                 importedCoursesList.size
@@ -537,7 +539,7 @@ class WebBridgeHandler(
                 return@launch
             }
 
-            val result = runCatching {
+            val result = runSuspendCatching {
                 val importedConfig = json.decodeFromString<CourseImportExport.CourseConfigJsonModel>(configJsonString)
                 courseConversionRepository.importCourseConfig(tableId, importedConfig)
             }
@@ -571,7 +573,7 @@ class WebBridgeHandler(
                 return@launch
             }
 
-            val result = runCatching {
+            val result = runSuspendCatching {
                 val importedTimeSlotsJson = json.decodeFromString<List<CourseImportExport.TimeSlotJsonModel>>(timeSlotsJsonString)
                 courseConversionRepository.importTimeSlots(tableId, importedTimeSlotsJson)
             }

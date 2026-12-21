@@ -11,10 +11,8 @@ import android.util.Log
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.shangkeschedule.R
-import kotlinx.coroutines.CoroutineScope
+import com.shangkeschedule.service.launchAsync
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 /**
  * 系统深浅色切换即时刷新小组件。
@@ -113,14 +111,14 @@ class WidgetNightModeReceiver : BroadcastReceiver() {
         }
         prefs.edit().putBoolean(KEY_LAST_NIGHT, nowNight).apply()
 
-        // 运行时注册的接收器：进程是自己的，无需 goAsync，直接后台协程推送。
+        // 运行时注册的接收器同样统一走 launchAsync（goAsync + 取消回收 + 异常处理）。
         Log.d("WidgetNightMode", "系统深浅色切换，立即刷新全部小组件...")
-        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            try {
-                updateAllWidgets(appContext, WidgetRefreshReason.REQUIRED)
-            } catch (e: Exception) {
-                Log.e("WidgetNightMode", "深浅切换后刷新小组件失败", e)
-            }
+        launchAsync(
+            tag = "WidgetNightMode",
+            dispatcher = Dispatchers.Default,
+            onError = { e -> Log.e("WidgetNightMode", "深浅切换后刷新小组件失败", e) }
+        ) {
+            updateAllWidgets(appContext, WidgetRefreshReason.REQUIRED)
         }
     }
 }

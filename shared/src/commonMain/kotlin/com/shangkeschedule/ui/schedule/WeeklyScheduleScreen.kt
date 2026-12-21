@@ -3,6 +3,7 @@ package com.shangkeschedule.ui.schedule
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -34,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,18 +55,22 @@ import com.shangkeschedule.ui.schedule.components.CourseDetailBottomSheet
 import com.shangkeschedule.ui.schedule.components.FloatingCourseBar
 import com.shangkeschedule.ui.schedule.components.ScheduleGrid
 import com.shangkeschedule.ui.schedule.components.ScheduleGridActions
+import com.shangkeschedule.ui.schedule.components.ScheduleGridStyleComposed
 import com.shangkeschedule.ui.schedule.components.ScheduleGridViewState
 import com.shangkeschedule.ui.schedule.components.WeekSelectorBottomSheet
 import com.shangkeschedule.ui.schedule.components.rememberScheduleGridState
 import com.shangkeschedule.ui.schedule.components.rememberWallpaperLuminance
 import com.shangkeschedule.ui.schedule.components.textColorForWallpaper
+import com.shangkeschedule.ui.glass.GlassBackdrop
 import com.shangkeschedule.ui.theme.LocalAppMotion
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.systemBottomInset
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlin.time.Clock
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -117,27 +125,13 @@ fun WeeklyScheduleScreen(
         pageCount = { Int.MAX_VALUE }
     )
 
-    fun getPreviousOrSameDay(date: LocalDate, targetDayOfWeek: DayOfWeek): LocalDate {
-        var current = date
-        while (current.dayOfWeek != targetDayOfWeek) {
-            current = current.plus(-1, DateTimeUnit.DAY)
-        }
-        return current
-    }
-
-    LaunchedEffect(pagerState.currentPage, uiState.firstDayOfWeek, today) {
-        fun syncPagerDate(pageIndex: Int) {
-            val offsetWeeks = (pageIndex - INFINITE_PAGER_CENTER).toLong()
-            val firstDay = DayOfWeek(uiState.firstDayOfWeek)
-            val thisMonday = getPreviousOrSameDay(today, firstDay)
-            val targetMonday = thisMonday.plus(offsetWeeks * 7, DateTimeUnit.DAY)
-            viewModel.updatePagerDate(targetMonday)
-        }
-
-        syncPagerDate(pagerState.currentPage)
+    LaunchedEffect(pagerState, uiState.firstDayOfWeek, today) {
         snapshotFlow { pagerState.currentPage }
             .distinctUntilChanged()
-            .collect { pageIndex -> syncPagerDate(pageIndex) }
+            .collect { pageIndex ->
+                val targetMonday = computeWeekStartDate(pageIndex, uiState.firstDayOfWeek, today)
+                viewModel.updatePagerDate(targetMonday)
+            }
     }
 
     var showWeekSelector by remember { mutableStateOf(false) }
@@ -319,219 +313,25 @@ fun WeeklyScheduleScreen(
                             beyondViewportPageCount = 1,
                             userScrollEnabled = !isGridHolding
                         ) { pageIndex ->
-                            val pageMondayDate = remember(pageIndex, uiState.firstDayOfWeek, today) {
-                                val offsetWeeks = (pageIndex - INFINITE_PAGER_CENTER).toLong()
-                                val firstDay = DayOfWeek(uiState.firstDayOfWeek)
-                                getPreviousOrSameDay(today, firstDay).plus(offsetWeeks * 7, DateTimeUnit.DAY)
-                            }
-
-                            val pageYearString = remember(pageMondayDate) { pageMondayDate.year.toString() }
-
-                            val pageDateStrings = remember(pageMondayDate) {
-                                (0..6).map { i ->
-                                    val d = pageMondayDate.plus(i.toLong(), DateTimeUnit.DAY)
-                                    val month = d.month.number.toString().padStart(2, '0')
-                                    val day = d.day.toString().padStart(2, '0')
-                                    "$month-$day"
-                                }
-                            }
-
-                            val pageTodayIndex = remember(pageMondayDate, today) {
-                                val weekDates = (0..6).map { pageMondayDate.plus(it.toLong(), DateTimeUnit.DAY) }
-                                weekDates.indexOf(today)
-                            }
-
-                            val pageCourses = uiState.courseCache[pageMondayDate.toString()] ?: emptyList()
-
-                            if (scheduleViewMode == ScheduleViewMode.LIST) {
-                                ScheduleListView(
-                                    pageCourses = pageCourses,
-                                    pageMondayDate = pageMondayDate,
-                                    timeSlots = uiState.timeSlots,
-                                    showWeekends = uiState.showWeekends,
-                                    firstDayOfWeek = uiState.firstDayOfWeek,
-                                    composedStyle = composedStyle,
-                                    bottomInset = dynamicBottomPadding,
-                                    onClickedBlock = { block -> selectedBlockForDetail = block },
-                                    onLongClickedBlock = { block ->
-                                        val targetCourseWrapper = block.courses.firstOrNull()
-                                        val currentWeek = uiState.weekIndexInPager ?: uiState.currentWeekNumber
-                                        if (targetCourseWrapper != null && currentWeek != null) {
-                                            viewModel.enterFloatingMode(
-                                                course = targetCourseWrapper,
-                                                sourceWeek = currentWeek
-                                            )
-                                        }
-                                    },
-                                    onNavigate = onNavigate,
-                                    pageTextColor = customTextColor
-                                )
-                            } else {
-                                val gridState = rememberScheduleGridState(gridScrollState = gridScrollState)
-                                val weekIndex = uiState.weekIndexInPager
-                                val totalWeeks = uiState.totalWeeks
-                                val weekStr = if (weekIndex != null && weekIndex in 1..totalWeeks) {
-                                    stringResource(Res.string.format_week_display, weekIndex)
-                                } else {
-                                    null
-                                }
-
-                                val gridViewState = remember(
-                                    pageDateStrings, pageYearString,
-                                    uiState.timeSlots, uiState.showWeekends, uiState.firstDayOfWeek,
-                                    uiState.currentSectionIndex, pageCourses, pageTodayIndex, weekStr
-                                ) {
-                                    ScheduleGridViewState(
-                                        dates = pageDateStrings,
-                                        currentYear = pageYearString,
-                                        currentWeek = weekStr,
-                                        timeSlots = uiState.timeSlots,
-                                        mergedCourses = pageCourses,
-                                        showWeekends = uiState.showWeekends,
-                                        todayIndex = pageTodayIndex,
-                                        firstDayOfWeek = uiState.firstDayOfWeek,
-                                        currentSectionIndex = if (pageTodayIndex >= 0) uiState.currentSectionIndex else -1
-                                    )
-                                }
-
-                                val gridActions = remember(
-                                    uiState.weekIndexInPager, uiState.totalWeeks, uiState.currentWeekNumber,
-                                    floatingCourse, composedStyle, floatingDuration, snackbarMsg
-                                ) {
-                                    object : ScheduleGridActions {
-                                        override fun onCourseBlockClicked(block: MergedCourseBlock) {
-                                            selectedBlockForDetail = block
-                                        }
-
-                                        override fun onGridCellClicked(day: Int, section: Int) {
-                                            if (floatingCourse != null) {
-                                                val targetWeek = uiState.weekIndexInPager ?: uiState.currentWeekNumber ?: return
-                                                val startSec = section.toFloat()
-                                                val endSec = if (composedStyle.scheduleMode == ScheduleModeProto.TIME_24H_MODE) {
-                                                    startSec + floatingDuration
-                                                } else {
-                                                    startSec + floatingDuration - 1f
-                                                }
-                                                coroutineScope.launch {
-                                                    viewModel.updateCourseTimeByFloatingGesture(
-                                                        targetWeek = targetWeek,
-                                                        targetDay = day,
-                                                        startSection = startSec,
-                                                        endSection = endSec
-                                                    )
-                                                }
-                                            } else {
-                                                val currentWeek = uiState.weekIndexInPager ?: 0
-                                                if (currentWeek in 1..uiState.totalWeeks) {
-                                                    coroutineScope.launch {
-                                                        val currentWeekSet = setOf(currentWeek)
-                                                        val presetData = if (composedStyle.scheduleMode == ScheduleModeProto.TIME_24H_MODE) {
-                                                            val startHour = section.coerceIn(0, 23)
-                                                            val endHour = if (startHour >= 23) 23 else startHour + 1
-                                                            val startTimeStr = "${startHour.toString().padStart(2, '0')}:00"
-                                                            val endTimeStr = if (startHour >= 23) "23:59" else "${endHour.toString().padStart(2, '0')}:00"
-                                                            PresetCourseData(
-                                                                day = day,
-                                                                isCustomTime = true,
-                                                                customStartTime = startTimeStr,
-                                                                customEndTime = endTimeStr,
-                                                                presetWeeks = currentWeekSet
-                                                            )
-                                                        } else {
-                                                            PresetCourseData(
-                                                                day = day,
-                                                                startSection = section,
-                                                                endSection = section,
-                                                                isCustomTime = false,
-                                                                presetWeeks = currentWeekSet
-                                                            )
-                                                        }
-                                                        AddEditCourseChannel.sendEvent(presetData)
-                                                        onNavigate(Destination.AddEditCourse())
-                                                    }
-                                                } else {
-                                                    coroutineScope.launch {
-                                                        snackbarHostState.showSnackbar(snackbarMsg)
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        override fun onTimeSlotClicked() {
-                                            onNavigate(Destination.TimeSlotSettings())
-                                        }
-
-                                        override fun onHoldStateChanged(isHolding: Boolean) {
-                                            isGridHolding = isHolding
-                                        }
-
-                                        override fun onCourseMovedWithinGrid(
-                                            block: MergedCourseBlock,
-                                            newDay: Int,
-                                            newStartSection: Float,
-                                            newEndSection: Float
-                                        ) {
-                                            val currentWeek = uiState.weekIndexInPager ?: 0
-                                            if (currentWeek in 1..uiState.totalWeeks) {
-                                                block.courses.firstOrNull()?.course?.id?.let { courseId ->
-                                                    coroutineScope.launch {
-                                                        viewModel.updateCourseTimeByGesture(
-                                                            courseId = courseId,
-                                                            targetDay = newDay,
-                                                            startSection = newStartSection,
-                                                            endSection = newEndSection
-                                                        )
-                                                    }
-                                                }
-                                            } else {
-                                                coroutineScope.launch { snackbarHostState.showSnackbar(snackbarMsg) }
-                                            }
-                                        }
-
-                                        override fun onCourseTimeAdjusted(
-                                            block: MergedCourseBlock,
-                                            newStart: Float,
-                                            newEnd: Float
-                                        ) {
-                                            val currentWeek = uiState.weekIndexInPager ?: 0
-                                            if (currentWeek in 1..uiState.totalWeeks) {
-                                                block.courses.firstOrNull()?.course?.id?.let { courseId ->
-                                                    coroutineScope.launch {
-                                                        viewModel.updateCourseTimeByGesture(
-                                                            courseId = courseId,
-                                                            targetDay = block.day,
-                                                            startSection = newStart,
-                                                            endSection = newEnd
-                                                        )
-                                                    }
-                                                }
-                                            } else {
-                                                coroutineScope.launch { snackbarHostState.showSnackbar(snackbarMsg) }
-                                            }
-                                        }
-
-                                        override fun onInitiateFloatingMode(block: MergedCourseBlock) {
-                                            val targetCourseWrapper = block.courses.firstOrNull()
-                                            val currentWeek = uiState.weekIndexInPager ?: uiState.currentWeekNumber
-                                            if (targetCourseWrapper != null && currentWeek != null) {
-                                                viewModel.enterFloatingMode(
-                                                    course = targetCourseWrapper,
-                                                    sourceWeek = currentWeek
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                ScheduleGrid(
-                                    state = gridState,
-                                    viewState = gridViewState,
-                                    actions = gridActions,
-                                    style = composedStyle,
-                                    bottomInset = dynamicBottomPadding,
-                                    modifier = Modifier
-                                )
-                            }
+                            WeeklySchedulePagerPage(
+                                pageIndex = pageIndex,
+                                today = today,
+                                uiState = uiState,
+                                composedStyle = composedStyle,
+                                floatingCourse = floatingCourse,
+                                floatingDuration = floatingDuration,
+                                scheduleViewMode = scheduleViewMode,
+                                gridScrollState = gridScrollState,
+                                dynamicBottomPadding = dynamicBottomPadding,
+                                customTextColor = customTextColor,
+                                snackbarMsg = snackbarMsg,
+                                snackbarHostState = snackbarHostState,
+                                coroutineScope = coroutineScope,
+                                viewModel = viewModel,
+                                onSelectBlock = { selectedBlockForDetail = it },
+                                onHoldStateChanged = { isGridHolding = it },
+                                onNavigate = onNavigate
+                            )
                         }
 
                         WeekPagerGlassSheen(pagerState = pagerState, modifier = Modifier.fillMaxSize())
@@ -541,40 +341,390 @@ fun WeeklyScheduleScreen(
         }
 
         // 悬浮玻璃件层必须与 hazeSource 平级，避免自引用导致 blur 跳过绘制。
-        Box(modifier = Modifier.fillMaxSize()) {
-            FloatingCourseBar(
-                floatingCourse = floatingCourse,
-                onCancelClick = { viewModel.exitFloatingMode() },
-                glassBackdrop = pageGlassBackdrop,
-                contentColor = customTextColor,
-                isTransparent = composedStyle.backgroundImagePath.isNotEmpty(),
-                hazeState = hazeState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = systemBottomInset() + appSpacing().cardGap)
-            )
-            BackToCurrentWeekFab(
-                visible = showBackToCurrentWeek,
-                hideFraction = backToWeekHideFraction,
-                hideRange = navBarReserve + appSpacing().cardGap + appSpacing().touchMin,
-                glassBackdrop = pageGlassBackdrop,
-                hasWallpaper = composedStyle.backgroundImagePath.isNotEmpty(),
-                hazeState = hazeState,
-                onClick = {
-                    coroutineScope.launch {
-                        pagerState.animateScrollToPage(INFINITE_PAGER_CENTER)
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = appSpacing().navBarHorizontal,
-                        bottom = navBarReserve + appSpacing().cardGap
-                    )
-            )
-        }
+        WeeklyScheduleOverlays(
+            floatingCourse = floatingCourse,
+            showBackToCurrentWeek = showBackToCurrentWeek,
+            backToWeekHideFraction = backToWeekHideFraction,
+            navBarReserve = navBarReserve,
+            pageGlassBackdrop = pageGlassBackdrop,
+            customTextColor = customTextColor,
+            hasWallpaper = composedStyle.backgroundImagePath.isNotEmpty(),
+            hazeState = hazeState,
+            onCancelFloating = { viewModel.exitFloatingMode() },
+            onBackToCurrentWeek = {
+                coroutineScope.launch {
+                    pagerState.animateScrollToPage(INFINITE_PAGER_CENTER)
+                }
+            }
+        )
     }
 
+    WeeklyScheduleDialogs(
+        showWeekSelector = showWeekSelector,
+        showTableSwitcher = showTableSwitcher,
+        selectedBlockForDetail = selectedBlockForDetail,
+        hazeState = hazeState,
+        uiState = uiState,
+        pagerState = pagerState,
+        coroutineScope = coroutineScope,
+        viewModel = viewModel,
+        onDismissWeekSelector = { showWeekSelector = false },
+        onDismissTableSwitcher = { showTableSwitcher = false },
+        onDismissCourseDetail = { selectedBlockForDetail = null },
+        onNavigate = onNavigate
+    )
+}
+
+private fun getPreviousOrSameDay(date: LocalDate, targetDayOfWeek: DayOfWeek): LocalDate {
+    var current = date
+    while (current.dayOfWeek != targetDayOfWeek) {
+        current = current.plus(-1, DateTimeUnit.DAY)
+    }
+    return current
+}
+
+private fun computeWeekStartDate(
+    pageIndex: Int,
+    firstDayOfWeek: Int,
+    today: LocalDate
+): LocalDate {
+    val offsetWeeks = (pageIndex - INFINITE_PAGER_CENTER).toLong()
+    val firstDay = DayOfWeek(firstDayOfWeek)
+    return getPreviousOrSameDay(today, firstDay).plus(offsetWeeks * 7, DateTimeUnit.DAY)
+}
+
+private fun buildPresetCourseData(
+    day: Int,
+    section: Int,
+    currentWeek: Int,
+    is24HourMode: Boolean
+): PresetCourseData {
+    val currentWeekSet = setOf(currentWeek)
+    return if (is24HourMode) {
+        val startHour = section.coerceIn(0, 23)
+        val endHour = if (startHour >= 23) 23 else startHour + 1
+        val startTimeStr = "${startHour.toString().padStart(2, '0')}:00"
+        val endTimeStr = if (startHour >= 23) "23:59" else "${endHour.toString().padStart(2, '0')}:00"
+        PresetCourseData(
+            day = day,
+            isCustomTime = true,
+            customStartTime = startTimeStr,
+            customEndTime = endTimeStr,
+            presetWeeks = currentWeekSet
+        )
+    } else {
+        PresetCourseData(
+            day = day,
+            startSection = section,
+            endSection = section,
+            isCustomTime = false,
+            presetWeeks = currentWeekSet
+        )
+    }
+}
+
+@Composable
+private fun WeeklySchedulePagerPage(
+    pageIndex: Int,
+    today: LocalDate,
+    uiState: WeeklyScheduleUiState,
+    composedStyle: ScheduleGridStyleComposed,
+    floatingCourse: com.shangkeschedule.data.db.main.CourseWithWeeks?,
+    floatingDuration: Float,
+    scheduleViewMode: ScheduleViewMode,
+    gridScrollState: ScrollState,
+    dynamicBottomPadding: Dp,
+    customTextColor: Color,
+    snackbarMsg: String,
+    snackbarHostState: SnackbarHostState,
+    coroutineScope: CoroutineScope,
+    viewModel: WeeklyScheduleViewModel,
+    onSelectBlock: (MergedCourseBlock) -> Unit,
+    onHoldStateChanged: (Boolean) -> Unit,
+    onNavigate: (Destination) -> Unit
+) {
+    val pageMondayDate = remember(pageIndex, uiState.firstDayOfWeek, today) {
+        computeWeekStartDate(pageIndex, uiState.firstDayOfWeek, today)
+    }
+    val pageYearString = remember(pageMondayDate) { pageMondayDate.year.toString() }
+    val pageDateStrings = remember(pageMondayDate) {
+        (0..6).map { i ->
+            val d = pageMondayDate.plus(i.toLong(), DateTimeUnit.DAY)
+            val month = d.month.number.toString().padStart(2, '0')
+            val day = d.day.toString().padStart(2, '0')
+            "$month-$day"
+        }
+    }
+    val pageTodayIndex = remember(pageMondayDate, today) {
+        val weekDates = (0..6).map { pageMondayDate.plus(it.toLong(), DateTimeUnit.DAY) }
+        weekDates.indexOf(today)
+    }
+    val pageCourses = uiState.courseCache[pageMondayDate.toString()] ?: emptyList()
+
+    if (scheduleViewMode == ScheduleViewMode.LIST) {
+        ScheduleListView(
+            pageCourses = pageCourses,
+            pageMondayDate = pageMondayDate,
+            timeSlots = uiState.timeSlots,
+            showWeekends = uiState.showWeekends,
+            firstDayOfWeek = uiState.firstDayOfWeek,
+            composedStyle = composedStyle,
+            bottomInset = dynamicBottomPadding,
+            onClickedBlock = onSelectBlock,
+            onLongClickedBlock = { block ->
+                val targetCourseWrapper = block.courses.firstOrNull()
+                val currentWeek = uiState.weekIndexInPager ?: uiState.currentWeekNumber
+                if (targetCourseWrapper != null && currentWeek != null) {
+                    viewModel.enterFloatingMode(
+                        course = targetCourseWrapper,
+                        sourceWeek = currentWeek
+                    )
+                }
+            },
+            onNavigate = onNavigate,
+            pageTextColor = customTextColor
+        )
+        return
+    }
+
+    val gridState = rememberScheduleGridState(gridScrollState = gridScrollState)
+    val weekIndex = uiState.weekIndexInPager
+    val totalWeeks = uiState.totalWeeks
+    val weekStr = if (weekIndex != null && weekIndex in 1..totalWeeks) {
+        stringResource(Res.string.format_week_display, weekIndex)
+    } else {
+        null
+    }
+
+    val gridViewState = remember(
+        pageDateStrings, pageYearString,
+        uiState.timeSlots, uiState.showWeekends, uiState.firstDayOfWeek,
+        uiState.currentSectionIndex, pageCourses, pageTodayIndex, weekStr
+    ) {
+        ScheduleGridViewState(
+            dates = pageDateStrings,
+            currentYear = pageYearString,
+            currentWeek = weekStr,
+            timeSlots = uiState.timeSlots,
+            mergedCourses = pageCourses,
+            showWeekends = uiState.showWeekends,
+            todayIndex = pageTodayIndex,
+            firstDayOfWeek = uiState.firstDayOfWeek,
+            currentSectionIndex = if (pageTodayIndex >= 0) uiState.currentSectionIndex else -1
+        )
+    }
+
+    val gridActions = rememberScheduleGridActions(
+        uiState = uiState,
+        floatingCourse = floatingCourse,
+        composedStyle = composedStyle,
+        floatingDuration = floatingDuration,
+        snackbarMsg = snackbarMsg,
+        snackbarHostState = snackbarHostState,
+        coroutineScope = coroutineScope,
+        viewModel = viewModel,
+        onSelectBlock = onSelectBlock,
+        onHoldStateChanged = onHoldStateChanged,
+        onNavigate = onNavigate
+    )
+
+    ScheduleGrid(
+        state = gridState,
+        viewState = gridViewState,
+        actions = gridActions,
+        style = composedStyle,
+        bottomInset = dynamicBottomPadding,
+        modifier = Modifier
+    )
+}
+
+@Composable
+private fun rememberScheduleGridActions(
+    uiState: WeeklyScheduleUiState,
+    floatingCourse: com.shangkeschedule.data.db.main.CourseWithWeeks?,
+    composedStyle: ScheduleGridStyleComposed,
+    floatingDuration: Float,
+    snackbarMsg: String,
+    snackbarHostState: SnackbarHostState,
+    coroutineScope: CoroutineScope,
+    viewModel: WeeklyScheduleViewModel,
+    onSelectBlock: (MergedCourseBlock) -> Unit,
+    onHoldStateChanged: (Boolean) -> Unit,
+    onNavigate: (Destination) -> Unit
+): ScheduleGridActions {
+    val latestOnSelectBlock by rememberUpdatedState(onSelectBlock)
+    val latestOnHoldStateChanged by rememberUpdatedState(onHoldStateChanged)
+    val latestOnNavigate by rememberUpdatedState(onNavigate)
+
+    return remember(
+        uiState.weekIndexInPager, uiState.totalWeeks, uiState.currentWeekNumber,
+        floatingCourse, composedStyle, floatingDuration, snackbarMsg,
+        snackbarHostState, coroutineScope, viewModel
+    ) {
+        object : ScheduleGridActions {
+            override fun onCourseBlockClicked(block: MergedCourseBlock) {
+                latestOnSelectBlock(block)
+            }
+
+            override fun onGridCellClicked(day: Int, section: Int) {
+                val is24HourMode = composedStyle.scheduleMode == ScheduleModeProto.TIME_24H_MODE
+                if (floatingCourse != null) {
+                    val targetWeek = uiState.weekIndexInPager ?: uiState.currentWeekNumber ?: return
+                    val startSec = section.toFloat()
+                    val endSec = if (is24HourMode) {
+                        startSec + floatingDuration
+                    } else {
+                        startSec + floatingDuration - 1f
+                    }
+                    coroutineScope.launch {
+                        viewModel.updateCourseTimeByFloatingGesture(
+                            targetWeek = targetWeek,
+                            targetDay = day,
+                            startSection = startSec,
+                            endSection = endSec
+                        )
+                    }
+                    return
+                }
+
+                val currentWeek = uiState.weekIndexInPager ?: 0
+                if (currentWeek !in 1..uiState.totalWeeks) {
+                    coroutineScope.launch { snackbarHostState.showSnackbar(snackbarMsg) }
+                    return
+                }
+                coroutineScope.launch {
+                    val presetData = buildPresetCourseData(day, section, currentWeek, is24HourMode)
+                    AddEditCourseChannel.sendEvent(presetData)
+                    latestOnNavigate(Destination.AddEditCourse())
+                }
+            }
+
+            override fun onTimeSlotClicked() {
+                latestOnNavigate(Destination.TimeSlotSettings())
+            }
+
+            override fun onHoldStateChanged(isHolding: Boolean) {
+                latestOnHoldStateChanged(isHolding)
+            }
+
+            override fun onCourseMovedWithinGrid(
+                block: MergedCourseBlock,
+                newDay: Int,
+                newStartSection: Float,
+                newEndSection: Float
+            ) {
+                val currentWeek = uiState.weekIndexInPager ?: 0
+                if (currentWeek !in 1..uiState.totalWeeks) {
+                    coroutineScope.launch { snackbarHostState.showSnackbar(snackbarMsg) }
+                    return
+                }
+                block.courses.firstOrNull()?.course?.id?.let { courseId ->
+                    coroutineScope.launch {
+                        viewModel.updateCourseTimeByGesture(
+                            courseId = courseId,
+                            targetDay = newDay,
+                            startSection = newStartSection,
+                            endSection = newEndSection
+                        )
+                    }
+                }
+            }
+
+            override fun onCourseTimeAdjusted(
+                block: MergedCourseBlock,
+                newStart: Float,
+                newEnd: Float
+            ) {
+                val currentWeek = uiState.weekIndexInPager ?: 0
+                if (currentWeek !in 1..uiState.totalWeeks) {
+                    coroutineScope.launch { snackbarHostState.showSnackbar(snackbarMsg) }
+                    return
+                }
+                block.courses.firstOrNull()?.course?.id?.let { courseId ->
+                    coroutineScope.launch {
+                        viewModel.updateCourseTimeByGesture(
+                            courseId = courseId,
+                            targetDay = block.day,
+                            startSection = newStart,
+                            endSection = newEnd
+                        )
+                    }
+                }
+            }
+
+            override fun onInitiateFloatingMode(block: MergedCourseBlock) {
+                val targetCourseWrapper = block.courses.firstOrNull()
+                val currentWeek = uiState.weekIndexInPager ?: uiState.currentWeekNumber
+                if (targetCourseWrapper != null && currentWeek != null) {
+                    viewModel.enterFloatingMode(
+                        course = targetCourseWrapper,
+                        sourceWeek = currentWeek
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyScheduleOverlays(
+    floatingCourse: com.shangkeschedule.data.db.main.CourseWithWeeks?,
+    showBackToCurrentWeek: Boolean,
+    backToWeekHideFraction: Float,
+    navBarReserve: Dp,
+    pageGlassBackdrop: GlassBackdrop?,
+    customTextColor: Color,
+    hasWallpaper: Boolean,
+    hazeState: HazeState,
+    onCancelFloating: () -> Unit,
+    onBackToCurrentWeek: () -> Unit
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        FloatingCourseBar(
+            floatingCourse = floatingCourse,
+            onCancelClick = onCancelFloating,
+            glassBackdrop = pageGlassBackdrop,
+            contentColor = customTextColor,
+            isTransparent = hasWallpaper,
+            hazeState = hazeState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = systemBottomInset() + appSpacing().cardGap)
+        )
+        BackToCurrentWeekFab(
+            visible = showBackToCurrentWeek,
+            hideFraction = backToWeekHideFraction,
+            hideRange = navBarReserve + appSpacing().cardGap + appSpacing().touchMin,
+            glassBackdrop = pageGlassBackdrop,
+            hasWallpaper = hasWallpaper,
+            hazeState = hazeState,
+            onClick = onBackToCurrentWeek,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(
+                    end = appSpacing().navBarHorizontal,
+                    bottom = navBarReserve + appSpacing().cardGap
+                )
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun WeeklyScheduleDialogs(
+    showWeekSelector: Boolean,
+    showTableSwitcher: Boolean,
+    selectedBlockForDetail: MergedCourseBlock?,
+    hazeState: HazeState,
+    uiState: WeeklyScheduleUiState,
+    pagerState: PagerState,
+    coroutineScope: CoroutineScope,
+    viewModel: WeeklyScheduleViewModel,
+    onDismissWeekSelector: () -> Unit,
+    onDismissTableSwitcher: () -> Unit,
+    onDismissCourseDetail: () -> Unit,
+    onNavigate: (Destination) -> Unit
+) {
     if (showWeekSelector) {
         WeekSelectorBottomSheet(
             hazeState = hazeState,
@@ -588,19 +738,19 @@ fun WeeklyScheduleScreen(
                 coroutineScope.launch {
                     pagerState.animateScrollToPage(pagerState.currentPage + offset)
                 }
-                showWeekSelector = false
+                onDismissWeekSelector()
             },
-            onDismissRequest = { showWeekSelector = false }
+            onDismissRequest = onDismissWeekSelector
         )
     }
 
     if (showTableSwitcher) {
         CourseTablePickerDialog(
             title = stringResource(Res.string.action_select_table),
-            onDismissRequest = { showTableSwitcher = false },
+            onDismissRequest = onDismissTableSwitcher,
             onTableSelected = { table: CourseTable ->
                 viewModel.switchCourseTable(table.id)
-                showTableSwitcher = false
+                onDismissTableSwitcher()
             }
         )
     }
@@ -608,17 +758,17 @@ fun WeeklyScheduleScreen(
     selectedBlockForDetail?.let { selectedBlock ->
         CourseDetailBottomSheet(
             block = selectedBlock,
-            onDismissRequest = { selectedBlockForDetail = null },
-            onSaved = { selectedBlockForDetail = null },
+            onDismissRequest = onDismissCourseDetail,
+            onSaved = onDismissCourseDetail,
             currentWeek = uiState.weekIndexInPager ?: uiState.currentWeekNumber,
             onDeleteOccurrence = { week ->
                 selectedBlock.courses.firstOrNull()?.course?.id?.let { courseId ->
                     viewModel.deleteCourseWeekOccurrence(courseId, week)
                 }
-                selectedBlockForDetail = null
+                onDismissCourseDetail()
             },
             onOpenNotes = { course ->
-                selectedBlockForDetail = null
+                onDismissCourseDetail()
                 val sectionLabel = if (course.startSection != null && course.endSection != null) {
                     "${course.startSection}-${course.endSection}"
                 } else {

@@ -13,6 +13,8 @@ import com.shangkeschedule.data.model.schedule_style.ScheduleModeProto
 import com.shangkeschedule.data.model.toCompose
 import com.shangkeschedule.data.model.toProto
 import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -259,7 +261,9 @@ class StyleSettingsRepository(
     private val styleCache = MutableStateFlow<ScheduleGridStyle?>(null)
 
     /** 仓库私有作用域：替代 GlobalScope，生命周期仍为进程级单例，但可测试、可追踪。 */
-    private val preloadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val preloadScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + appCoroutineExceptionHandler("StyleSettingsRepository")
+    )
 
     /** 停止缓存预热与共享流，再释放底层数据源。 */
     internal suspend fun close() { preloadScope.coroutineContext[Job]?.cancelAndJoin() }
@@ -275,8 +279,9 @@ class StyleSettingsRepository(
                 styleCache.value = current
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // 预热失败，后续仍可从 dataStore 读取
+                AppLog.i("StyleSettingsRepository", "预热样式缓存失败，后续从 DataStore 读取", e)
             }
         }
     }
@@ -332,7 +337,7 @@ class StyleSettingsRepository(
     /**
      * 将还原的字节数组与本地壁纸路径合并后写入 DataStore。
      */
-    suspend fun restoreRawStyleBytes(bytes: ByteArray): Result<Unit> = runCatching {
+    suspend fun restoreRawStyleBytes(bytes: ByteArray): Result<Unit> = runSuspendCatching {
         val backupProto = ScheduleGridStyleProto.ADAPTER.decode(bytes)
         // N3：**读-改-写必须在同一个 updateData 块内**。
         // 旧实现先在块外 `dataStore.data.first()` 取当前值、再在块内整体写入 finalProto ⇒

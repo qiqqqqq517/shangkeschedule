@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.codec.CourseShareCodec
 import com.shangkeschedule.data.repository.CourseConversionRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,7 +63,7 @@ class CourseShareViewModel(
     fun load() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, encodeFailed = false) }
-            val tables = runCatching { courseTableRepository.getAllCourseTables().first() }
+            val tables = runSuspendCatching { courseTableRepository.getAllCourseTables().first() }
                 .getOrDefault(emptyList())
             if (tables.isEmpty()) {
                 _uiState.update {
@@ -78,7 +79,7 @@ class CourseShareViewModel(
                 return@launch
             }
             val options = tables.map { ShareTableOption(it.id, it.name) }
-            val currentId = runCatching { courseConversionRepository.getCurrentTableId() }.getOrNull()
+            val currentId = runSuspendCatching { courseConversionRepository.getCurrentTableId() }.getOrNull()
             val selected = _uiState.value.selectedTableId.takeIf { id -> options.any { it.id == id } }
                 ?: currentId?.takeIf { id -> options.any { it.id == id } }
                 ?: options.first().id
@@ -98,7 +99,7 @@ class CourseShareViewModel(
     }
 
     private suspend fun generate(tableId: String) {
-        val export = runCatching { courseConversionRepository.exportCourseTableToJson(tableId) }.getOrNull()
+        val export = runSuspendCatching { courseConversionRepository.exportCourseTableToJson(tableId) }.getOrNull()
         if (export == null || export.courses.isEmpty()) {
             _uiState.update {
                 it.copy(

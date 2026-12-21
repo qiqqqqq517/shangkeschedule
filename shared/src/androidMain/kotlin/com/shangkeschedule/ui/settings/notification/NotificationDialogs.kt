@@ -1,5 +1,7 @@
 package com.shangkeschedule.ui.settings.notification
 
+import com.shangkeschedule.tool.runSuspendCatching
+
 import android.content.Intent
 import android.provider.AlarmClock
 import java.util.Calendar
@@ -299,7 +301,7 @@ private fun MorningWeeklyDialog(uiState: NotificationSettingsUiState, viewModel:
                         confirmedRevision != null && store.confirm(confirmedRevision, times)
                     } else store.clear()
                     saved && MorningAlarmSyncGate.clearVerifiedOldAlarms(context) &&
-                        runCatching { viewModel.saveMorningAlarmSchedule(mode, times, revision) }.isSuccess
+                        runSuspendCatching { viewModel.saveMorningAlarmSchedule(mode, times, revision) }.isSuccess
                 }
             }
             if (ok) {

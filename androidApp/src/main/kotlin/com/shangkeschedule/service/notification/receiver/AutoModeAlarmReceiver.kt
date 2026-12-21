@@ -8,12 +8,9 @@ import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.notification.plan.ReminderEngine
+import com.shangkeschedule.service.launchAsync
 import com.shangkeschedule.service.notification.control.AutoModeController
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
@@ -63,29 +60,25 @@ class AutoModeAlarmReceiver : BroadcastReceiver(), KoinComponent {
             }
         }
 
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                val settings = appSettingsRepository.getAppSettingsOnce()
-                if (!settings.autoModeEnabled) {
-                    AutoModeController.toggle(ctx, false, settings.autoControlMode)
-                    Log.d(TAG, "自动模式已关闭，仅恢复应用保存的状态")
-                    return@launch
-                }
-                if (!enable && stillInSession(settings)) {
-                    Log.i(
-                        TAG,
-                        "此刻仍在上课（重叠或课表已变更），跳过恢复铃声；" +
-                            "待最后一节课的 END 闹钟再恢复"
-                    )
-                    return@launch
-                }
-                AutoModeController.toggle(ctx, enable, settings.autoControlMode)
-            } catch (e: Exception) {
-                Log.e(TAG, "自动模式切换失败", e)
-            } finally {
-                pendingResult.finish()
+        launchAsync(
+            tag = TAG,
+            onError = { e -> Log.e(TAG, "自动模式切换失败", e) }
+        ) {
+            val settings = appSettingsRepository.getAppSettingsOnce()
+            if (!settings.autoModeEnabled) {
+                AutoModeController.toggle(ctx, false, settings.autoControlMode)
+                Log.d(TAG, "自动模式已关闭，仅恢复应用保存的状态")
+                return@launchAsync
             }
+            if (!enable && stillInSession(settings)) {
+                Log.i(
+                    TAG,
+                    "此刻仍在上课（重叠或课表已变更），跳过恢复铃声；" +
+                        "待最后一节课的 END 闹钟再恢复"
+                )
+                return@launchAsync
+            }
+            AutoModeController.toggle(ctx, enable, settings.autoControlMode)
         }
     }
 

@@ -3,6 +3,7 @@ package com.shangkeschedule.data.repository
 import com.shangkeschedule.data.db.main.CourseNote
 import com.shangkeschedule.data.db.main.CourseNoteDao
 import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -60,7 +61,7 @@ class CourseNoteRepository(
      */
     @OptIn(ExperimentalUuidApi::class)
     suspend fun saveImage(noteId: String, bytes: ByteArray): String? = withContext(Dispatchers.Default) {
-        runCatching {
+        runSuspendCatching {
             fileSystem.createDirectories(notesDir)
             // 文件名不使用外部 noteId；随机身份避免同毫秒多图互相覆盖。
             val target = notesDir / "${Uuid.random()}.jpg"
@@ -72,7 +73,6 @@ class CourseNoteRepository(
             }
             target.toString()
         }.getOrElse { e ->
-            if (e is kotlinx.coroutines.CancellationException) throw e
             // N15（2026-10-07）：原实现是 `getOrNull()`，**静默吞掉**写盘失败（含磁盘满、目录不可写），
             // 而调用方仍提示「已保存」⇒ 用户以为图片已存下，实际丢失且无从察觉。
             // 返回语义保持 null 不变（调用方据此决定 UI 提示），但至少把真因写进日志。
@@ -122,7 +122,7 @@ class CourseNoteRepository(
     internal suspend fun saveAvatar(bytes: ByteArray, maxBytes: Long = MAX_AVATAR_BYTES): String? =
         withContext(Dispatchers.Default) {
             if (bytes.isEmpty() || bytes.size.toLong() > maxBytes) return@withContext null
-            runCatching {
+            runSuspendCatching {
                 fileSystem.createDirectories(filesDir)
                 val target = filesDir / "avatar_${Uuid.random()}.jpg"
                 try {
@@ -133,7 +133,6 @@ class CourseNoteRepository(
                 }
                 target.toString()
             }.getOrElse { e ->
-                if (e is kotlinx.coroutines.CancellationException) throw e
                 AppLog.w(TAG, "头像恢复写盘失败（${bytes.size} B）", e)
                 null
             }
@@ -156,8 +155,8 @@ class CourseNoteRepository(
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .forEach { path ->
-                runCatching {
-                    val target = ownedImagePath(path) ?: return@runCatching
+                runSuspendCatching {
+                    val target = ownedImagePath(path) ?: return@runSuspendCatching
                     fileSystem.delete(target)
                 }
             }
@@ -177,8 +176,8 @@ class CourseNoteRepository(
      * 交给下次启动再判（真孤儿最多多留一轮启动，在途图片不可能被误删）。
      */
     suspend fun pruneOrphanImages() = withContext(Dispatchers.Default) {
-        runCatching {
-            if (!fileSystem.exists(notesDir)) return@runCatching
+        runSuspendCatching {
+            if (!fileSystem.exists(notesDir)) return@runSuspendCatching
             // 静置期基准要在读取数据库「引用集」之前取，才能覆盖本次清理开始后才落盘的在途图片。
             val cutoff = Clock.System.now().toEpochMilliseconds() - ORPHAN_GRACE_MILLIS
             val alive = courseNoteDao.getAllNotesOnce()

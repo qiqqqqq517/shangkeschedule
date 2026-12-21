@@ -11,6 +11,7 @@ import com.shangkeschedule.data.db.main.CourseWeekDao
 import com.shangkeschedule.data.db.main.CourseWithWeeks
 import com.shangkeschedule.data.db.main.MainAppDatabase
 import com.shangkeschedule.data.db.main.TimeSlot
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -43,7 +44,9 @@ class CourseTableRepository(
     private val timeSlotRepository: TimeSlotRepository,
     private val appSettingsRepository: AppSettingsRepository
 ) {
-    private val repositoryScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val repositoryScope = CoroutineScope(
+        Dispatchers.Default + SupervisorJob() + appCoroutineExceptionHandler("CourseTableRepository")
+    )
     private val deleteTableMutex = Mutex()
 
     /** 停止初始化任务，再释放其数据库。 */

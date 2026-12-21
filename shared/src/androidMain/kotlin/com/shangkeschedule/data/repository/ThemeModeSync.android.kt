@@ -3,6 +3,8 @@ package com.shangkeschedule.data.repository
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import com.shangkeschedule.data.model.AppThemeMode
+import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +14,9 @@ import org.koin.core.context.GlobalContext
 
 private const val THEME_MODE_PREFS_NAME = "theme_mode_sync"
 private const val THEME_MODE_PREF_KEY = "theme_mode"
-private val warmUpScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private val warmUpScope = CoroutineScope(
+    SupervisorJob() + Dispatchers.IO + appCoroutineExceptionHandler("ThemeModeSync")
+)
 
 internal actual fun cacheStoredThemeMode(mode: AppThemeMode) {
     val context = GlobalContext.getOrNull()?.getOrNull<Context>() ?: return
@@ -47,8 +51,9 @@ public fun syncNightModeFromStoredThemeMode(repository: AppSettingsRepository) {
                 cacheStoredThemeMode(repository.currentThemeMode())
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // 预热失败保持系统默认，下次写入设置或启动时重试
+                AppLog.i("ThemeModeSync", "预热深浅模式缓存失败，保持系统默认", e)
             }
         }
         return

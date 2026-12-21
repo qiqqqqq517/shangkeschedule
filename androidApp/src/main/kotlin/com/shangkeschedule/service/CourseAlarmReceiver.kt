@@ -19,9 +19,6 @@ import com.shangkeschedule.MainActivity
 import com.shangkeschedule.R
 import com.shangkeschedule.data.model.AutoControlMode
 import com.shangkeschedule.widget.updateAllWidgets
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.service.notification.notify.NotificationChannels
 import org.koin.core.component.KoinComponent
@@ -197,47 +194,43 @@ class CourseAlarmReceiver : BroadcastReceiver(), KoinComponent {
                 return
             }
 
-            val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    val appSettings = appSettingsRepository.getAppSettingsOnce()
-                    val modeToUse = appSettings.autoControlMode
-                    val isCompatMode = appSettings.compatWearableSync
+            launchAsync(
+                tag = TAG,
+                onError = { e -> Log.e(TAG, "onReceive 异常", e) }
+            ) {
+                val appSettings = appSettingsRepository.getAppSettingsOnce()
+                val modeToUse = appSettings.autoControlMode
+                val isCompatMode = appSettings.compatWearableSync
 
-                    if (!dndAction.isNullOrEmpty()) {
-                        when (dndAction) {
-                            DND_ACTION_START -> toggleMode(ctx, true, modeToUse)
-                            DND_ACTION_END -> {
-                                toggleMode(ctx, false, modeToUse)
-                                // 旧实现此处调用 DndSchedulerWorker.enqueueWork(ctx)；
-                                // 该 Worker 已并入 NotificationSyncWorker（统一排程入口）。
-                                // 本接收器仅作为升级过渡期兵底，新排程由 NotificationScheduler 负责。
-                                androidx.work.WorkManager.getInstance(ctx).enqueueUniqueWork(
-                                    com.shangkeschedule.service.notification.schedule.NotificationSyncWorker.UNIQUE_WORK_NAME,
-                                    androidx.work.ExistingWorkPolicy.REPLACE,
-                                    androidx.work.OneTimeWorkRequestBuilder<com.shangkeschedule.service.notification.schedule.NotificationSyncWorker>().build()
-                                )
-                            }
-                        }
-                    } else {
-                        val courseName = intent?.getStringExtra(EXTRA_COURSE_NAME).takeUnless { it.isNullOrEmpty() }
-                            ?: ctx.getString(R.string.notification_unknown_course)
-
-                        val position = intent?.getStringExtra(EXTRA_COURSE_POSITION).takeUnless { it.isNullOrEmpty() }
-                            ?: ctx.getString(R.string.notification_unknown_position)
-                        val teacher = intent?.getStringExtra(EXTRA_COURSE_TEACHER) ?: ""
-                        val courseIdString = intent?.getStringExtra(EXTRA_COURSE_ID)
-
-                        if (!courseIdString.isNullOrEmpty()) {
-                            showNotification(ctx, slotId, courseName, position, teacher, isCompatMode)
-                            removeAlarmIdFromPrefs(ctx, courseIdString)
-                            updateAllWidgets(ctx)
+                if (!dndAction.isNullOrEmpty()) {
+                    when (dndAction) {
+                        DND_ACTION_START -> toggleMode(ctx, true, modeToUse)
+                        DND_ACTION_END -> {
+                            toggleMode(ctx, false, modeToUse)
+                            // 旧实现此处调用 DndSchedulerWorker.enqueueWork(ctx)；
+                            // 该 Worker 已并入 NotificationSyncWorker（统一排程入口）。
+                            // 本接收器仅作为升级过渡期兵底，新排程由 NotificationScheduler 负责。
+                            androidx.work.WorkManager.getInstance(ctx).enqueueUniqueWork(
+                                com.shangkeschedule.service.notification.schedule.NotificationSyncWorker.UNIQUE_WORK_NAME,
+                                androidx.work.ExistingWorkPolicy.REPLACE,
+                                androidx.work.OneTimeWorkRequestBuilder<com.shangkeschedule.service.notification.schedule.NotificationSyncWorker>().build()
+                            )
                         }
                     }
-                } catch (e: Exception) {
-                    Log.e(TAG, "onReceive 异常", e)
-                } finally {
-                    pendingResult.finish()
+                } else {
+                    val courseName = intent?.getStringExtra(EXTRA_COURSE_NAME).takeUnless { it.isNullOrEmpty() }
+                        ?: ctx.getString(R.string.notification_unknown_course)
+
+                    val position = intent?.getStringExtra(EXTRA_COURSE_POSITION).takeUnless { it.isNullOrEmpty() }
+                        ?: ctx.getString(R.string.notification_unknown_position)
+                    val teacher = intent?.getStringExtra(EXTRA_COURSE_TEACHER) ?: ""
+                    val courseIdString = intent?.getStringExtra(EXTRA_COURSE_ID)
+
+                    if (!courseIdString.isNullOrEmpty()) {
+                        showNotification(ctx, slotId, courseName, position, teacher, isCompatMode)
+                        removeAlarmIdFromPrefs(ctx, courseIdString)
+                        updateAllWidgets(ctx)
+                    }
                 }
             }
         }

@@ -4,10 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import com.shangkeschedule.service.launchAsync
 import org.koin.core.component.KoinComponent
 
 /**
@@ -39,17 +36,13 @@ class WidgetRefreshAlarmReceiver : BroadcastReceiver(), KoinComponent {
         val ctx = context ?: return
         // 精确闹钟触发的唯一目的就是「现在刷新一次」；action 不带参数，
         // 因为排程端已把刷新点去重（见 WidgetRefreshEngine.refreshPoints）。
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                // 理由必须是 REQUIRED：这是「时间推进导致的重绘」，
-                // 与数据变更同级，绝不能被 SYSTEM_NUDGE 的合并规则吞掉。
-                updateAllWidgets(ctx, WidgetRefreshReason.REQUIRED)
-            } catch (e: Exception) {
-                Log.e(TAG, "课表边界刷新小组件失败", e)
-            } finally {
-                pendingResult.finish()
-            }
+        launchAsync(
+            tag = TAG,
+            onError = { e -> Log.e(TAG, "课表边界刷新小组件失败", e) }
+        ) {
+            // 理由必须是 REQUIRED：这是「时间推进导致的重绘」，
+            // 与数据变更同级，绝不能被 SYSTEM_NUDGE 的合并规则吞掉。
+            updateAllWidgets(ctx, WidgetRefreshReason.REQUIRED)
         }
     }
 

@@ -1,6 +1,7 @@
 package com.shangkeschedule.data.repository
 
 import androidx.room3.withWriteTransaction
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.data.db.widget.WidgetAppSettings
 import com.shangkeschedule.data.db.widget.WidgetAppSettingsDao
 import com.shangkeschedule.data.db.widget.WidgetCourse
@@ -59,7 +60,7 @@ class WidgetRepository(
     suspend fun replaceSnapshot(courses: List<WidgetCourse>, settings: WidgetAppSettings) {
         // 版本戳在此处递增：这里是「快照真正落库」的唯一出口。读库方（渲染层）
         // 不消费该字段，只用于让下一次内容比对能识别「库曾被清空」。
-        val nextVersion = runCatching {
+        val nextVersion = runSuspendCatching {
             widgetAppSettingsDao.getAppSettings().first()?.snapshotVersion?.plus(1) ?: 1L
         }.getOrDefault(settings.snapshotVersion + 1)
         val stamped = settings.copy(snapshotVersion = nextVersion)

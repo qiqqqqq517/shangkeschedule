@@ -8,6 +8,7 @@ import com.shangkeschedule.data.model.CourseImportExport
 import com.shangkeschedule.data.model.CourseImportExport.TotalAppBackupEnvelope
 import com.shangkeschedule.data.model.CourseImportExport.UserDataBackupEnvelope
 import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -163,7 +164,7 @@ class BackupRepository(
                 check(client.moveFile("$remoteDir/meta.json", "$WEBDAV_BACKUP_DIR/meta.json")) {
                     getString(Res.string.backup_err_upload_failed)
                 }
-                runCatching {
+                runSuspendCatching {
                     pruneWebDavSnapshotsLocked(
                         client = client,
                         currentSnapshotId = snapshotId,
@@ -452,7 +453,7 @@ class BackupRepository(
                         rollbackFailures += "$name 无快照可回滚"
                         return
                     }
-                    runCatching { restore(snapshot).getOrThrow() }
+                    runSuspendCatching { restore(snapshot).getOrThrow() }
                         .onFailure { rollbackFailures += "$name 回滚失败：${it.message ?: it::class.simpleName}" }
                 }
                 rollbackStep("课表", courseSnapshot) { restoreAllCourseTablesCbor(it) }

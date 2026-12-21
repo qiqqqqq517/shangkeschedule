@@ -10,6 +10,7 @@ import com.shangkeschedule.data.repository.SchoolHistoryRepository
 import com.shangkeschedule.data.repository.SchoolRepository
 import com.shangkeschedule.tool.AdapterRemoteUpdater
 import com.shangkeschedule.tool.AdapterSyncResult
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,7 +98,7 @@ class AdapterStatusViewModel(
         viewModelScope.launch {
             // scanLocal() 要读数据库 + 递归遍历适配脚本目录，属阻塞 IO：
             // 必须换到 IO 调度器，否则每次进页面 / 同步完成都会卡主线程。
-            val snapshot = withContext(Dispatchers.IO) { runCatching { scanLocal() }.getOrNull() }
+            val snapshot = withContext(Dispatchers.IO) { runSuspendCatching { scanLocal() }.getOrNull() }
             _uiState.update { current ->
                 if (snapshot == null) {
                     current.copy(loading = false)
@@ -124,10 +125,10 @@ class AdapterStatusViewModel(
         if (_uiState.value.syncing) return
         _uiState.update { it.copy(syncing = true) }
         viewModelScope.launch {
-            val result = runCatching { adapterRemoteUpdater.sync() }
+            val result = runSuspendCatching { adapterRemoteUpdater.sync() }
                 .getOrElse { AdapterSyncResult.Failed("exception") }
             val updatedCount = (result as? AdapterSyncResult.Updated)?.fileCount ?: 0
-            runCatching {
+            runSuspendCatching {
                 appSettingsRepository.updateAdapterSyncRecord(
                     kind = result.toRecordKind(),
                     updatedCount = updatedCount,
@@ -140,8 +141,8 @@ class AdapterStatusViewModel(
     }
 
     private suspend fun scanLocal(): LocalSnapshot {
-        val schools = runCatching { schoolRepository.getSchools() }.getOrDefault(emptyList())
-        val history = runCatching { schoolHistoryRepository.historyFlow.first() }.getOrNull()
+        val schools = runSuspendCatching { schoolRepository.getSchools() }.getOrDefault(emptyList())
+        val history = runSuspendCatching { schoolHistoryRepository.historyFlow.first() }.getOrNull()
 
         val selected = listOf(
             // v4.70.0：本科/专科与研究生合并为「教务系统」，这里也只列两个口径
