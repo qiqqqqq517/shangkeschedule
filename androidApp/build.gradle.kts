@@ -31,8 +31,8 @@ android {
         applicationId = "com.shangkeschedule"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 582
-        versionName = "4.83.4"
+        versionCode = 583
+        versionName = "4.84.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

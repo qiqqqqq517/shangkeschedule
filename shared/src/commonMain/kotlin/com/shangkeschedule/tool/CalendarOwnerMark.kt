@@ -51,6 +51,9 @@ object CalendarOwnerMark {
     /** 归属标记的结束符。用明确的收尾，避免前缀与正文互相吞并。 */
     private const val OWNER_MARK_SUFFIX = "]"
 
+    /** 稳定课次键正则（与 IcsExportTool.stableUid 输出对齐）。 */
+    private val KEY_PATTERN = Regex("""^[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}$""")
+
     /**
      * 生成带归属标记的描述文本。
      *
@@ -58,6 +61,21 @@ object CalendarOwnerMark {
      * 编辑正文时很容易把它删掉）。
      */
     fun stamp(body: String): String = "$OWNER_MARK_PREFIX${body.trim()}$OWNER_MARK_SUFFIX"
+
+    /** 生成带稳定课次键与归属标记的描述文本（区分同时开课的不同课程）。 */
+    fun stampWithKey(occurrenceKey: String, body: String): String =
+        "$OWNER_MARK_PREFIX#$occurrenceKey|${body.trim()}$OWNER_MARK_SUFFIX"
+
+    /** 从带键的描述中提取稳定课次键；旧格式无键时返回 null。 */
+    fun extractKey(description: String?): String? {
+        if (!isOwnedBy(description)) return null
+        val inner = description!!.removePrefix(OWNER_MARK_PREFIX)
+        if (!inner.startsWith("#")) return null
+        val sep = inner.indexOf('|')
+        if (sep <= 1) return null
+        val key = inner.substring(1, sep)
+        return key.takeIf { KEY_PATTERN.matches(it) }
+    }
 
     /**
      * 该事件是否是本应用写入的。
@@ -68,10 +86,12 @@ object CalendarOwnerMark {
     fun isOwnedBy(description: String?): Boolean =
         description != null && description.startsWith(OWNER_MARK_PREFIX)
 
-    /** 从带标记的描述里还原出正文（去掉前缀与收尾）。 */
+    /** 从带标记的描述里还原出正文（去掉前缀、可选课次键与收尾）。 */
     fun unmark(description: String?): String? {
         if (!isOwnedBy(description)) return null
-        return description!!.removePrefix(OWNER_MARK_PREFIX)
+        val stripped = description!!.removePrefix(OWNER_MARK_PREFIX)
             .removeSuffix(OWNER_MARK_SUFFIX)
+        val key = extractKey(description)
+        return if (key != null) stripped.removePrefix("#$key|") else stripped
     }
 }

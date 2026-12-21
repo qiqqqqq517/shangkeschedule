@@ -359,8 +359,8 @@ class CourseConversionRepository(
         // 适配脚本侧已同步修正（`zhengfang.js` / `hbeu.js` 的 `if (weeks.length === 0) weeks = [];`
         // 是空操作，已改为丢弃并计数提示）。这里再加一层：脚本是 OTA 分发的、存量版本
         // 仍可能是旧写法，落库侧必须自己守得住。
-        val importableCourses = coursesJsonModel.filter { it.weeks.isNotEmpty() }
-        // 全部为空时按「解析结果为空」处理，避免把课表清空。
+        val importableCourses = coursesJsonModel.filter { it.weeks.isNotEmpty() && it.weeks.any { w -> w > 0 } }
+        // 全部为空或无有效正数周次时按「解析结果为空」处理，避免把课表清空。
         require(importableCourses.isNotEmpty()) {
             "解析出的课程均缺少周次信息，已保留原有课表"
         }
@@ -397,6 +397,49 @@ class CourseConversionRepository(
         courseTableJsonModel.timeSlots?.let { validateTimeSlotsOrThrow(it) }
         courseTableJsonModel.config?.let { validateCourseConfigOrThrow(it) }
 
+        val targetConfig = courseTableJsonModel.config?.let {
+            CourseTableConfig(
+                courseTableId = tableId,
+                semesterStartDate = it.semesterStartDate,
+                semesterTotalWeeks = it.semesterTotalWeeks,
+                firstDayOfWeek = it.firstDayOfWeek
+            )
+        } ?: appSettingsRepository.getCourseConfigOnce(tableId)
+
+        // 若课程携带 ICS 绝对事件日期且目标课表已设置开学日，按目标课表开学日与每周首日重新换算周次
+        val normalizedCourses = if (!restoreMode && !targetConfig?.semesterStartDate.isNullOrBlank()) {
+            val startStr = targetConfig.semesterStartDate
+            val firstDay = targetConfig.firstDayOfWeek
+            courseTableJsonModel.courses.map { course ->
+                val dates = course.eventDates
+                if (dates.isNullOrEmpty()) course
+                else {
+                    val mappedWeeks = dates.mapNotNull { dateStr ->
+                        runCatching { LocalDate.parse(dateStr) }.getOrNull()?.let { date ->
+                            appSettingsRepository.getWeekIndexAtDate(date, startStr, firstDay)
+                        }
+                    }.filter { it > 0 }.distinct().sorted()
+                    course.copy(weeks = mappedWeeks)
+                }
+            }
+        } else {
+            courseTableJsonModel.courses
+        }
+
+        // 普通导入（非备份原样恢复）必须先校验有效周次，避免缺周次 JSON 覆盖有效课表并级联删除笔记
+        if (!restoreMode) {
+            require(normalizedCourses.isNotEmpty()) { "解析结果为空，已保留原有课表" }
+            val missingWeeks = normalizedCourses.filter { course -> course.weeks.none { it > 0 } }
+            require(missingWeeks.isEmpty()) {
+                val names = missingWeeks.map { it.name.ifBlank { "未命名课程" } }.distinct().take(5).joinToString("、")
+                if (missingWeeks.size == normalizedCourses.size) {
+                    "导入的课程均缺少有效周次信息，已保留原有课表"
+                } else {
+                    "以下课程缺少有效周次，请修正后再导入：$names"
+                }
+            }
+        }
+
         val currentStyle = styleSettingsRepository.styleFlow.first()
         val colorSize = currentStyle.courseColorMaps.size
 
@@ -409,7 +452,7 @@ class CourseConversionRepository(
             .toSet() - courseDao.getCourseIdsByTableId(tableId).toSet()
 
         val (courseEntities, courseWeekEntities) = buildCourseEntities(
-            coursesJsonModel = courseTableJsonModel.courses,
+            coursesJsonModel = normalizedCourses,
             tableId = tableId,
             colorSize = colorSize,
             isCrush = false,

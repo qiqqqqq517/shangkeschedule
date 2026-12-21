@@ -22,9 +22,12 @@ import kotlinx.datetime.todayIn
 import com.shangkeschedule.ui.settings.quickactions.UiTextRes
 import org.koin.core.annotation.KoinViewModel
 import shangkeschedule.shared.generated.resources.Res
+import shangkeschedule.shared.generated.resources.error_tweak_clear_unconfirmed
+import shangkeschedule.shared.generated.resources.error_tweak_empty_both
 import shangkeschedule.shared.generated.resources.error_tweak_failed
 import shangkeschedule.shared.generated.resources.error_tweak_no_table_or_semester
 import shangkeschedule.shared.generated.resources.error_tweak_same_day
+import shangkeschedule.shared.generated.resources.error_tweak_scope_changed
 import shangkeschedule.shared.generated.resources.toast_tweak_success
 import kotlin.time.Clock
 
@@ -181,8 +184,15 @@ class TweakScheduleViewModel(
 
     /**
      * 执行课程调动操作。
+     * @param allowClearTarget 覆盖模式下来源为空时，仅用户明确确认清空才允许执行
+     * @param expectedFromCount 确认弹窗展示时的来源课程数
+     * @param expectedToCount 确认弹窗展示时的目标课程数
      */
-    fun moveCourses() {
+    fun moveCourses(
+        allowClearTarget: Boolean = false,
+        expectedFromCount: Int? = null,
+        expectedToCount: Int? = null
+    ) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
 
@@ -209,7 +219,6 @@ class TweakScheduleViewModel(
             }
 
             try {
-                val semesterStartDate = state.semesterStartDate
                 // R46-01 / R47-01：写入侧必须与预览侧同一口径，同样收敛到统一算法。
                 // 只改预览不改写入，会让「看到的」与「写入的」继续互相矛盾。
                 val courseConfig = appSettingsRepository.getCourseConfigOnce(state.selectedCourseTable.id)
@@ -236,23 +245,68 @@ class TweakScheduleViewModel(
                     return@launch
                 }
 
-                courseTableRepository.tweakCoursesOnDate(
-                    mode = state.tweakMode, // 传入当前选中的模式
+                val currentFrom = courseTableRepository.getCoursesForDay(state.selectedCourseTable.id, fromWeek, fromDay).first()
+                val currentTo = courseTableRepository.getCoursesForDay(state.selectedCourseTable.id, toWeek, toDay).first()
+                if ((expectedFromCount != null && currentFrom.size != expectedFromCount) ||
+                    (expectedToCount != null && currentTo.size != expectedToCount)
+                ) {
+                    refreshUiState()
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = UiTextRes(Res.string.error_tweak_scope_changed)
+                        )
+                    }
+                    return@launch
+                }
+                if (currentFrom.isEmpty() && currentTo.isEmpty()) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = UiTextRes(Res.string.error_tweak_empty_both)
+                        )
+                    }
+                    return@launch
+                }
+                if (state.tweakMode == CourseTableRepository.TweakMode.OVERWRITE &&
+                    currentFrom.isEmpty() && currentTo.isNotEmpty() && !allowClearTarget
+                ) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = UiTextRes(Res.string.error_tweak_clear_unconfirmed)
+                        )
+                    }
+                    return@launch
+                }
+
+                val executed = courseTableRepository.tweakCoursesOnDate(
+                    mode = state.tweakMode,
                     courseTableId = state.selectedCourseTable.id,
                     fromWeek = fromWeek,
                     fromDay = fromDay,
                     toWeek = toWeek,
-                    toDay = toDay
+                    toDay = toDay,
+                    allowClearTarget = allowClearTarget,
+                    expectedFromCount = expectedFromCount,
+                    expectedToCount = expectedToCount
                 )
 
-                // 操作成功后刷新预览
+                // 操作后刷新预览
                 refreshUiState()
 
                 _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        successMessage = UiTextRes(Res.string.toast_tweak_success)
-                    )
+                    if (executed) {
+                        it.copy(
+                            isLoading = false,
+                            successMessage = UiTextRes(Res.string.toast_tweak_success)
+                        )
+                    } else {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = UiTextRes(Res.string.error_tweak_scope_changed)
+                        )
+                    }
                 }
 
             } catch (e: Exception) {

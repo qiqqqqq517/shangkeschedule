@@ -152,20 +152,26 @@ class GradeRepository(
      * 就会把教务口径的绩点悄悄丢掉。分数未变则保留 gradePoint。
      */
     suspend fun updateGrade(grade: Grade) {
-        val newScoreValue = scoreValueOf(grade.scoreText)
-        val scoreChanged = newScoreValue != grade.scoreValue
-        val updated = grade.copy(
-            semester = grade.semester.trim(),
-            courseName = grade.courseName.trim().take(100),
-            scoreText = grade.scoreText?.trim()?.ifBlank { null },
-            scoreValue = newScoreValue,
-            gradePoint = if (scoreChanged) null else grade.gradePoint?.takeIf { it >= 0.0 },
-            category = grade.category?.trim()?.ifBlank { null },
-            note = grade.note?.trim()?.ifBlank { null },
-            updatedAt = Clock.System.now().toEpochMilliseconds()
-        )
         database.withWriteTransaction {
-            if (gradeDao.exists(updated.id)) {
+            val existing = gradeDao.getByIdOnce(grade.id)
+            val newScoreText = grade.scoreText?.trim()?.ifBlank { null }
+            val newScoreValue = scoreValueOf(newScoreText)
+            val scoreChanged = if (existing != null) {
+                isScoreChanged(existing.scoreText, existing.scoreValue, newScoreText, newScoreValue)
+            } else {
+                isScoreChanged(grade.scoreText, grade.scoreValue, newScoreText, newScoreValue)
+            }
+            val updated = grade.copy(
+                semester = grade.semester.trim(),
+                courseName = grade.courseName.trim().take(100),
+                scoreText = newScoreText,
+                scoreValue = newScoreValue,
+                gradePoint = if (scoreChanged) null else grade.gradePoint?.takeIf { it.isFinite() && it >= 0.0 },
+                category = grade.category?.trim()?.ifBlank { null },
+                note = grade.note?.trim()?.ifBlank { null },
+                updatedAt = Clock.System.now().toEpochMilliseconds()
+            )
+            if (existing != null) {
                 gradeDao.update(updated)
             } else {
                 gradeDao.insertAll(listOf(updated))
@@ -204,12 +210,16 @@ class GradeRepository(
                 if (semester.isEmpty() || courseName.isEmpty()) return@forEach
                 val existing = gradeDao.findByNameOnce(semester, courseName)
                 if (existing != null) {
-                    val scoreText = incoming.scoreText ?: existing.scoreText
+                    val scoreText = (incoming.scoreText ?: existing.scoreText)?.trim()?.ifBlank { null }
                     val scoreValue = if (incoming.scoreText != null || incoming.scoreValue != null) {
-                        incoming.scoreValue ?: scoreValueOf(incoming.scoreText)
+                        scoreValueOf(incoming.scoreText) ?: incoming.scoreValue
                     } else existing.scoreValue
-                    val scoreChanged = scoreValue != existing.scoreValue ||
-                        (scoreValue == null && scoreText?.trim() != existing.scoreText?.trim())
+                    val scoreChanged = isScoreChanged(
+                        oldScoreText = existing.scoreText,
+                        oldScoreValue = existing.scoreValue,
+                        newScoreText = scoreText,
+                        newScoreValue = scoreValue
+                    )
                     gradeDao.update(
                         existing.copy(
                             credit = incoming.credit ?: existing.credit,
@@ -339,7 +349,7 @@ class GradeRepository(
             //（UI 校验只拦 isNotBlank && !isValid 的组合，仓库层 KDoc 明写「null 表示只记课程不记分数」）。
             // 后果：同屏「已出分门数 12」与「平均分 87.3（实为 11 门）」口径不一致。
             // 判据与上面的平均分样本同源：有解析分数或非空成绩文本才算「已出分」。
-            if (percent != null || !grade.scoreText.isNullOrBlank()) gradedCourseCount++
+            if (isGraded(grade)) gradedCourseCount++
         }
 
         return GradeSummary(
@@ -393,7 +403,8 @@ class GradeRepository(
         requirements: List<CreditRequirement>,
         curriculumCourses: List<CurriculumCourse> = emptyList()
     ): StudyProgress {
-        val counted = grades.filter { !it.isRetake }
+        // 与 computeSummary 共用已出分判据：未出分与重修记录都不计入已修，也不从待修清单中移除
+        val counted = grades.filter { !it.isRetake && isGraded(it) }
         val requirementByCategory = requirements.associateBy { it.category.trim() }
         val curriculumByCategory = curriculumCourses.groupBy { it.category?.trim().orEmpty() }
 
@@ -509,12 +520,27 @@ class GradeRepository(
      * 一段文本转百分制分数；无法解析（等级制、纯文字）时返回 null。
      * 允许 "92"、"92.5"、"=92"、"92分" 这类常见写法。
      */
-    fun scoreValueOf(scoreText: String?): Double? {
-        val raw = scoreText?.trim() ?: return null
-        if (raw.isEmpty()) return null
-        val match = PERCENT_PATTERN.find(raw) ?: return null
-        val value = match.value.toDoubleOrNull() ?: return null
-        return if (value in 0.0..100.0) value else null
+    fun scoreValueOf(scoreText: String?): Double? = parseGradePercentScore(scoreText)
+
+    private fun isGraded(grade: Grade): Boolean {
+        val percent = grade.scoreValue ?: scoreValueOf(grade.scoreText)
+        return percent != null || !grade.scoreText.isNullOrBlank()
+    }
+
+    private fun normalizeLevelText(text: String?): String =
+        text?.trim()?.replace(Regex("\\s+"), " ")?.uppercase().orEmpty()
+
+    private fun isScoreChanged(
+        oldScoreText: String?,
+        oldScoreValue: Double?,
+        newScoreText: String?,
+        newScoreValue: Double?
+    ): Boolean {
+        val resolvedOld = scoreValueOf(oldScoreText) ?: oldScoreValue
+        return when {
+            resolvedOld != null || newScoreValue != null -> resolvedOld != newScoreValue
+            else -> normalizeLevelText(oldScoreText) != normalizeLevelText(newScoreText)
+        }
     }
 
     /**
@@ -574,10 +600,34 @@ class GradeRepository(
      */
     fun parsePastedGrades(text: String): List<ParsedGrade> = parsePastedGradeText(text)
 
-    private companion object {
-        /** 允许 "92"、"92.5"、"=92"、"92分"、"92 分" 等写法。 */
-        val PERCENT_PATTERN = Regex("""\d{1,3}(?:\.\d)?(?=\s*分|$)""")
-    }
+}
+
+private val GRADE_FULL_PERCENT_PATTERN = Regex("""^=?\s*(\d{1,3}(?:\.\d+)?)\s*分?$""")
+
+/** 整串解析百分制成绩（支持任意小数位、可选 "=" 前缀与 "分" 后缀，拒绝局部子串匹配）。 */
+internal fun parseGradePercentScore(scoreText: String?): Double? {
+    val raw = scoreText?.trim() ?: return null
+    if (raw.isEmpty()) return null
+    val match = GRADE_FULL_PERCENT_PATTERN.matchEntire(raw) ?: return null
+    val value = match.groupValues[1].toDoubleOrNull() ?: return null
+    return if (value.isFinite() && value in 0.0..100.0) value else null
+}
+
+/** 统一验证成绩文本（与仓库层解析口径同源）。 */
+internal fun isValidGradeScoreText(text: String): Boolean {
+    val raw = text.trim()
+    if (raw.isEmpty()) return false
+    if (parseGradePercentScore(raw) != null) return true
+    val normalized = raw.uppercase()
+    return normalized.startsWith("优秀") || normalized.startsWith("良好") ||
+        normalized.startsWith("中等") || normalized.startsWith("及格") ||
+        normalized.startsWith("不及格") || normalized.startsWith("合格") ||
+        normalized.startsWith("不合格") || normalized.startsWith("通过") ||
+        normalized.startsWith("不通过") || normalized.startsWith("达标") ||
+        normalized.startsWith("优") || normalized.startsWith("良") ||
+        normalized.startsWith("A") || normalized.startsWith("B") ||
+        normalized.startsWith("C") || normalized.startsWith("D") ||
+        normalized.startsWith("F")
 }
 
 /**

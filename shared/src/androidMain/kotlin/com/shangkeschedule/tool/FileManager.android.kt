@@ -49,11 +49,35 @@ private const val MAX_IMPORT_BYTES = 32L * 1024 * 1024
 class AndroidFileManager(
     private val onPickImage: () -> Unit,
     private val onImportFile: (List<String>) -> Unit,
+    private val onImportFileStream: (List<String>, Long) -> Unit,
     private val onExportFile: (String, ByteArray) -> Unit
 ) : FileManager {
     override fun pickImage() = onPickImage()
     override fun importFile(allowedExtensions: List<String>) = onImportFile(allowedExtensions)
+    override fun importFileStream(allowedExtensions: List<String>, maxBytes: Long) =
+        onImportFileStream(allowedExtensions, maxBytes)
     override fun exportFile(defaultFileName: String, bytes: ByteArray) = onExportFile(defaultFileName, bytes)
+}
+
+/** 将输入流按上限 [maxBytes] 流式拷贝到目标文件，返回 null 表示超限。 */
+private fun copyStreamAtMostToFile(
+    input: java.io.InputStream,
+    target: java.io.File,
+    maxBytes: Long
+): Long? {
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    java.io.FileOutputStream(target).use { out ->
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buffer, 0, read)
+        }
+        out.flush()
+    }
+    return total
 }
 
 /** 查询 SAF Uri 的显示文件名（含扩展名），失败时退回 uri.lastPathSegment */
@@ -167,11 +191,20 @@ private fun saveToPublicDownloads(context: Context, fileName: String, bytes: Byt
     }
     val uri = resolver.insert(collection, values)
         ?: return Result.failure(IllegalStateException("无法创建下载文件"))
-    resolver.openOutputStream(uri)?.use { it.write(bytes) }
-        ?: return Result.failure(IllegalStateException("无法写入下载文件"))
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
-        resolver.update(uri, done, null, null)
+    try {
+        val output = resolver.openOutputStream(uri)
+            ?: throw IllegalStateException("无法写入下载文件")
+        output.use {
+            it.write(bytes)
+            it.flush()
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            resolver.update(uri, done, null, null)
+        }
+    } catch (e: Exception) {
+        runCatching { resolver.delete(uri, null, null) }
+        throw e
     }
     Result.success("下载/ShangKe/$fileName")
 } catch (e: Exception) {
@@ -218,24 +251,83 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
     ) { uri ->
         if (uri == null) {
             currentCallbacks.onFileImported?.invoke(null, null)
+            currentCallbacks.onFileImportFailed?.invoke(FileImportError.CANCELLED)
             return@rememberLauncherForActivityResult
         }
         scope.launch(Dispatchers.IO) {
+            var importError: FileImportError? = null
             val bytes = try {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val read = stream.readAtMostBytes(MAX_IMPORT_BYTES)
-                    if (read == null) {
-                        AppLog.w(TAG, "导入文件超过上限 ${MAX_IMPORT_BYTES} 字节，已放弃读取")
+                val stream = context.contentResolver.openInputStream(uri)
+                if (stream == null) {
+                    importError = FileImportError.READ_FAILED
+                    null
+                } else {
+                    stream.use { s ->
+                        val read = s.readAtMostBytes(MAX_IMPORT_BYTES)
+                        if (read == null) {
+                            AppLog.w(TAG, "导入文件超过上限 ${MAX_IMPORT_BYTES} 字节，已放弃读取")
+                            importError = FileImportError.TOO_LARGE
+                        }
+                        read
                     }
-                    read
                 }
             } catch (e: Exception) {
                 AppLog.e(TAG, "读取导入文件失败", e)
+                importError = FileImportError.READ_FAILED
                 null
             }
             val fileName = queryDisplayName(context, uri)
+            val failedReason = importError
             withContext(Dispatchers.Main) {
                 currentCallbacks.onFileImported?.invoke(bytes, fileName)
+                if (bytes == null && failedReason != null) {
+                    currentCallbacks.onFileImportFailed?.invoke(failedReason)
+                }
+            }
+        }
+    }
+
+    // 2b. 大文件流式导入器（备份 ZIP 专用）：直接流式落盘到缓存临时文件，不整包进堆内存
+    var pendingStreamMaxBytes by remember { mutableStateOf(MAX_BACKUP_ZIP_BYTES) }
+    val streamImportLauncher = rememberLauncherForActivityResult(
+        contract = object : ActivityResultContracts.GetContent() {
+            override fun createIntent(context: Context, input: String): Intent =
+                buildImportIntent(context)
+        }
+    ) { uri ->
+        if (uri == null) {
+            currentCallbacks.onFileStreamImported?.invoke(null, null, FileImportError.CANCELLED)
+            return@rememberLauncherForActivityResult
+        }
+        val maxBytes = pendingStreamMaxBytes
+        scope.launch(Dispatchers.IO) {
+            val fileName = queryDisplayName(context, uri)
+            val tempFile = java.io.File.createTempFile("shangke_import_", ".zip", context.cacheDir)
+            var resultPath: String? = null
+            var error: FileImportError? = null
+            try {
+                val stream = context.contentResolver.openInputStream(uri)
+                if (stream == null) {
+                    error = FileImportError.READ_FAILED
+                } else {
+                    val copied = stream.use { copyStreamAtMostToFile(it, tempFile, maxBytes) }
+                    if (copied == null) {
+                        AppLog.w(TAG, "流式导入文件超过上限 $maxBytes 字节，已中止读取")
+                        error = FileImportError.TOO_LARGE
+                    } else {
+                        resultPath = tempFile.absolutePath
+                    }
+                }
+            } catch (e: Exception) {
+                AppLog.e(TAG, "流式读取导入文件失败", e)
+                error = FileImportError.READ_FAILED
+            } finally {
+                if (resultPath == null) {
+                    runCatching { tempFile.delete() }
+                }
+            }
+            withContext(Dispatchers.Main) {
+                currentCallbacks.onFileStreamImported?.invoke(resultPath, fileName, error)
             }
         }
     }
@@ -247,23 +339,31 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
         contract = ActivityResultContracts.CreateDocument("*/*")
     ) { uri ->
         val bytesToWrite = pendingExportBytes
+        pendingExportBytes = null
         if (uri == null || bytesToWrite == null) {
+            val status = if (uri == null) FileExportStatus.CANCELLED else FileExportStatus.FAILED
             currentCallbacks.onFileExported?.invoke(false)
+            currentCallbacks.onFileExportResult?.invoke(status)
             return@rememberLauncherForActivityResult
         }
         scope.launch(Dispatchers.IO) {
             val success = try {
-                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: throw java.io.IOException("输出流为空")
+                output.use { stream ->
                     stream.write(bytesToWrite)
+                    stream.flush()
                 }
                 true
             } catch (e: Exception) {
                 AppLog.e(TAG, "写出导出文件失败", e)
                 false
             }
-            pendingExportBytes = null
             withContext(Dispatchers.Main) {
                 currentCallbacks.onFileExported?.invoke(success)
+                currentCallbacks.onFileExportResult?.invoke(
+                    if (success) FileExportStatus.SAVED else FileExportStatus.FAILED
+                )
             }
         }
     }
@@ -292,6 +392,16 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
                     // 兜底：选择器拉起失败不再导致闪退，仅提示用户
                     ToastManager.show(msgFilePickerOpenFailed.format(e.message ?: ""))
                     currentCallbacks.onFileImported?.invoke(null, null)
+                    currentCallbacks.onFileImportFailed?.invoke(FileImportError.READ_FAILED)
+                }
+            },
+            onImportFileStream = { _, maxBytes ->
+                pendingStreamMaxBytes = maxBytes
+                try {
+                    streamImportLauncher.launch("*/*")
+                } catch (e: Exception) {
+                    ToastManager.show(msgFilePickerOpenFailed.format(e.message ?: ""))
+                    currentCallbacks.onFileStreamImported?.invoke(null, null, FileImportError.READ_FAILED)
                 }
             },
             onExportFile = { fileName, bytes ->
@@ -303,6 +413,7 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
                         pendingExportBytes = null
                         ToastManager.show(msgSaveDialogOpenFailed.format(e.message ?: ""))
                         currentCallbacks.onFileExported?.invoke(false)
+                        currentCallbacks.onFileExportResult?.invoke(FileExportStatus.FAILED)
                     }
                 } else {
                     // 本机无 SAF 保存入口（如 MIUI 禁用 DocumentsUI）：直接写入公共下载目录
@@ -313,10 +424,12 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
                                 onSuccess = { path ->
                                     ToastManager.show(msgSavedTo.format(path))
                                     currentCallbacks.onFileExported?.invoke(true)
+                                    currentCallbacks.onFileExportResult?.invoke(FileExportStatus.SAVED)
                                 },
                                 onFailure = { e ->
                                     ToastManager.show(msgSaveFileFailed.format(e.message ?: ""))
                                     currentCallbacks.onFileExported?.invoke(false)
+                                    currentCallbacks.onFileExportResult?.invoke(FileExportStatus.FAILED)
                                 }
                             )
                         }

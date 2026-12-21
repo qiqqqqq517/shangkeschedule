@@ -11,6 +11,7 @@ import com.shangkeschedule.data.db.main.TodoItem
 import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.model.ScheduleGridStyle
 import com.shangkeschedule.data.model.NextCardMode
+import com.shangkeschedule.data.model.TimeSlotSchedule
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
 import com.shangkeschedule.data.repository.AppSettingsRepository
@@ -71,7 +72,8 @@ class TodayScheduleViewModel(
         settings: AppSettingsModel,
         tableId: String,
         weekIndex: Int,
-        dayOfWeek: Int
+        dayOfWeek: Int,
+        targetDate: LocalDate
     ): Flow<List<CourseWithWeeks>> {
         val selfFlow = courseTableRepository.getCoursesForDay(tableId, weekIndex, dayOfWeek)
         if (!settings.coupleScheduleEnabled) return selfFlow
@@ -84,9 +86,9 @@ class TodayScheduleViewModel(
             combine(
                 selfFlow,
                 courseTableRepository.getCoursesForDay(coupleTable.id, weekIndex, dayOfWeek),
-                timeSlotRepository.getActiveTimeSlotsByConfigFlow(coupleTable.id, coupleConfigFlow)
-            ) { selfCourses, coupleCourses, coupleSlots ->
-                val slotByNumber = coupleSlots.associateBy { it.number }
+                timeSlotRepository.getScheduleFlow(coupleTable.id, coupleConfigFlow)
+            ) { selfCourses, coupleCourses, coupleSchedule ->
+                val slotByNumber = coupleSchedule.forDate(targetDate).associateBy { it.number }
                 val selfColored = selfCourses.map { cw ->
                     cw.copy(course = cw.course.copy(colorInt = settings.selfCourseColorIndex))
                 }
@@ -171,8 +173,8 @@ class TodayScheduleViewModel(
             appSettingsRepository.getCourseTableConfigFlow(tableId).flatMapLatest { config: CourseTableConfig? ->
                 combine(
                     appSettingsRepository.calculateCurrentWeekFromDb(),
-                    timeSlotRepository.getActiveTimeSlotsByConfigFlow(tableId, flowOf(config))
-                ) { weekIndex: Int?, timeSlots: List<TimeSlot> ->
+                    timeSlotRepository.getScheduleFlow(tableId, flowOf(config))
+                ) { weekIndex: Int?, schedule: TimeSlotSchedule ->
 
                     val startDate = config?.semesterStartDate?.let {
                         try { LocalDate.parse(it) } catch (e: Exception) { null }
@@ -191,40 +193,51 @@ class TodayScheduleViewModel(
                         else -> TodayStatus.Normal
                     }
 
-                    // 记录状态与精准计算所需的物理配置
+                    // 明日状态、周次与跳过日独立按明日计算（开学前一天也可正常预览开学首日课程）
+                    val tomorrowDate = today.plus(1, DateTimeUnit.DAY)
+                    val tomorrowWeekIndex = appSettingsRepository.getWeekIndexAtDate(
+                        targetDate = tomorrowDate,
+                        startDateStr = config?.semesterStartDate,
+                        firstDayOfWeekInt = firstDayOfWeek
+                    )
+                    val tomorrowStatus = when {
+                        config?.semesterStartDate == null -> TodayStatus.NoSemesterConfig
+                        startDate != null && tomorrowDate < startDate -> TodayStatus.Vacation
+                        tomorrowWeekIndex == null || tomorrowWeekIndex !in 1..totalWeeks -> TodayStatus.SemesterEnded
+                        else -> TodayStatus.Normal
+                    }
+                    val isTomorrowSkipped = settings.skippedDates.contains(tomorrowDate.toString())
+
                     DataSnapshot(
                         status = status,
                         weekIndex = weekIndex,
-                        timeSlots = timeSlots,
+                        timeSlots = schedule.forDate(today),
+                        tomorrowTimeSlots = schedule.forDate(tomorrowDate),
+                        tomorrowStatus = tomorrowStatus,
+                        tomorrowWeekIndex = tomorrowWeekIndex,
+                        isTomorrowSkipped = isTomorrowSkipped,
                         startDate = startDate,
                         totalWeeks = totalWeeks,
                         firstDayOfWeek = firstDayOfWeek,
                         isSkippedDay = isSkippedDay
                     )
                 }.flatMapLatest { snapshot ->
+                    val tomorrowDate = today.plus(1, DateTimeUnit.DAY)
                     // 只有 Normal 状态且不是跳过日期时才查询数据库
                     val coursesFlow: Flow<List<CourseWithWeeks>> =
                         if (snapshot.status == TodayStatus.Normal && snapshot.weekIndex != null && !snapshot.isSkippedDay) {
-                            mergedDayCoursesFlow(settings, tableId, snapshot.weekIndex, dayOfWeek)
+                            mergedDayCoursesFlow(settings, tableId, snapshot.weekIndex, dayOfWeek, today)
                         } else {
-                            // 如果是跳过日期或非正常学期状态，直接返回空课程列表
                             flowOf(emptyList())
                         }
 
-                    // 明日课程（iOS 主题用）。跨周修正：明天是「每周首日」时查询周次 +1；
-                    // 注意周界由 firstDayOfWeek 决定，不能写死周一（用户把首日设为周日时，
-                    // 周六查看「明天=周日」属下一周，写死 1 会查到本周周日的课）。
-                    val tomorrowDayOfWeek = (dayOfWeek % 7) + 1
-                    val tomorrowWeekIndex = if (tomorrowDayOfWeek == snapshot.firstDayOfWeek) {
-                        snapshot.weekIndex?.plus(1)
-                    } else {
-                        snapshot.weekIndex
-                    }
+                    val tomorrowDayOfWeek = tomorrowDate.dayOfWeek.isoDayNumber
                     val tomorrowCoursesFlow: Flow<List<CourseWithWeeks>> =
-                        if (snapshot.status == TodayStatus.Normal &&
-                            tomorrowWeekIndex != null && tomorrowWeekIndex in 1..snapshot.totalWeeks
+                        if (snapshot.tomorrowStatus == TodayStatus.Normal &&
+                            snapshot.tomorrowWeekIndex != null &&
+                            !snapshot.isTomorrowSkipped
                         ) {
-                            mergedDayCoursesFlow(settings, tableId, tomorrowWeekIndex, tomorrowDayOfWeek)
+                            mergedDayCoursesFlow(settings, tableId, snapshot.tomorrowWeekIndex, tomorrowDayOfWeek, tomorrowDate)
                         } else {
                             flowOf(emptyList())
                         }
@@ -308,6 +321,10 @@ class TodayScheduleViewModel(
         val status: TodayStatus,
         val weekIndex: Int?,
         val timeSlots: List<TimeSlot>,
+        val tomorrowTimeSlots: List<TimeSlot>,
+        val tomorrowStatus: TodayStatus,
+        val tomorrowWeekIndex: Int?,
+        val isTomorrowSkipped: Boolean,
         val startDate: LocalDate?,
         val totalWeeks: Int,
         val firstDayOfWeek: Int,
@@ -325,6 +342,7 @@ class TodayScheduleViewModel(
         upcomingEvents: List<ScheduleEvent> = emptyList()
     ): TodayUiState.Success {
         val slotMap = snapshot.timeSlots.associateBy { it.number }
+        val tomorrowSlotMap = snapshot.tomorrowTimeSlots.associateBy { it.number }
 
         val displayModels = courses.map { item ->
             val startSlot = slotMap[item.course.startSection]
@@ -340,8 +358,8 @@ class TodayScheduleViewModel(
         )
 
         val tomorrowDisplayModels = tomorrowCourses.map { item ->
-            val startSlot = slotMap[item.course.startSection]
-            val endSlot = slotMap[item.course.endSection]
+            val startSlot = tomorrowSlotMap[item.course.startSection]
+            val endSlot = tomorrowSlotMap[item.course.endSection]
             CourseDisplayModel(
                 course = item.course,
                 startTime = item.course.customStartTime ?: startSlot?.startTime,

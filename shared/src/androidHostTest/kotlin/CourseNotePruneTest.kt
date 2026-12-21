@@ -105,6 +105,8 @@ class CourseNotePruneTest {
 
         override fun countFlow(): Flow<Int> = MutableStateFlow(notes.size)
 
+        override suspend fun countNotesByTableIds(tableIds: List<String>): Int = 0
+
         override suspend fun upsert(note: CourseNote) {
             notes = notes.filterNot { it.id == note.id } + note
         }

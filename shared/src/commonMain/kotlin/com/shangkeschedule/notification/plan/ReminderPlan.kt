@@ -86,4 +86,28 @@ object ReminderPlan {
 
         return selected
     }
+
+    /**
+     * 计算「已触发但尚未开课、仍应保留在状态栏」的有效课程通知键集合。
+     * 与 [select] 分离：新增无关日程触发重排时，不会提前撤回已投递的课前提醒。
+     */
+    fun activeNotificationKeys(
+        courses: List<WidgetCourse>,
+        leadMinutes: Int,
+        now: LocalDateTime
+    ): Set<String> {
+        val keep = mutableSetOf<String>()
+        for (course in courses) {
+            val date = runCatching { LocalDate.parse(course.date) }.getOrNull() ?: continue
+            val startTime = ReminderEngine.parseTime(course.startTime) ?: continue
+            val (reminderDate, reminderTime) =
+                ReminderEngine.reminderDateTime(course, date, leadMinutes) ?: continue
+            val triggerAt = LocalDateTime(reminderDate, reminderTime)
+            val classStart = LocalDateTime(date, startTime)
+            if (triggerAt <= now && now < classStart) {
+                keep += NotificationIds.occurrenceKey(course)
+            }
+        }
+        return keep
+    }
 }

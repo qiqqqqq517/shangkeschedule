@@ -47,7 +47,10 @@ data class CourseScheme(
     val customStartTime: String = TimeTextUtils.DEFAULT_CUSTOM_START_TIME,
     val customEndTime: String = "09:35",
     val weeks: Set<Int> = emptySet(),
-    val colorIndex: Int = 0
+    val colorIndex: Int = 0,
+    val credit: String = "",
+    val assessmentMethod: String = "",
+    val isLab: Boolean = false
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -77,6 +80,9 @@ class AddEditCourseViewModel(
     private var initialCredit: String = ""
     private var initialAssessmentMethod: String = ""
     private var initialIsLab: Boolean = false
+    private var creditEdited: Boolean = false
+    private var assessmentMethodEdited: Boolean = false
+    private var isLabEdited: Boolean = false
 
     /** 当前进行中的数据加载协程；[reload] 需要先取消它，避免旧协程持续写入界面状态。 */
     private var loadJob: Job? = null
@@ -105,6 +111,9 @@ class AddEditCourseViewModel(
         initialCredit = ""
         initialAssessmentMethod = ""
         initialIsLab = false
+        creditEdited = false
+        assessmentMethodEdited = false
+        isLabEdited = false
         _uiState.value = AddEditCourseUiState()
         loadData()
     }
@@ -203,17 +212,25 @@ class AddEditCourseViewModel(
                                     customStartTime = cw.course.customStartTime.orEmpty(),
                                     customEndTime = cw.course.customEndTime.orEmpty(),
                                     weeks = cw.weeks.map { it.weekNumber }.toSet(),
-                                    colorIndex = cw.course.colorInt.coerceIn(0, currentColorMaps.size - 1)
+                                    colorIndex = cw.course.colorInt.coerceIn(0, currentColorMaps.size - 1),
+                                    credit = cw.course.credit.orEmpty(),
+                                    assessmentMethod = cw.course.assessmentMethod.orEmpty(),
+                                    isLab = cw.course.isLab
                                 )
                             }.sortedWith(schemeComparator())
                         }
 
-                        // 保存备份
-                        initialName = initialPresetData?.name ?: relatedCourseWithWeeks.firstOrNull()?.course?.name.orEmpty()
+                        // 属性初始值以当前正在编辑的那条课次为准，避免被同名第一条记录覆盖
+                        val focusedCourse = relatedCourseWithWeeks.firstOrNull { it.course.id == courseId }?.course
+                            ?: relatedCourseWithWeeks.firstOrNull()?.course
+                        initialName = initialPresetData?.name ?: focusedCourse?.name.orEmpty()
                         initialSchemes = schemes
-                        initialCredit = relatedCourseWithWeeks.firstOrNull()?.course?.credit.orEmpty()
-                        initialAssessmentMethod = relatedCourseWithWeeks.firstOrNull()?.course?.assessmentMethod.orEmpty()
-                        initialIsLab = relatedCourseWithWeeks.firstOrNull()?.course?.isLab ?: false
+                        initialCredit = focusedCourse?.credit.orEmpty()
+                        initialAssessmentMethod = focusedCourse?.assessmentMethod.orEmpty()
+                        initialIsLab = focusedCourse?.isLab ?: false
+                        creditEdited = false
+                        assessmentMethodEdited = false
+                        isLabEdited = false
 
                         currentState.copy(
                             isEditing = courseId != null,
@@ -242,11 +259,24 @@ class AddEditCourseViewModel(
 
     fun onNameChange(name: String) { _uiState.update { it.copy(name = name) } }
 
-    fun onCreditChange(credit: String) { _uiState.update { it.copy(credit = credit) } }
+    fun onCreditChange(credit: String) {
+        creditEdited = credit != initialCredit
+        _uiState.update { it.copy(credit = credit) }
+    }
 
-    fun onAssessmentMethodChange(method: String) { _uiState.update { it.copy(assessmentMethod = method) } }
+    fun onAssessmentMethodChange(method: String) {
+        assessmentMethodEdited = method != initialAssessmentMethod
+        _uiState.update { it.copy(assessmentMethod = method) }
+    }
 
-    fun onIsLabChange(isLab: Boolean) { _uiState.update { it.copy(isLab = isLab) } }
+    fun onIsLabChange(isLab: Boolean) {
+        isLabEdited = isLab != initialIsLab
+        _uiState.update { it.copy(isLab = isLab) }
+    }
+
+    /** 是否修改了公共课程属性且当前存在多条同名课次，需用户确认是否批量应用。 */
+    fun needsBatchAttributeConfirmation(): Boolean =
+        uiState.value.schemes.size > 1 && (creditEdited || assessmentMethodEdited || isLabEdited)
 
     /**
      * 判断是否有未保存的内容变更
@@ -275,7 +305,10 @@ class AddEditCourseViewModel(
                 position = lastScheme?.position.orEmpty(),
                 remark = lastScheme?.remark.orEmpty(),
                 colorIndex = lastScheme?.colorIndex ?: 0,
-                weeks = (1..state.semesterTotalWeeks).toSet()
+                weeks = (1..state.semesterTotalWeeks).toSet(),
+                credit = if (creditEdited) state.credit else lastScheme?.credit.orEmpty(),
+                assessmentMethod = if (assessmentMethodEdited) state.assessmentMethod else lastScheme?.assessmentMethod.orEmpty(),
+                isLab = if (isLabEdited) state.isLab else (lastScheme?.isLab ?: false)
             )
             state.copy(schemes = state.schemes + newScheme)
         }
@@ -315,10 +348,13 @@ class AddEditCourseViewModel(
         }
     }
 
-    fun onSave() {
+    fun onSave(applyCommonAttributesToAll: Boolean = false) {
         val state = uiState.value
         if (!state.isDataLoaded || state.name.isBlank() || state.isSaving) return
         if (!_uiState.compareAndSet(state, state.copy(isSaving = true))) return
+        val applyCredit = creditEdited
+        val applyMethod = assessmentMethodEdited
+        val applyLab = isLabEdited
         viewModelScope.launch {
             var result: UiEvent? = null
             try {
@@ -329,7 +365,18 @@ class AddEditCourseViewModel(
                     .ifBlank { courseTableRepository.getAllCourseTables().first().firstOrNull { !it.isCouple }?.id.orEmpty() }
                 // 数据库尚无任何课表时拒绝落库，避免写入空 courseTableId 触发外键约束异常
                 check(tableId.isNotBlank())
-                val savedSchemes = state.schemes.map { it.copy(dbId = it.dbId ?: Uuid.random().toString()) }
+                val savedSchemes = state.schemes.map { scheme ->
+                    val shouldApply = applyCommonAttributesToAll ||
+                        scheme.dbId == null ||
+                        state.schemes.size == 1 ||
+                        scheme.dbId == _courseId
+                    scheme.copy(
+                        dbId = scheme.dbId ?: Uuid.random().toString(),
+                        credit = if (applyCredit && shouldApply) state.credit else scheme.credit,
+                        assessmentMethod = if (applyMethod && shouldApply) state.assessmentMethod else scheme.assessmentMethod,
+                        isLab = if (applyLab && shouldApply) state.isLab else scheme.isLab
+                    )
+                }
                 val courses = savedSchemes.map { scheme ->
                     val course = Course(
                         id = checkNotNull(scheme.dbId),
@@ -345,9 +392,9 @@ class AddEditCourseViewModel(
                         customStartTime = if (scheme.isCustomTime) scheme.customStartTime else null,
                         customEndTime = if (scheme.isCustomTime) scheme.customEndTime else null,
                         colorInt = scheme.colorIndex,
-                        credit = state.credit.ifBlank { null },
-                        assessmentMethod = state.assessmentMethod.ifBlank { null },
-                        isLab = state.isLab
+                        credit = scheme.credit.ifBlank { null },
+                        assessmentMethod = scheme.assessmentMethod.ifBlank { null },
+                        isLab = scheme.isLab
                     )
                     course to scheme.weeks.toList()
                 }
@@ -358,6 +405,9 @@ class AddEditCourseViewModel(
                 initialCredit = state.credit
                 initialAssessmentMethod = state.assessmentMethod
                 initialIsLab = state.isLab
+                creditEdited = false
+                assessmentMethodEdited = false
+                isLabEdited = false
                 val savedIds = savedSchemes.associate { it.id to it.dbId }
                 // 保存期间新增的编辑继续保留，只回填这次成功提交的持久化身份。
                 _uiState.update { current -> current.copy(

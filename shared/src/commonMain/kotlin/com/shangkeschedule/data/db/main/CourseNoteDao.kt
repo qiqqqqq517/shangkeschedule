@@ -29,6 +29,9 @@ interface CourseNoteDao {
     @Query("SELECT COUNT(*) FROM course_notes")
     fun countFlow(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM course_notes WHERE courseId IN (SELECT id FROM courses WHERE courseTableId IN (:tableIds))")
+    suspend fun countNotesByTableIds(tableIds: List<String>): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(note: CourseNote)
 

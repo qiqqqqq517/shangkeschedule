@@ -2,6 +2,7 @@ package com.shangkeschedule.data.model
 
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.cbor.Cbor
 import kotlinx.serialization.cbor.ByteString
@@ -117,7 +118,10 @@ object CourseImportExport {
         val remark: String? = null,
         val credit: String? = null,
         val assessmentMethod: String? = null,
-        val isLab: Boolean = false
+        val isLab: Boolean = false,
+        /** ICS 导入保留的原始事件绝对日期（yyyy-MM-dd），仅内存传递不写入导出 JSON。 */
+        @Transient
+        val eventDates: List<String>? = null
     )
 
     // 导出时使用的 JSON 模型
@@ -260,6 +264,8 @@ object CourseImportExport {
         val profileGrade: String? = null,
         val profileSignature: String? = null,
         val profileAvatarPath: String? = null,
+        /** 头像图片二进制备份（v4 兼容扩展）；恢复时在目标设备重新落盘并生成新路径。 */
+        val profileAvatarImage: NoteImageBackupModel? = null,
 
         // ---- v3 新增：早八闹钟（写入系统时钟应用）----
         // 可空：旧备份缺字段 ⇒ 解码为 null ⇒ 恢复时保留设备现值

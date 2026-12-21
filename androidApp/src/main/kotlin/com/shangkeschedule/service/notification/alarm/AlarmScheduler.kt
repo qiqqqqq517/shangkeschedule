@@ -114,6 +114,15 @@ internal class AlarmScheduler(private val context: Context) {
         setExact(intent, MORNING_FALLBACK_CODE, triggerAt)
     }
 
+    /** 仅撤销课程提醒槽位闹钟，不影响自动勿扰或早八闹钟。 */
+    fun cancelCourseReminders() {
+        val am = alarmManager ?: return
+        codeBook.reset()
+        for (offset in 0 until ALARM_SLOT_LIMIT) {
+            cancelByCode(am, applicationCancelIntent(), ALARM_CODE_BASE + offset)
+        }
+    }
+
     /** 仅撤销早八应用内兜底闹钟，不影响课程提醒。 */
     fun cancelMorningFallback() {
         val am = alarmManager ?: return

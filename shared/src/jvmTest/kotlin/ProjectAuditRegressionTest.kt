@@ -173,7 +173,7 @@ class ProjectAuditRegressionTest {
             ex.close()
         }
         server.start()
-        val client = WebDavClient(WebDavConfig("http://127.0.0.1:${server.address.port}", "test", "test", ""))
+        val client = WebDavClient(WebDavConfig("http://127.0.0.1:${server.address.port}", "test", "test", "", allowInsecureHttp = true))
         try {
             assertFalse(client.moveFile("temp", "old"))
             assertFalse(deleted)
@@ -264,7 +264,7 @@ class ProjectAuditRegressionTest {
         }
         server.start()
         val field = ApiConfigRepository::class.java.getDeclaredField("webDavConfigFlow").apply { isAccessible = true }
-        field.set(apiConfig, flowOf(WebDavConfig("http://127.0.0.1:${server.address.port}", "test", "test", "")))
+        field.set(apiConfig, flowOf(WebDavConfig("http://127.0.0.1:${server.address.port}", "test", "test", "", allowInsecureHttp = true)))
         try { block(files) } finally { server.stop(0) }
     }
 

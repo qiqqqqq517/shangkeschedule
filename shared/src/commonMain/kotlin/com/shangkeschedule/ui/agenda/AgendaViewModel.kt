@@ -22,8 +22,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -134,7 +136,9 @@ class AgendaViewModel(
             )
 
             appSettingsRepository.getCourseTableConfigFlow(tableId).flatMapLatest { config ->
-                timeSlotRepository.getActiveTimeSlotsByConfigFlow(tableId, flowOf(config))
+                timeSlotRepository.getScheduleFlow(tableId, flowOf(config))
+                    .map { it.forDate(date) }
+                    .distinctUntilChanged()
                     .flatMapLatest { slots ->
                         val firstDayOfWeek = config?.firstDayOfWeek ?: DayOfWeek.MONDAY.isoDayNumber
                         val totalWeeks = config?.semesterTotalWeeks ?: DEFAULT_SEMESTER_TOTAL_WEEKS
@@ -144,14 +148,13 @@ class AgendaViewModel(
                             firstDayOfWeekInt = firstDayOfWeek
                         )
                         val dayOfWeek = date.dayOfWeek.isoDayNumber
+                        val isSkippedDay = settings.skippedDates.contains(date.toString())
 
                         val coursesFlow: kotlinx.coroutines.flow.Flow<List<CourseWithWeeks>> =
-                            if (weekIndex != null && weekIndex in 1..totalWeeks) {
+                            if (!isSkippedDay && weekIndex != null && weekIndex in 1..totalWeeks) {
                                 val selfFlow = courseTableRepository.getCoursesForDay(tableId, weekIndex, dayOfWeek)
                                 if (settings.coupleScheduleEnabled) {
-                                    // 情侣叠加：合并配对情侣课表课程，并按 TA 课表自己的作息
-                                    // 把节次时间烘焙进副本 customStart/EndTime（不落库），
-                                    // 保证 buildState 用当前表 slotMap 解析时 TA 课程时间正确。
+                                    // 情侣叠加：合并配对情侣课表课程，并按目标日期 date 取 TA 课表作息
                                     courseTableRepository.getCoupleTableFor(tableId)
                                         .flatMapLatest { coupleTable ->
                                             if (coupleTable == null) return@flatMapLatest selfFlow
@@ -160,7 +163,9 @@ class AgendaViewModel(
                                             combine(
                                                 selfFlow,
                                                 courseTableRepository.getCoursesForDay(coupleTable.id, weekIndex, dayOfWeek),
-                                                timeSlotRepository.getActiveTimeSlotsByConfigFlow(coupleTable.id, coupleConfigFlow)
+                                                timeSlotRepository.getScheduleFlow(coupleTable.id, coupleConfigFlow)
+                                                    .map { it.forDate(date) }
+                                                    .distinctUntilChanged()
                                             ) { selfCourses, coupleCourses, coupleSlots ->
                                                 val slotByNumber = coupleSlots.associateBy { it.number }
                                                 selfCourses + coupleCourses.map { cw ->

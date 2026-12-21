@@ -57,6 +57,7 @@ import org.koin.core.annotation.Single
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.backup_err_corrupted
 import shangkeschedule.shared.generated.resources.backup_err_empty
+import shangkeschedule.shared.generated.resources.backup_err_missing_modules
 import shangkeschedule.shared.generated.resources.backup_err_upload_failed
 import shangkeschedule.shared.generated.resources.backup_err_version_too_new
 import shangkeschedule.shared.generated.resources.error_webdav_unconfigured
@@ -115,6 +116,22 @@ data class ModuleInfo(
 )
 
 private const val WEBDAV_BACKUP_DIR = "Backup"
+private const val DEFAULT_WEBDAV_KEEP_SNAPSHOTS = 5
+private const val DEFAULT_WEBDAV_SNAPSHOT_GRACE_MILLIS = 60 * 60 * 1000L
+
+data class WebDavSnapshotInfo(
+    val snapshotId: String,
+    val timestamp: Long?,
+    val sizeBytes: Long,
+    val isCurrent: Boolean,
+    val isProtected: Boolean
+)
+
+data class WebDavStorageSummary(
+    val snapshots: List<WebDavSnapshotInfo>,
+    val totalBytes: Long,
+    val currentSnapshotId: String?
+)
 
 /**
  * R1-003：样式备份的版本闸门与迁移分派（顶层函数，便于不依赖 DataStore 即可回归测试）。
@@ -304,6 +321,17 @@ class BackupRepository(
                 check(client.moveFile("$remoteDir/meta.json", "$WEBDAV_BACKUP_DIR/meta.json")) {
                     getString(Res.string.backup_err_upload_failed)
                 }
+                // 仅在本次提交结果明确成功后再按保留策略清理多余的历史快照
+                runCatching {
+                    pruneWebDavSnapshotsLocked(
+                        client = client,
+                        currentSnapshotId = snapshotId,
+                        keepCount = DEFAULT_WEBDAV_KEEP_SNAPSHOTS,
+                        minAgeMillis = DEFAULT_WEBDAV_SNAPSHOT_GRACE_MILLIS
+                    )
+                }.onFailure { err ->
+                    AppLog.w(TAG, "清理过期云端快照失败（不影响本次已提交备份）", err)
+                }
                 Result.success(Unit)
             } catch (e: CancellationException) {
                 throw e
@@ -316,6 +344,138 @@ class BackupRepository(
                 client.close()
             }
         }
+    }
+
+    /** 读取云端 WebDAV 历史快照列表与占用统计。 */
+    suspend fun listWebDavSnapshots(): Result<WebDavStorageSummary> = webDavBackupMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val client = apiConfigRepository.createWebDavClient()
+                ?: return@withContext Result.failure(IllegalStateException(getString(Res.string.error_webdav_unconfigured)))
+            try {
+                Result.success(readWebDavSnapshotsLocked(client, overrideCurrentSnapshotId = null))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            } finally {
+                client.close()
+            }
+        }
+    }
+
+    /** 按保留策略清理 WebDAV 历史快照（始终保护当前快照与最近可回退版本，跳过无 manifest 的不明代次）。 */
+    suspend fun pruneOldWebDavSnapshots(
+        keepCount: Int = DEFAULT_WEBDAV_KEEP_SNAPSHOTS,
+        minAgeMillis: Long = DEFAULT_WEBDAV_SNAPSHOT_GRACE_MILLIS
+    ): Result<Int> = webDavBackupMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val client = apiConfigRepository.createWebDavClient()
+                ?: return@withContext Result.failure(IllegalStateException(getString(Res.string.error_webdav_unconfigured)))
+            try {
+                val summary = readWebDavSnapshotsLocked(client, overrideCurrentSnapshotId = null)
+                val currentId = summary.currentSnapshotId
+                    ?: return@withContext Result.success(0)
+                val deleted = pruneWebDavSnapshotsLocked(client, currentId, keepCount, minAgeMillis)
+                Result.success(deleted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            } finally {
+                client.close()
+            }
+        }
+    }
+
+    private suspend fun readWebDavSnapshotsLocked(
+        client: com.shangkeschedule.data.api.webdav.WebDavClient,
+        overrideCurrentSnapshotId: String?
+    ): WebDavStorageSummary {
+        val tempDir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "shangke-snap-list-${Uuid.random()}"
+        FileSystem.SYSTEM.createDirectories(tempDir)
+        try {
+            val currentSnapshotId = overrideCurrentSnapshotId ?: run {
+                val metaPath = tempDir / "meta.json"
+                if (!client.downloadFile("$WEBDAV_BACKUP_DIR/meta.json", metaPath)) {
+                    error(getString(Res.string.backup_err_corrupted))
+                }
+                val metaText = FileSystem.SYSTEM.read(metaPath) { readUtf8() }
+                Json.decodeFromString(BackupMeta.serializer(), metaText).snapshotId
+            }
+            val dirs = client.listDirectory("$WEBDAV_BACKUP_DIR/snapshots")
+                ?.filter { it.isDirectory && Regex("[a-zA-Z0-9_-]{1,80}").matches(it.name) }
+                ?: return WebDavStorageSummary(emptyList(), 0L, currentSnapshotId)
+
+            val raw = mutableListOf<WebDavSnapshotInfo>()
+            for (dir in dirs) {
+                val files = client.listDirectory("$WEBDAV_BACKUP_DIR/snapshots/${dir.name}") ?: continue
+                val totalSize = files.filter { !it.isDirectory }.sumOf { it.contentLength }
+                val hasManifest = files.any { !it.isDirectory && it.name == "manifest.json" }
+                val ts = if (hasManifest) {
+                    val mPath = tempDir / "manifest_${dir.name}.json"
+                    if (client.downloadFile("$WEBDAV_BACKUP_DIR/snapshots/${dir.name}/manifest.json", mPath)) {
+                        runCatching {
+                            Json.decodeFromString(
+                                BackupMeta.serializer(),
+                                FileSystem.SYSTEM.read(mPath) { readUtf8() }
+                            ).backupTimestamp
+                        }.getOrNull()
+                    } else null
+                } else null
+                val isCurrent = dir.name == currentSnapshotId
+                raw += WebDavSnapshotInfo(
+                    snapshotId = dir.name,
+                    timestamp = ts,
+                    sizeBytes = totalSize,
+                    isCurrent = isCurrent,
+                    isProtected = isCurrent || ts == null
+                )
+            }
+            val sorted = raw.sortedWith(
+                compareByDescending<WebDavSnapshotInfo> { it.isCurrent }
+                    .thenByDescending { it.timestamp ?: Long.MIN_VALUE }
+            )
+            val protectedIds = buildSet {
+                sorted.firstOrNull { it.isCurrent }?.let { add(it.snapshotId) }
+                sorted.filter { !it.isCurrent && it.timestamp != null }
+                    .take((DEFAULT_WEBDAV_KEEP_SNAPSHOTS - 1).coerceAtLeast(1))
+                    .forEach { add(it.snapshotId) }
+                sorted.filter { it.timestamp == null }.forEach { add(it.snapshotId) }
+            }
+            val annotated = sorted.map { it.copy(isProtected = it.snapshotId in protectedIds) }
+            return WebDavStorageSummary(
+                snapshots = annotated,
+                totalBytes = annotated.sumOf { it.sizeBytes },
+                currentSnapshotId = currentSnapshotId
+            )
+        } finally {
+            runCatching { FileSystem.SYSTEM.deleteRecursively(tempDir) }
+        }
+    }
+
+    private suspend fun pruneWebDavSnapshotsLocked(
+        client: com.shangkeschedule.data.api.webdav.WebDavClient,
+        currentSnapshotId: String,
+        keepCount: Int,
+        minAgeMillis: Long
+    ): Int {
+        val summary = readWebDavSnapshotsLocked(client, overrideCurrentSnapshotId = currentSnapshotId)
+        val effectiveKeep = keepCount.coerceAtLeast(2)
+        val now = Clock.System.now().toEpochMilliseconds()
+        val confirmedRollback = summary.snapshots
+            .filter { !it.isCurrent && it.timestamp != null }
+            .sortedByDescending { it.timestamp }
+        val keepRollbackIds = confirmedRollback.take(effectiveKeep - 1).map { it.snapshotId }.toSet()
+        var deleted = 0
+        for (snap in confirmedRollback) {
+            if (snap.snapshotId in keepRollbackIds) continue
+            val ts = snap.timestamp ?: continue
+            if (now - ts < minAgeMillis) continue
+            if (client.deleteDirectory("$WEBDAV_BACKUP_DIR/snapshots/${snap.snapshotId}")) {
+                deleted++
+            }
+        }
+        return deleted
     }
 
     /** 下载与恢复共用一次锁；调用方不再嵌套获取不可重入的 Mutex。 */
@@ -361,6 +521,69 @@ class BackupRepository(
                     }
                 }
             }
+            // 完整性检查：清单声明的每个已知模块都必须存在且非空，缺件即中止并列出缺失名称
+            val declaredKnownKeys = backupPackage.meta.modules
+                .map { it.key }
+                .filter { key -> BackupModule.entries.any { it.key == key } }
+                .distinct()
+            val missingModuleKeys = declaredKnownKeys.filter { key ->
+                val data = backupPackage.payloadMap[key]
+                data == null || data.isEmpty()
+            }
+            if (missingModuleKeys.isNotEmpty()) {
+                return@withContext Result.failure(
+                    IllegalStateException(
+                        getString(Res.string.backup_err_missing_modules, missingModuleKeys.joinToString(", "))
+                    )
+                )
+            }
+
+            // 在删除课表前检查 USER_DATA 版本与旧备份缺字段时的本机笔记可匹配性
+            val preRestoreNotes = database.courseNoteDao().getAllNotesOnce()
+            val incomingUserDataBytes = backupPackage.payloadMap[BackupModule.USER_DATA.key]
+            val incomingCourseBytes = backupPackage.payloadMap[BackupModule.COURSE.key]
+            val userDataNeedsLegacyNoteRetain = when {
+                incomingUserDataBytes == null -> incomingCourseBytes != null
+                else -> {
+                    val envelope = runCatching {
+                        CourseImportExport.cbor.decodeFromByteArray(UserDataBackupEnvelope.serializer(), incomingUserDataBytes)
+                    }.getOrNull() ?: return@withContext Result.failure(
+                        IllegalStateException(getString(Res.string.backup_err_corrupted))
+                    )
+                    if (envelope.appVersionCode > CourseImportExport.USER_DATA_SCHEMA_VERSION) {
+                        return@withContext Result.failure(
+                            IllegalStateException(getString(Res.string.backup_err_version_too_new))
+                        )
+                    }
+                    when {
+                        envelope.notes == null && envelope.appVersionCode < 3 -> true
+                        envelope.notes == null && envelope.appVersionCode >= 3 ->
+                            return@withContext Result.failure(
+                                IllegalStateException(getString(Res.string.backup_err_corrupted))
+                            )
+                        else -> false
+                    }
+                }
+            }
+            if (userDataNeedsLegacyNoteRetain && incomingCourseBytes != null && preRestoreNotes.isNotEmpty()) {
+                val courseEnvelope = runCatching {
+                    CourseImportExport.cbor.decodeFromByteArray(TotalAppBackupEnvelope.serializer(), incomingCourseBytes)
+                }.getOrNull() ?: return@withContext Result.failure(
+                    IllegalStateException(getString(Res.string.backup_err_corrupted))
+                )
+                val incomingCourseIds = courseEnvelope.allTables.flatMap { pack ->
+                    pack.tableData.courses.map { it.id }
+                }.toSet()
+                val unmatched = preRestoreNotes.filter { it.courseId !in incomingCourseIds }
+                if (unmatched.isNotEmpty()) {
+                    return@withContext Result.failure(
+                        IllegalStateException(
+                            "旧版备份缺少课堂笔记字段，且有 ${unmatched.size} 条本机笔记无法匹配备份课程，已中止恢复"
+                        )
+                    )
+                }
+            }
+
             val courseSnapshot = exportAllCourseTablesCbor()
             val styleSnapshot = exportAppStyleBytes()
             val appSettingsSnapshot = exportAppSettingsBytes()
@@ -372,20 +595,28 @@ class BackupRepository(
             try {
                 // N21：按固定顺序分发，不看备份文件里 modules 的排列（见 RESTORE_ORDER）。
                 // 备份里没有的模块自然跳过，未知模块忽略。
-                val presentKeys = backupPackage.meta.modules.map { it.key }.toSet()
+                val presentKeys = declaredKnownKeys.toSet()
                 for (module in RESTORE_ORDER) {
                     if (module.key !in presentKeys) continue
-                    val data = backupPackage.payloadMap[module.key] ?: continue
+                    val data = backupPackage.payloadMap[module.key]
+                        ?: throw IllegalStateException(getString(Res.string.backup_err_missing_modules, module.key))
                     val result = when (module) {
                         BackupModule.COURSE -> restoreAllCourseTablesCbor(data)
                         BackupModule.STYLE -> restoreAppStyleBytes(data)
                         BackupModule.APP_SETTINGS -> restoreAppSettingsBytes(data)
-                        BackupModule.USER_DATA -> restoreUserDataBytes(data)
+                        BackupModule.USER_DATA -> restoreUserDataBytes(
+                            data,
+                            preRestoreNotes = if (userDataNeedsLegacyNoteRetain) preRestoreNotes else null
+                        )
                     }
                     if (result.isFailure) {
                         throw result.exceptionOrNull()
                             ?: IllegalStateException("备份模块恢复失败：${module.key}")
                     }
+                }
+                // 备份完全不包含 USER_DATA 模块但替换了 COURSE 时，把已确认匹配的本机笔记补回
+                if (BackupModule.USER_DATA.key !in presentKeys && userDataNeedsLegacyNoteRetain && preRestoreNotes.isNotEmpty()) {
+                    restoreRetainedLocalNotes(preRestoreNotes)
                 }
                 Result.success(Unit)
             } catch (e: Throwable) {
@@ -794,6 +1025,8 @@ class BackupRepository(
                 profileGrade = settings.profileGrade,
                 profileSignature = settings.profileSignature,
                 profileAvatarPath = settings.profileAvatarPath,
+                profileAvatarImage = courseNoteRepository.readAvatar(settings.profileAvatarPath)
+                    ?.let { NoteImageBackupModel(it) },
                 morningAlarmEnabled = settings.morningAlarmEnabled,
                 morningAlarmLeadMinutes = settings.morningAlarmLeadMinutes,
                 morningAlarmMode = settings.morningAlarmMode.name,
@@ -837,6 +1070,24 @@ class BackupRepository(
 
             val bm = envelope.settings
             val currentSettings = appSettingsRepository.getAppSettingsOnce()
+
+            // 头像附件恢复：优先写入备份携带的二进制图片并在本机生成新路径；
+            // 旧备份无附件时仅保留本机确实存在的头像路径，失效路径置空以便回落默认头像。
+            var newAvatarPath: String? = null
+            val avatarImageBytes = bm.profileAvatarImage?.bytes
+            val resolvedAvatarPath = if (avatarImageBytes != null) {
+                val saved = courseNoteRepository.saveAvatar(avatarImageBytes)
+                if (saved != null) {
+                    newAvatarPath = saved
+                    saved
+                } else {
+                    courseNoteRepository.ownedAvatarPath(currentSettings.profileAvatarPath)?.toString().orEmpty()
+                }
+            } else {
+                courseNoteRepository.ownedAvatarPath(bm.profileAvatarPath)?.toString()
+                    ?: courseNoteRepository.ownedAvatarPath(currentSettings.profileAvatarPath)?.toString()
+                    ?: ""
+            }
 
             // 指针有效性校验（E10）：备份里的 currentCourseTableId 可能在本机不存在 ——
             // 例如 WebDAV 部分恢复时 course 模块下载失败被跳过、而 app_settings 恢复成功。
@@ -898,7 +1149,7 @@ class BackupRepository(
                 profileMajor = bm.profileMajor ?: currentSettings.profileMajor,
                 profileGrade = bm.profileGrade ?: currentSettings.profileGrade,
                 profileSignature = bm.profileSignature ?: currentSettings.profileSignature,
-                profileAvatarPath = bm.profileAvatarPath ?: currentSettings.profileAvatarPath,
+                profileAvatarPath = resolvedAvatarPath,
                 // v3 可空字段：旧备份 ⇒ null ⇒ 保留设备现值
                 morningAlarmEnabled = bm.morningAlarmEnabled ?: currentSettings.morningAlarmEnabled,
                 morningAlarmLeadMinutes = (bm.morningAlarmLeadMinutes ?: currentSettings.morningAlarmLeadMinutes)
@@ -916,17 +1167,18 @@ class BackupRepository(
                 examCountdownReminderEnabled = bm.examCountdownReminderEnabled
                     ?: currentSettings.examCountdownReminderEnabled
             )
-            // P2-21：此前这批「insertOrUpdateAppSettings 未覆盖的键」是**逐字段**调 setter，
-            // 每个 setter 各自一个 dataStore.edit 事务（合计 8 次）⇒ 中途失败即留下**半恢复**设置
-            //（个人信息换了、闹钟没换、绩点制还是旧的），而恢复流程只报一个笼统的失败。
-            // 现改为：主键组与补充键组各自**单次事务**写完。
-            appSettingsRepository.insertOrUpdateAppSettings(restoredSettings)
-            // 补写 insertOrUpdateAppSettings 未覆盖的键：该函数只一次性写回 31 个键，
-            // 个人信息、早八闹钟、学业要求、绩点制与两个常驻通知开关不在其中 ——
-            // 若只靠上面这行，这些字段会「算对了但没落盘」，表现为恢复后设置没生效。
-            // 现由 updateSupplementalSettingsAtomically 在**一个事务**内写齐，
-            // 避免出现「一半新一半旧」的设置。
-            appSettingsRepository.updateSupplementalSettingsAtomically(restoredSettings)
+            try {
+                appSettingsRepository.insertOrUpdateAppSettings(restoredSettings)
+                appSettingsRepository.updateSupplementalSettingsAtomically(restoredSettings)
+            } catch (e: Exception) {
+                if (newAvatarPath != null) courseNoteRepository.deleteAvatar(newAvatarPath)
+                throw e
+            }
+            if (newAvatarPath != null && currentSettings.profileAvatarPath.isNotBlank() &&
+                currentSettings.profileAvatarPath != newAvatarPath
+            ) {
+                courseNoteRepository.deleteAvatar(currentSettings.profileAvatarPath)
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -1029,7 +1281,10 @@ class BackupRepository(
      * 否则用老备份恢复会把用户新录入的成绩静默清空。
      */
     @OptIn(ExperimentalSerializationApi::class)
-    suspend fun restoreUserDataBytes(bytes: ByteArray): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun restoreUserDataBytes(
+        bytes: ByteArray,
+        preRestoreNotes: List<CourseNote>? = null
+    ): Result<Unit> = withContext(Dispatchers.IO) {
         val writtenImages = mutableListOf<String>()
         var committed = false
         try {
@@ -1140,6 +1395,13 @@ class BackupRepository(
                             }
                         }
                     }
+                } else if (envelope.appVersionCode < 3) {
+                    // 旧 v1/v2 备份不含 notes 字段：从恢复前快照保留可精确匹配的本机笔记及附件
+                    if (preRestoreNotes != null && preRestoreNotes.isNotEmpty()) {
+                        restoreRetainedLocalNotesLocked(preRestoreNotes)
+                    }
+                } else {
+                    error(getString(Res.string.backup_err_corrupted))
                 }
                 // 成绩：仅在备份确实带了该字段时才替换（v1 老备份为 null ⇒ 保持本机成绩不变）
                 val restoredGrades = envelope.grades
@@ -1148,10 +1410,16 @@ class BackupRepository(
                     if (restoredGrades.isNotEmpty()) {
                         database.gradeDao().insertAll(
                             restoredGrades.map {
+                                // 按原始成绩文本重算分数值（修复旧版正则误把两位小数判为不及格），绝不覆盖原文
+                                val reparsedScore = if (!it.scoreText.isNullOrBlank()) {
+                                    parseGradePercentScore(it.scoreText)
+                                } else {
+                                    it.scoreValue
+                                }
                                 Grade(
                                     id = it.id, semester = it.semester, courseName = it.courseName,
-                                    credit = it.credit, scoreText = it.scoreText, scoreValue = it.scoreValue,
-                                    gradePoint = it.gradePoint,
+                                    credit = it.credit, scoreText = it.scoreText, scoreValue = reparsedScore,
+                                    gradePoint = it.gradePoint?.takeIf { gp -> gp.isFinite() && gp >= 0.0 },
                                     category = it.category, isRetake = it.isRetake, note = it.note,
                                     source = it.source, createdAt = it.createdAt, updatedAt = it.updatedAt
                                 )
@@ -1192,6 +1460,25 @@ class BackupRepository(
                 courseNoteRepository.deleteImages(writtenImages.joinToString("\n"))
             }
         }
+    }
+
+    private suspend fun restoreRetainedLocalNotes(preRestoreNotes: List<CourseNote>) {
+        database.withWriteTransaction {
+            restoreRetainedLocalNotesLocked(preRestoreNotes)
+        }
+    }
+
+    private suspend fun restoreRetainedLocalNotesLocked(preRestoreNotes: List<CourseNote>) {
+        val existingCourseIds = database.courseDao().getAllCourseIdsOnce().toHashSet()
+        val unmatched = preRestoreNotes.filter { it.courseId !in existingCourseIds }
+        if (unmatched.isNotEmpty()) {
+            throw IllegalStateException("旧版备份缺少课堂笔记字段，且有 ${unmatched.size} 条本机笔记无法匹配备份课程，已中止恢复")
+        }
+        val retained = preRestoreNotes.map { note ->
+            note.copy(imagePaths = courseNoteRepository.retainOwnedImages(note.imagePaths))
+        }
+        database.courseNoteDao().deleteAll()
+        database.courseNoteDao().insertAll(retained)
     }
 }
 

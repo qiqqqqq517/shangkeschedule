@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
@@ -42,6 +44,7 @@ class CourseTableRepository(
     private val appSettingsRepository: AppSettingsRepository
 ) {
     private val repositoryScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val deleteTableMutex = Mutex()
 
     /** 停止初始化任务，再释放其数据库。 */
     internal suspend fun close() { repositoryScope.coroutineContext[Job]?.cancelAndJoin() }
@@ -292,84 +295,130 @@ class CourseTableRepository(
         courseTableDao.update(courseTable)
     }
 
+    data class DeleteTablePreview(
+        val tables: List<CourseTable>,
+        val courseCount: Int,
+        val noteCount: Int
+    ) {
+        val targetIds: Set<String> get() = tables.map { it.id }.toSet()
+    }
+
+    sealed interface DeleteTableOutcome {
+        data object Deleted : DeleteTableOutcome
+        data object LastTableBlocked : DeleteTableOutcome
+        data object ScopeChanged : DeleteTableOutcome
+    }
+
+    /** 读取删除该课表时的实际连带范围（含配对情侣表、课程数与笔记数）。 */
+    suspend fun previewDeleteCourseTable(courseTable: CourseTable): DeleteTablePreview {
+        val target = courseTableDao.getCourseTableById(courseTable.id) ?: courseTable
+        val coupleOfSelf = if (!target.isCouple) {
+            courseTableDao.getCoupleTableByPairedIdOnce(target.id)
+        } else null
+        val tables = listOfNotNull(target, coupleOfSelf)
+        val tableIds = tables.map { it.id }
+        val courseCount = tableIds.sumOf { courseDao.getCourseIdsByTableId(it).size }
+        val noteCount = if (tableIds.isEmpty()) 0 else database.courseNoteDao().countNotesByTableIds(tableIds)
+        return DeleteTablePreview(tables = tables, courseCount = courseCount, noteCount = noteCount)
+    }
+
     /**
      * 删除课表并确保当前课表指针始终指向仍存在的备用课表。
      *
-     * DataStore 与 Room 不能跨存储事务，因此先持久化一个已经存在的备用 ID；
-     * 若随后 Room 删除失败，用户只会停留在备用课表，而不会出现悬空 currentCourseTableId。
-     *
-     * 删除本人课表时级联删除其配对情侣课表（情侣课表依附于配对关系，不独立存活）。
+     * 所有「重读关联关系 + 校验确认范围 + 检查至少保留一张 + 更新当前指针 + 执行删除」
+     * 全部收进同一个 Room 写事务内（由 SQLite 串行化），避免并发删除绕过保护删光课表。
      */
-    suspend fun deleteCourseTableAndResolveCurrent(courseTable: CourseTable): Boolean {
-        // P2-10（2026-10-06）：数量判定与快照读取原先都在 withWriteTransaction **之外**，
-        // 两个并发删除各自读到「还有 2 张表」后都会通过 `size <= 1` 守卫，最终把课表删光
-        // 并把 currentCourseTableId 留成悬空指针。
-        // 修法：把「读快照 + 判数量 + 算回退表 + 删行」整体收进**同一个**写事务（Room 写事务串行化），
-        // 使判定与变更原子；DataStore 指针与 Room 不能同事务，故指针修正仍放在事务前后按
-        // 「先落盘指针、再删行」的顺序（保持既有语义：删行失败时用户只停在备用课表，不留悬空指针）。
-        var fallbackId: String? = null
+    suspend fun deleteCourseTableAndResolveCurrent(courseTable: CourseTable): Boolean =
+        deleteCourseTableChecked(courseTable, expectedDeletedIds = null) == DeleteTableOutcome.Deleted
+
+    /**
+     * 带确认范围校验的课表删除入口：当 [expectedDeletedIds] 非空且事务内重读到的实际删除集合
+     * 与确认时不一致时，立即中止并返回 [DeleteTableOutcome.ScopeChanged] 供界面重新确认。
+     */
+    suspend fun deleteCourseTableChecked(
+        courseTable: CourseTable,
+        expectedDeletedIds: Set<String>?
+    ): DeleteTableOutcome = deleteTableMutex.withLock {
+        var outcome: DeleteTableOutcome = DeleteTableOutcome.LastTableBlocked
+        var deactivateCoupleSwitch = false
         var deletedIds: Set<String> = emptySet()
-        var deletedCouple = false
-        var tablesToDelete: List<CourseTable> = emptyList()
-        // R41-07：守卫「拒绝删除」此前只是 `return@withWriteTransaction`，与「删除成功」走同一条
-        // 出口 ⇒ 末尾无条件 return true 会把「拒绝」报成「已删除」。用显式标记区分两种出口。
-        var deletionApproved = false
 
         database.withWriteTransaction {
             val allTables = courseTableDao.getAllCourseTables().first()
-            if (allTables.size <= 1 || allTables.none { it.id == courseTable.id }) return@withWriteTransaction
+            val target = allTables.firstOrNull { it.id == courseTable.id } ?: run {
+                outcome = if (expectedDeletedIds != null) {
+                    DeleteTableOutcome.ScopeChanged
+                } else {
+                    DeleteTableOutcome.LastTableBlocked
+                }
+                return@withWriteTransaction
+            }
 
-            // 待删除集合：本人表 + 其配对情侣表（若有）
-            val coupleOfSelf = if (!courseTable.isCouple) {
-                courseTableDao.getCoupleTableByPairedIdOnce(courseTable.id)
+            // 待删除集合：本人表 + 其配对情侣表（若有），以事务内最新状态为准
+            val coupleOfSelf = if (!target.isCouple) {
+                courseTableDao.getCoupleTableByPairedIdOnce(target.id)
             } else null
-            val allToDelete = listOfNotNull(courseTable, coupleOfSelf)
+            val allToDelete = listOfNotNull(target, coupleOfSelf)
             val ids = allToDelete.map { it.id }.toSet()
 
+            if (expectedDeletedIds != null && ids != expectedDeletedIds) {
+                outcome = DeleteTableOutcome.ScopeChanged
+                return@withWriteTransaction
+            }
+
             // 删除后必须至少剩余一张课表（例如仅剩「本人表+其情侣表」时删本人表应拒绝）
+            val remainingTables = allTables.filter { it.id !in ids }
+            if (remainingTables.isEmpty()) {
+                outcome = DeleteTableOutcome.LastTableBlocked
+                return@withWriteTransaction
+            }
+
             // 删除情侣表时优先回退到其配对本人表，避免落到无关的历史学期
-            val fallbackTable = if (courseTable.isCouple && courseTable.pairedCourseTableId != null &&
-                allTables.any { it.id == courseTable.pairedCourseTableId && it.id !in ids }
-            ) {
-                allTables.first { it.id == courseTable.pairedCourseTableId && it.id !in ids }
+            val fallbackTable = if (target.isCouple && target.pairedCourseTableId != null) {
+                remainingTables.firstOrNull { it.id == target.pairedCourseTableId } ?: remainingTables.first()
             } else {
-                allTables.firstOrNull { it.id !in ids } ?: return@withWriteTransaction
+                remainingTables.first()
             }
 
-            // 指针修正必须在删行之前落盘：删行失败时用户只停在备用课表，不会悬空。
             val currentSettings = appSettingsRepository.getAppSettingsOnce()
-            if (currentSettings.currentCourseTableId in ids) {
-                fallbackId = fallbackTable.id
+            val currentId = currentSettings.currentCourseTableId
+            val activeTable = allTables.firstOrNull { it.id == currentId }
+            val activeCoupleId = when {
+                activeTable == null -> null
+                activeTable.isCouple -> activeTable.id
+                else -> allTables.firstOrNull { it.isCouple && it.pairedCourseTableId == activeTable.id }?.id
             }
-            tablesToDelete = allToDelete
+            // 仅当当前激活配对实际消失时才关闭「双人同显」，删除无关历史学期不影响当前偏好
+            val activePairRemoved = (currentId in ids && allToDelete.any { it.isCouple }) ||
+                (activeCoupleId != null && activeCoupleId in ids)
+
+            if (currentId in ids) {
+                appSettingsRepository.updateCurrentCourseTableId(fallbackTable.id)
+            }
+
+            allToDelete.forEach { courseTableDao.delete(it) }
             deletedIds = ids
-            deletedCouple = allToDelete.any { it.isCouple }
-            deletionApproved = true
-        }
-        // R41-07：守卫拒绝（只剩「本人表 + 其情侣表」而删的是本人表 / 表不存在 / 只剩一张）时
-        // 什么都不删，**必须如实返回 false**，否则 UI 弹「已删除」而表原封不动还在，
-        // 专门为此设计的「不能删除最后一个课表」提示永远收不到。
-        if (!deletionApproved) return false
-        val resolvedFallbackId = fallbackId
-        if (resolvedFallbackId != null) {
-            val currentSettings = appSettingsRepository.getAppSettingsOnce()
-            if (currentSettings.currentCourseTableId in deletedIds) {
-                appSettingsRepository.updateCurrentCourseTableId(resolvedFallbackId)
-            }
-        }
-        database.withWriteTransaction {
-            tablesToDelete.forEach { courseTableDao.delete(it) }
+            deactivateCoupleSwitch = activePairRemoved && currentSettings.coupleScheduleEnabled
+            outcome = DeleteTableOutcome.Deleted
         }
 
-        // 删除涉及情侣课表（直删或级联）时复位「双人同显」开关：
-        // 否则残留 true 后重建情侣表，叠加会静默重新生效（学期管理页与设置页两条删除入口统一收口）
-        if (deletedCouple) {
-            val settings = appSettingsRepository.getAppSettingsOnce()
-            if (settings.coupleScheduleEnabled) {
+        if (outcome != DeleteTableOutcome.Deleted) return@withLock outcome
+
+        // 兜底复核指针（防御跨 Repo 实例并发删除恰好改写了同一 DataStore 指针）
+        val afterSettings = appSettingsRepository.getAppSettingsOnce()
+        if (afterSettings.currentCourseTableId in deletedIds) {
+            val stillAlive = courseTableDao.getAllCourseTables().first().firstOrNull()
+            if (stillAlive != null) {
+                appSettingsRepository.updateCurrentCourseTableId(stillAlive.id)
+            }
+        }
+        if (deactivateCoupleSwitch) {
+            val latest = appSettingsRepository.getAppSettingsOnce()
+            if (latest.coupleScheduleEnabled) {
                 appSettingsRepository.updateCoupleScheduleEnabled(false)
             }
         }
-        return true
+        DeleteTableOutcome.Deleted
     }
 
     /**
@@ -475,8 +524,12 @@ class CourseTableRepository(
     }
 
     /**
-     * 执行调课操作
+     * 执行调课操作。
      * @param mode 传入 TweakMode.MERGE, TweakMode.OVERWRITE 或 TweakMode.EXCHANGE
+     * @param allowClearTarget 覆盖模式下当来源为空、目标非空时，必须显式确认清空才允许执行
+     * @param expectedFromCount 若传入，则在写事务内复核来源课程数；不符则中止
+     * @param expectedToCount 若传入，则在写事务内复核目标课程数；不符则中止
+     * @return 是否实际执行了调课
      */
     suspend fun tweakCoursesOnDate(
         mode: TweakMode,
@@ -484,14 +537,24 @@ class CourseTableRepository(
         fromWeek: Int,
         fromDay: Int,
         toWeek: Int,
-        toDay: Int
-    ) {
-        // 1. 获取来源(A)和目标(B)的数据快照（读操作放事务外）
-        val sourceList = courseDao.getCoursesWithWeeksByDayAndWeek(courseTableId, fromDay, fromWeek).first()
-        val targetList = courseDao.getCoursesWithWeeksByDayAndWeek(courseTableId, toDay, toWeek).first()
-
-        // 真事务：调课涉及的多表多行写入全部原子化
+        toDay: Int,
+        allowClearTarget: Boolean = false,
+        expectedFromCount: Int? = null,
+        expectedToCount: Int? = null
+    ): Boolean {
+        var executed = false
+        // 真事务：在同一个写事务内重新读取来源与目标，保证核验与变更原子化
         database.withWriteTransaction {
+            val sourceList = courseDao.getCoursesWithWeeksByDayAndWeek(courseTableId, fromDay, fromWeek).first()
+            val targetList = courseDao.getCoursesWithWeeksByDayAndWeek(courseTableId, toDay, toWeek).first()
+
+            if (expectedFromCount != null && sourceList.size != expectedFromCount) return@withWriteTransaction
+            if (expectedToCount != null && targetList.size != expectedToCount) return@withWriteTransaction
+            if (mode == TweakMode.OVERWRITE && sourceList.isEmpty() && targetList.isNotEmpty() && !allowClearTarget) {
+                return@withWriteTransaction
+            }
+            if (sourceList.isEmpty() && targetList.isEmpty()) return@withWriteTransaction
+
             when (mode) {
                 TweakMode.MERGE -> {
                     // 直接移动 A -> B
@@ -520,7 +583,9 @@ class CourseTableRepository(
                     executeMoveInternal(targetList, fromWeek, fromDay, -1)
                 }
             }
+            executed = true
         }
+        return executed
     }
 
     /**

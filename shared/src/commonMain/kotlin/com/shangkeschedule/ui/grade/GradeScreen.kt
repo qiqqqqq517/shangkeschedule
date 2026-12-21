@@ -46,6 +46,7 @@ import com.shangkeschedule.WebPagePurpose
 import com.shangkeschedule.data.db.main.Grade
 import com.shangkeschedule.data.model.GpaScale
 import com.shangkeschedule.data.repository.ParsedGrade
+import com.shangkeschedule.data.repository.isValidGradeScoreText
 import com.shangkeschedule.ui.components.AppAlertDialog
 import com.shangkeschedule.ui.components.AppDangerDialog
 import com.shangkeschedule.ui.components.AppDialogActions
@@ -1103,22 +1104,7 @@ private fun FieldError(text: String) {
  * 成绩文本是否合法：百分制数字（0–100）或已知的等级词。
  * 与仓库层的解析口径保持一致（`GradeRepository.scoreValueOf` / `pointFromLevel`）。
  */
-private fun isValidScoreText(text: String): Boolean {
-    // 与 GradeRepository.scoreValueOf 的口径一致：允许 "92"、"92.5"、"=" 前缀与 "92分" 后缀
-    val raw = text.trim().removePrefix("=").removeSuffix("分").trim()
-    val value = raw.toDoubleOrNull()
-    if (value != null) return value in 0.0..100.0
-    val normalized = text.trim().uppercase()
-    return normalized.startsWith("优秀") || normalized.startsWith("良好") ||
-        normalized.startsWith("中等") || normalized.startsWith("及格") ||
-        normalized.startsWith("不及格") || normalized.startsWith("合格") ||
-        normalized.startsWith("不合格") || normalized.startsWith("通过") ||
-        normalized.startsWith("不通过") || normalized.startsWith("达标") ||
-        normalized.startsWith("优") || normalized.startsWith("良") ||
-        normalized.startsWith("A") || normalized.startsWith("B") ||
-        normalized.startsWith("C") || normalized.startsWith("D") ||
-        normalized.startsWith("F")
-}
+private fun isValidScoreText(text: String): Boolean = isValidGradeScoreText(text)
 
 /**
  * 两位小数（去掉多余的尾零）。commonMain 没有 `String.format`，这里自己实现，

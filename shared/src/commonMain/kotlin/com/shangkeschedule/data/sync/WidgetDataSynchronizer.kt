@@ -254,7 +254,7 @@ class WidgetDataSynchronizer(
         val alignedSemesterStartDate = startOfWeek(semesterStartDate, firstDayOfWeekInt)
 
         val widgetCourses = mutableListOf<WidgetCourse>()
-        val startSyncDate = if (today < alignedSemesterStartDate) alignedSemesterStartDate else today
+        val startSyncDate = if (today < semesterStartDate) semesterStartDate else today
 
         for (i in 0 until widgetSyncDays) {
             val date = startSyncDate.plus(i, DateTimeUnit.DAY)
@@ -265,7 +265,7 @@ class WidgetDataSynchronizer(
             val weekNumber = diffDays / 7 + 1
             val dayOfWeek = date.dayOfWeek.isoDayNumber
 
-            if (weekNumber !in 1..semesterTotalWeeks) continue
+            if (date < semesterStartDate || weekNumber !in 1..semesterTotalWeeks) continue
 
             for (courseWithWeeks in coursesWithWeeks) {
                 if (courseWithWeeks.weeks.any { it.weekNumber == weekNumber } && courseWithWeeks.course.day == dayOfWeek) {

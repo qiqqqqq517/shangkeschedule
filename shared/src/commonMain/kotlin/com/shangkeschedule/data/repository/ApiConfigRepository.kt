@@ -37,6 +37,7 @@ class ApiConfigRepository(
             val ENCRYPTED_PASSWORD = stringPreferencesKey("${PREFIX}encrypted_pwd")
             val CRYPTO_IV = stringPreferencesKey("${PREFIX}crypto_iv")
             val AUTO_SYNC_ENABLED = booleanPreferencesKey("${PREFIX}auto_sync_enabled")
+            val ALLOW_INSECURE_HTTP = booleanPreferencesKey("${PREFIX}allow_insecure_http")
         }
 
         /**
@@ -84,7 +85,9 @@ class ApiConfigRepository(
                     baseUrl = baseUrl,
                     username = username,
                     password = decryptedPassword,
-                    rootPath = rootPath
+                    rootPath = rootPath,
+                    // 旧配置缺少该键时默认为 false：不静默放行明文 HTTP，须用户改用 HTTPS 或显式确认风险
+                    allowInsecureHttp = preferences[ApiKeys.WebDav.ALLOW_INSECURE_HTTP] ?: false
                 )
             } else {
                 null
@@ -117,6 +120,7 @@ class ApiConfigRepository(
             preferences[ApiKeys.WebDav.ROOT_PATH] = config.rootPath.trim()
             preferences[ApiKeys.WebDav.ENCRYPTED_PASSWORD] = cryptoResult.encryptedData
             preferences[ApiKeys.WebDav.CRYPTO_IV] = cryptoResult.iv
+            preferences[ApiKeys.WebDav.ALLOW_INSECURE_HTTP] = config.allowInsecureHttp
         }
         return Result.success(Unit)
     }
@@ -132,6 +136,7 @@ class ApiConfigRepository(
             preferences.remove(ApiKeys.WebDav.ENCRYPTED_PASSWORD)
             preferences.remove(ApiKeys.WebDav.CRYPTO_IV)
             preferences.remove(ApiKeys.WebDav.AUTO_SYNC_ENABLED)
+            preferences.remove(ApiKeys.WebDav.ALLOW_INSECURE_HTTP)
         }
     }
 
@@ -153,7 +158,7 @@ class ApiConfigRepository(
     suspend fun createWebDavClient(explicitConfig: WebDavConfig? = null): WebDavClient? {
         val finalConfig = explicitConfig ?: webDavConfigFlow.firstOrNull()
         return finalConfig?.let {
-            WebDavClient(config = it)
+            runCatching { WebDavClient(config = it) }.getOrNull()
         }
     }
 }

@@ -53,6 +53,7 @@ import shangkeschedule.shared.generated.resources.parser_fmt_excel_position_map
 import shangkeschedule.shared.generated.resources.parser_fmt_html_table
 import shangkeschedule.shared.generated.resources.parser_fmt_ics_calendar
 import shangkeschedule.shared.generated.resources.parser_fmt_plain_text
+import shangkeschedule.shared.generated.resources.tivm_error_all_missing_weeks
 import shangkeschedule.shared.generated.resources.tivm_error_empty_file
 import shangkeschedule.shared.generated.resources.tivm_error_empty_input
 import shangkeschedule.shared.generated.resources.tivm_error_no_courses
@@ -60,6 +61,7 @@ import shangkeschedule.shared.generated.resources.tivm_error_not_utf8_guidance
 import shangkeschedule.shared.generated.resources.tivm_error_old_xls
 import shangkeschedule.shared.generated.resources.tivm_error_parse_first
 import shangkeschedule.shared.generated.resources.tivm_error_share_code_invalid
+import shangkeschedule.shared.generated.resources.tivm_error_some_missing_weeks
 import shangkeschedule.shared.generated.resources.tivm_error_table_name_empty
 import shangkeschedule.shared.generated.resources.tivm_import_failed_fmt
 
@@ -266,6 +268,10 @@ class TextImportViewModel(
                 onError(getString(Res.string.tivm_error_no_courses))
                 return@launch
             }
+            validateWeeksError(model.courses)?.let { msg ->
+                onError(msg)
+                return@launch
+            }
             val resolvedName = tableName.trim().ifBlank { fallbackTableName.trim() }
             if (resolvedName.isBlank()) {
                 onError(getString(Res.string.tivm_error_table_name_empty))
@@ -298,6 +304,10 @@ class TextImportViewModel(
                 onError(getString(Res.string.tivm_error_no_courses))
                 return@launch
             }
+            validateWeeksError(model.courses)?.let { msg ->
+                onError(msg)
+                return@launch
+            }
             _uiState.value = _uiState.value.copy(isLoading = true)
             try {
                 courseConversionRepository.importCourseTableFromJson(tableId, model)
@@ -309,6 +319,14 @@ class TextImportViewModel(
                 _uiState.value = _uiState.value.copy(isLoading = false)
             }
         }
+    }
+
+    private suspend fun validateWeeksError(courses: List<CourseImportExport.ImportCourseJsonModel>): String? {
+        val missing = courses.filter { course -> course.weeks.none { it > 0 } }
+        if (missing.isEmpty()) return null
+        if (missing.size == courses.size) return getString(Res.string.tivm_error_all_missing_weeks)
+        val names = missing.map { it.name.ifBlank { "?" } }.distinct().take(5).joinToString("、")
+        return getString(Res.string.tivm_error_some_missing_weeks, names)
     }
 
     /**

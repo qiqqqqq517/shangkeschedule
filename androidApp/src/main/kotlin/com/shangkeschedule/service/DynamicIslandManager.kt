@@ -149,9 +149,9 @@ class DynamicIslandManager(
             val window = ReminderEngine.islandWindow(courses, skippedDates, kotlinxDate, leadMinutes)
                 ?: return null
             val zone = TimeZone.currentSystemDefault()
-            val start = LocalDateTime(window.date, window.start)
+            val start = window.startDateTime
                 .toInstant(zone).toEpochMilliseconds()
-            val end = LocalDateTime(window.date, window.end)
+            val end = window.endDateTime
                 .toInstant(zone).toEpochMilliseconds()
             return DynamicIslandWindow(date, start, end)
         }

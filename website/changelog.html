@@ -151,8 +151,8 @@
         这里保留每一次发版的改动明细，方便你判断某个问题是否已经解决。
       </p>
       <div class="doc-meta">
-        <span>当前版本 <b class="mono" data-version>v4.83.4</b></span>
-        <span>versionCode <b class="mono" data-version-code>582</b></span>
+        <span>当前版本 <b class="mono" data-version>v4.84.0</b></span>
+        <span>versionCode <b class="mono" data-version-code>583</b></span>
         <span>支持 ABI：arm64-v8a / armeabi-v7a / x86_64</span>
       </div>
     </div>
@@ -160,6 +160,7 @@
     <div class="toc reveal">
       <div class="toc-title">本页版本索引</div>
       <ol>
+        <li><a href="#v4840">v4.84.0 · 发布说明</a></li>
         <li><a href="#v4834">v4.83.4 · 发布说明</a></li>
         <li><a href="#v4833">v4.83.3 · 发布说明</a></li>
         <li><a href="#v4832">v4.83.2 · 发布说明</a></li>
@@ -334,6 +335,34 @@
     </div>
 
     <div class="timeline doc-body" style="max-width:none">
+
+      <div class="tl-item reveal" id="v4840">
+        <div><span class="tl-ver">v4.84.0</span><span class="tl-date">2026-12-21</span></div>
+        <div class="tl-body">
+          <h3><span class="tl-tag tag-feat">功能</span>WebDAV 备份快照管理</h3>
+          <ul>
+            <li>支持通过 <code>PROPFIND</code> 列出远端快照并查看存储概况，上传提交完成后自动清理过期快照（保留当前与回滚版本，跳过缺少 <code>manifest.json</code> 的目录）。</li>
+            <li><b>WebDAV 默认启用 HTTPS 与明文风险确认</b>：默认拒绝未确认的明文 <code>http://</code> WebDAV 配置与嵌入凭据 URL；旧配置升级后保留提示，Android 默认关闭全局明文流量并收窄至必要域名。</li>
+            <li><b>头像备份与恢复</b>：完整备份随包保存用户头像，恢复时写入新路径并在旧备份无头像数据时保留有效本地头像或清理失效路径。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">修复</span>备份与恢复安全</h3>
+          <ul>
+            <li>旧版（v1/v2）备份缺笔记字段时保留本地可匹配笔记，新版缺字段或声明模块缺失时中止恢复并保留原数据；本地大备份改为 128 MiB 流式导入导出并统一超限/取消/读取失败提示；导出仅在实际落盘并刷新成功后提示成功。</li>
+            <li><b>课表与调课保护</b>：删表改为单事务并发原子操作，确认弹窗展示受影响课表及课程/笔记数量并在范围变化时重新确认；仅在移除当前配对课表时关闭情侣叠加；调课在事务内重读源/目标并拦截空源误清与无变更操作。</li>
+            <li><b>导入、编辑与日期计算</b>：普通 JSON 导入拒绝无有效正数周次的课程；修复 Excel 星期列遮蔽周次列问题；跨周 ICS 导入按周一对齐并记录绝对日期，导入时按目标表开学日与首日重映射；仅修改上课地点时不再覆盖其余时段学分/考核方式/实验属性；ICS 导出与小组件同步过滤开学前日期。</li>
+            <li><b>成绩与绩点</b>：统一小数成绩解析与校验口径，备份恢复时按原始成绩文本重算数值并保留合法绩点；等级制成绩修改与导入共用变更判定以清除陈旧校方绩点；总览与学业进度统一已出分判据。</li>
+            <li><b>提醒、灵动岛、今日预告与日程</b>：已发送课程提醒保留至开课前；提醒触发前在锁内复核开关与跳过日期并在读库失败时 fail-closed 清理；灵动岛支持跨午夜时间窗口；明日课程卡片隐藏错误倒计时并独立计算明日学期状态与季节作息；日程页支持按所选日期切换季节作息并在跳过日期隐藏课程（保留个人日程与待办）。</li>
+            <li><b>Android 系统日历同步</b>：按稳定课程键索引重叠时段课程，兼容旧版标记。</li>
+            <li><b>文档与工程校验</b>：完善隐私政策卸载备份表述与适配器鉴权边界说明；固定 Gradle Wrapper SHA-256 校验值；主题泄漏检查改为作用域与语句匹配；补充跨平台 <code>kotlin.math.pow</code> 修复与自包含 ICS 测试夹具。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-ui">外观</span>三套主题视觉焕新</h3>
+          <ul>
+            <li>更新书卷（Claude）、通透（Ios）、柔绘（Soft）主题色板、分组表面与边框对比度，并同步课表网格预设与今日课表页卡片/调色板表现。</li>
+          </ul>
+        </div>
+      </div>
 
       <div class="tl-item reveal" id="v4834">
         <div><span class="tl-ver">v4.83.4</span><span class="tl-date">2026-11-22</span></div>
@@ -2461,7 +2490,7 @@
 
     <div class="btn-row reveal" style="margin-top:34px">
       <a class="btn btn-primary" data-dl="quark" href="https://pan.quark.cn/s/02947cbc1d4e">
-        下载 <span class="mono" data-version>v4.83.4</span>
+        下载 <span class="mono" data-version>v4.84.0</span>
       </a>
       <a class="btn btn-ghost" href="index.html">返回首页</a>
     </div>

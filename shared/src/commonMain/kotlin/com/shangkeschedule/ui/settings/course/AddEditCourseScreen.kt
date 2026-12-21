@@ -68,6 +68,10 @@ import shangkeschedule.shared.generated.resources.toast_saved_with_pending_chang
 import shangkeschedule.shared.generated.resources.common_action_exit_without_save
 import shangkeschedule.shared.generated.resources.common_dialog_msg_unsaved_changes
 import shangkeschedule.shared.generated.resources.common_dialog_title_abandon_changes
+import shangkeschedule.shared.generated.resources.course_apply_common_attrs_all
+import shangkeschedule.shared.generated.resources.course_apply_common_attrs_current
+import shangkeschedule.shared.generated.resources.course_apply_common_attrs_message
+import shangkeschedule.shared.generated.resources.course_apply_common_attrs_title
 import shangkeschedule.shared.generated.resources.delete_24px
 import shangkeschedule.shared.generated.resources.check_24px
 import shangkeschedule.shared.generated.resources.label_assessment_method
@@ -108,6 +112,8 @@ fun AddEditCourseScreen(
     var showExitConfirmDialog by remember { mutableStateOf(false) }
     // 删除课程二次确认（删除不可撤销）
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    // 多课次修改公共属性时的批量应用确认
+    var showApplyAttrsConfirmDialog by remember { mutableStateOf(false) }
 
     // 提示文本资源
     val saveSuccessText = stringResource(Res.string.toast_save_success)
@@ -200,8 +206,13 @@ fun AddEditCourseScreen(
                                         s.startSection <= s.endSection
                                     }
                                 }
-                                if (allValid) viewModel.onSave()
-                                else ToastManager.show(toastTimeInvalid)
+                                if (allValid) {
+                                    if (viewModel.needsBatchAttributeConfirmation()) {
+                                        showApplyAttrsConfirmDialog = true
+                                    } else {
+                                        viewModel.onSave(applyCommonAttributesToAll = false)
+                                    }
+                                } else ToastManager.show(toastTimeInvalid)
                             }
                         }
                     ) {
@@ -423,6 +434,29 @@ fun AddEditCourseScreen(
                 showDeleteConfirmDialog = false
                 viewModel.onDelete()
             }
+        )
+    }
+
+    if (showApplyAttrsConfirmDialog) {
+        AppAlertDialog(
+            onDismissRequest = { showApplyAttrsConfirmDialog = false },
+            title = { Text(text = stringResource(Res.string.course_apply_common_attrs_title)) },
+            text = { Text(text = stringResource(Res.string.course_apply_common_attrs_message)) },
+            confirmButton = {
+                AppDialogActions(
+                    confirmText = stringResource(Res.string.course_apply_common_attrs_all),
+                    onConfirm = {
+                        showApplyAttrsConfirmDialog = false
+                        viewModel.onSave(applyCommonAttributesToAll = true)
+                    },
+                    dismissText = stringResource(Res.string.course_apply_common_attrs_current),
+                    onDismiss = {
+                        showApplyAttrsConfirmDialog = false
+                        viewModel.onSave(applyCommonAttributesToAll = false)
+                    }
+                )
+            },
+            dismissButton = {}
         )
     }
 

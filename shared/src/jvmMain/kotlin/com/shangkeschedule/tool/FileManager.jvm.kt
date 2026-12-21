@@ -63,10 +63,12 @@ class DesktopFileManager(
             val result = chooser.showOpenDialog(null)
             if (result != JFileChooser.APPROVE_OPTION) {
                 callbacks().onFileImported?.invoke(null, null)
+                callbacks().onFileImportFailed?.invoke(FileImportError.CANCELLED)
                 return@dispatch
             }
             val file = chooser.selectedFile ?: run {
                 callbacks().onFileImported?.invoke(null, null)
+                callbacks().onFileImportFailed?.invoke(FileImportError.READ_FAILED)
                 return@dispatch
             }
             Thread {
@@ -74,8 +76,63 @@ class DesktopFileManager(
                     val bytes = file.readBytes()
                     dispatch { callbacks().onFileImported?.invoke(bytes, file.name) }
                 } catch (_: Exception) {
-                    dispatch { callbacks().onFileImported?.invoke(null, file.name) }
+                    dispatch {
+                        callbacks().onFileImported?.invoke(null, file.name)
+                        callbacks().onFileImportFailed?.invoke(FileImportError.READ_FAILED)
+                    }
                 }
+            }.start()
+        }
+    }
+
+    override fun importFileStream(allowedExtensions: List<String>, maxBytes: Long) {
+        dispatch {
+            val chooser = JFileChooser()
+            if (allowedExtensions.isNotEmpty()) {
+                chooser.fileFilter = FileNameExtensionFilter(
+                    "Files (" + allowedExtensions.joinToString("/") { it.uppercase() } + ")",
+                    *allowedExtensions.toTypedArray()
+                )
+                chooser.isAcceptAllFileFilterUsed = false
+            }
+            val result = chooser.showOpenDialog(null)
+            if (result != JFileChooser.APPROVE_OPTION) {
+                callbacks().onFileStreamImported?.invoke(null, null, FileImportError.CANCELLED)
+                return@dispatch
+            }
+            val file = chooser.selectedFile ?: run {
+                callbacks().onFileStreamImported?.invoke(null, null, FileImportError.READ_FAILED)
+                return@dispatch
+            }
+            Thread {
+                val tempFile = File.createTempFile("shangke_import_", ".zip")
+                var path: String? = null
+                var error: FileImportError? = null
+                try {
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    file.inputStream().use { input ->
+                        tempFile.outputStream().use { out ->
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                total += read
+                                if (total > maxBytes) {
+                                    error = FileImportError.TOO_LARGE
+                                    return@use
+                                }
+                                out.write(buffer, 0, read)
+                            }
+                            out.flush()
+                        }
+                    }
+                    if (error == null) path = tempFile.absolutePath
+                } catch (_: Exception) {
+                    error = FileImportError.READ_FAILED
+                } finally {
+                    if (path == null) tempFile.delete()
+                }
+                dispatch { callbacks().onFileStreamImported?.invoke(path, file.name, error) }
             }.start()
         }
     }
@@ -87,21 +144,31 @@ class DesktopFileManager(
             val result = chooser.showSaveDialog(null)
             if (result != JFileChooser.APPROVE_OPTION) {
                 callbacks().onFileExported?.invoke(false)
+                callbacks().onFileExportResult?.invoke(FileExportStatus.CANCELLED)
                 return@dispatch
             }
             val file = chooser.selectedFile
             if (file == null) {
                 callbacks().onFileExported?.invoke(false)
+                callbacks().onFileExportResult?.invoke(FileExportStatus.FAILED)
                 return@dispatch
             }
             Thread {
                 val success = try {
-                    file.writeBytes(bytes)
+                    file.outputStream().use {
+                        it.write(bytes)
+                        it.flush()
+                    }
                     true
                 } catch (_: Exception) {
                     false
                 }
-                dispatch { callbacks().onFileExported?.invoke(success) }
+                dispatch {
+                    callbacks().onFileExported?.invoke(success)
+                    callbacks().onFileExportResult?.invoke(
+                        if (success) FileExportStatus.SAVED else FileExportStatus.FAILED
+                    )
+                }
             }.start()
         }
     }

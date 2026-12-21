@@ -234,10 +234,12 @@ actual object CalendarAccountManager : KoinComponent {
     private class ExistingSnapshot(
         /** 开始时刻 -> 已存在事件。 */
         val byStart: Map<Long, ExistingEvent>,
+        /** 稳定课次键 -> 已存在事件（新格式，避免同刻多课互相覆盖）。 */
+        val byKey: Map<String, ExistingEvent>,
         /**
-         * 同一开始时刻出现多条事件时的**多余**那几条。
+         * 同一键出现多条事件时的**多余**那几条。
          *
-         * 仅包含同一时刻多条本应用课程的多余项；手工事件始终保留。
+         * 仅包含本应用写入的多余项；手工事件始终保留。
          */
         val duplicateIds: List<Long>
     )
@@ -284,7 +286,7 @@ actual object CalendarAccountManager : KoinComponent {
                 )
             }
         } ?: error("无法读取日历事件")
-        if (rows.isEmpty()) return ExistingSnapshot(emptyMap(), emptyList())
+        if (rows.isEmpty()) return ExistingSnapshot(emptyMap(), emptyMap(), emptyList())
 
         // 归并提醒分钟数（同一事件可能有多条提醒，取第一条即可 —— 我们只会建一条）
         resolver.query(
@@ -307,7 +309,7 @@ actual object CalendarAccountManager : KoinComponent {
             val start = startById[id] ?: return@mapNotNull null
             CalendarEventRow(id, start, fields[0].toLong(), fields[1], fields[2], fields[3], fields[4].toInt())
         })
-        return ExistingSnapshot(indexed.byStart, indexed.duplicateIds)
+        return ExistingSnapshot(indexed.byStart, indexed.byKey, indexed.duplicateIds)
     }
 
     /** 回读校验：本日历下**由本应用写入**的事件条数。 */
@@ -421,9 +423,10 @@ actual object CalendarAccountManager : KoinComponent {
                     // 且这是最容易触发的路径（删掉课表/切换空课表即命中）。
                     val ownedIds = buildList {
                         stale.byStart.values.forEach { if (it.ownedByUs) add(it.eventId) }
+                        stale.byKey.values.forEach { if (it.ownedByUs) add(it.eventId) }
                         stale.duplicateIds.forEach { add(it) }   // 2a 已只收本应用写的
                     }
-                    val kept = stale.byStart.size + stale.duplicateIds.size - ownedIds.size
+                    val kept = stale.byStart.size + stale.byKey.size + stale.duplicateIds.size - ownedIds.size
                     if (ownedIds.isNotEmpty()) {
                         val ops = ArrayList<ContentProviderOperation>(ownedIds.size)
                         ownedIds.forEach { ops.add(deleteOp(it)) }
@@ -440,8 +443,8 @@ actual object CalendarAccountManager : KoinComponent {
                 val timeZone = TimeZone.currentSystemDefault()
                 val effectiveAlarm = alarmMinutes?.takeIf { it in 0..60 }
 
-                // ---- 1. 算出期望集合（键 = 一次课的开始时刻）----
-                val desired = LinkedHashMap<Long, DesiredEvent>()
+                // ---- 1. 算出期望集合（键 = 稳定课次 UID，避免同时开课的两门课程互相覆盖）----
+                val desired = LinkedHashMap<String, DesiredEvent>()
                 IcsExportTool.processCourseInstances(
                     courses = courses,
                     timeSlots = timeSlots,
@@ -451,18 +454,17 @@ actual object CalendarAccountManager : KoinComponent {
                     skippedDates = skippedDates,
                     timeSlotsForDate = timeSlotSchedule?.let { schedule -> { date -> schedule.forDate(date) } }
                 ) { course, start, end, _ ->
+                    val occurrenceKey = IcsExportTool.stableUid(course, start)
                     val teacherDescription = if (course.teacher.isNotBlank()) {
-                        // 带归属标记（v4.68.2）：差分删除据此区分「本应用写的」与
-                        // 「用户手工加的」—— 后者若无标记会在下一次同步被误删。
-                        CalendarOwnerMark.stamp(
+                        CalendarOwnerMark.stampWithKey(
+                            occurrenceKey,
                             getString(Res.string.course_teacher_prefix, course.teacher)
                         )
                     } else {
-                        // 无教师也要打标记，否则这条事件会被当成「不是本应用写的」而永远删不掉。
-                        CalendarOwnerMark.stamp("")
+                        CalendarOwnerMark.stampWithKey(occurrenceKey, "")
                     }
                     val startMillis = start.toInstant(timeZone).toEpochMilliseconds()
-                    desired[startMillis] = DesiredEvent(
+                    desired[occurrenceKey] = DesiredEvent(
                         title = course.name,
                         location = course.position,
                         description = teacherDescription,
@@ -480,20 +482,24 @@ actual object CalendarAccountManager : KoinComponent {
                 var updated = 0
                 var deleted = 0
 
-                // 2a. 同一开始时刻多条本应用课程的多余副本 → 删
+                // 2a. 同一课次键多条本应用课程的多余副本 → 删
                 existing.duplicateIds.forEach {
                     ops.add(deleteOp(it))
                     deleted++
                 }
 
-                // 2b. 多余的（课被删 / 调到别的周 / 学期缩短）→ 删
-                // ⚠️ v4.68.2：**只删本应用写的**。原判据是「开始时刻不在期望集合里就删」，
-                // 那会连用户在这个日历里**手工添加**的事件（生日 / 社团 / 临时提醒）一起删掉 ——
-                // 用户既不知道是谁删的，也看不到任何报错。改为按「归属标记」判定后，
-                // 手工事件完整保留，而真正该清的陈旧课程一条都不会漏。
+                // 2b. 删除已不存在的带键本应用事件 + 清理将被新格式替代的旧无键本应用事件
                 var skippedForeign = 0
-                for ((startMillis, old) in existing.byStart) {
-                    if (startMillis in desired) continue
+                for ((key, old) in existing.byKey) {
+                    if (key in desired) continue
+                    if (!old.ownedByUs) {
+                        skippedForeign++
+                        continue
+                    }
+                    ops.add(deleteOp(old.eventId))
+                    deleted++
+                }
+                for ((_, old) in existing.byStart) {
                     if (!old.ownedByUs) {
                         skippedForeign++
                         continue
@@ -508,27 +514,21 @@ actual object CalendarAccountManager : KoinComponent {
                     )
                 }
 
-                for ((startMillis, want) in desired) {
-                    val old = existing.byStart[startMillis]
+                for ((occurrenceKey, want) in desired) {
+                    val old = existing.byKey[occurrenceKey]
                     when {
                         old == null -> {
                             appendInsert(ops, calendarId, want)
                             inserted++
                         }
 
-                        // ⚠️ v4.68.2：该时刻占位的是**用户手工加**的事件 → 不动它，
-                        // 另插一条本应用的课。原先走 update 分支会把用户的「生日/社团」
-                        // 直接改写成课程内容，是**静默的数据破坏**且不可恢复。
-                        // 代价是日历里同一时刻出现两条（手工 + 课程），符合用户「两者都要」的意图。
                         !old.ownedByUs -> {
                             appendInsert(ops, calendarId, want)
                             inserted++
                         }
 
-                        old.fingerprint == want.fingerprint -> Unit // 无变化，一个字节都不写
+                        old.fingerprint == want.fingerprint -> Unit
 
-                        // 提醒分钟数变了：Reminders 挂在 EVENT_ID 上，update 改不动，
-                        // 只能删掉整条事件重建。
                         old.fingerprint.substringAfterLast('|') != want.fingerprint.substringAfterLast('|') -> {
                             ops.add(deleteOp(old.eventId))
                             deleted++
@@ -579,18 +579,33 @@ internal data class CalendarEventRow(
     val id: Long, val start: Long, val end: Long, val title: String,
     val location: String, val description: String, val alarmMinutes: Int
 )
-internal data class CalendarEventIndex(val byStart: Map<Long, ExistingEvent>, val duplicateIds: List<Long>)
+internal data class CalendarEventIndex(
+    val byStart: Map<Long, ExistingEvent>,
+    val duplicateIds: List<Long>,
+    val byKey: Map<String, ExistingEvent> = emptyMap()
+)
 
 internal fun calendarEventFingerprint(end: Long, title: String, location: String, description: String, alarmMinutes: Int): String =
     "$end|$title|$location|${CalendarOwnerMark.unmark(description) ?: description}|$alarmMinutes"
 
 internal fun indexCalendarEvents(rows: List<CalendarEventRow>): CalendarEventIndex {
     val byStart = LinkedHashMap<Long, ExistingEvent>()
+    val byKey = LinkedHashMap<String, ExistingEvent>()
     val duplicates = ArrayList<Long>()
     for (row in rows) {
-        val event = ExistingEvent(row.id,
+        val owned = CalendarOwnerMark.isOwnedBy(row.description)
+        val occurrenceKey = if (owned) CalendarOwnerMark.extractKey(row.description) else null
+        val event = ExistingEvent(
+            row.id,
             calendarEventFingerprint(row.end, row.title, row.location, row.description, row.alarmMinutes),
-            CalendarOwnerMark.isOwnedBy(row.description))
+            owned
+        )
+        if (occurrenceKey != null) {
+            val keptKey = byKey[occurrenceKey]
+            if (keptKey == null) byKey[occurrenceKey] = event
+            else duplicates.add(event.eventId)
+            continue
+        }
         val kept = byStart[row.start]
         when {
             kept == null -> byStart[row.start] = event
@@ -598,5 +613,5 @@ internal fun indexCalendarEvents(rows: List<CalendarEventRow>): CalendarEventInd
             kept.ownedByUs && event.ownedByUs -> duplicates.add(event.eventId)
         }
     }
-    return CalendarEventIndex(byStart, duplicates)
+    return CalendarEventIndex(byStart, duplicates, byKey)
 }

@@ -11,7 +11,9 @@ data class WebDavConfig(
     val baseUrl: String,
     val username: String,
     val password: SenderPassword,
-    val rootPath: String = "ShangKeSchedule"
+    val rootPath: String = "ShangKeSchedule",
+    /** 是否已由用户显式确认局域网/兼容场景的明文 HTTP 风险（默认 false，要求 HTTPS）。 */
+    val allowInsecureHttp: Boolean = false
 ) {
     /**
      * 自动化处理根路径的斜杠，确保返回的形式

@@ -188,18 +188,18 @@ data class ScheduleGridStyle(
         // 浅色档仅 0x1F（12%）alpha：这是「左侧色条 + 极淡同色底」的 iOS 卡片语言所需
         // （实底会把卡片压成色块、盖掉层级）；深色档为实底系统色（深色下系统色本身就是亮色）。
         private val APPLE_COLOR_MAPS = listOf(
-            DualColor(light = Color(0x1F007AFF), dark = Color(0xFF007AFF)), // systemBlue
-            DualColor(light = Color(0x1F34C759), dark = Color(0xFF34C759)), // systemGreen
-            DualColor(light = Color(0x1FFF9500), dark = Color(0xFFFF9500)), // systemOrange
-            DualColor(light = Color(0x1FAF52DE), dark = Color(0xFFAF52DE)), // systemPurple
-            DualColor(light = Color(0x1FFF3B30), dark = Color(0xFFFF3B30)), // systemRed
-            DualColor(light = Color(0x1FFF2D55), dark = Color(0xFFFF2D55)), // systemPink
-            DualColor(light = Color(0x1F5AC8FA), dark = Color(0xFF5AC8FA)), // systemTeal
-            DualColor(light = Color(0x1F5856D6), dark = Color(0xFF5856D6)), // systemIndigo
-            DualColor(light = Color(0x1FFFCC00), dark = Color(0xFFFFCC00)), // systemYellow
-            DualColor(light = Color(0x1FE08E0B), dark = Color(0xFFE08E0B)), // systemBrown
-            DualColor(light = Color(0x1F30B0C7), dark = Color(0xFF30B0C7)), // systemCyan
-            DualColor(light = Color(0x1FA2848E), dark = Color(0xFFA2848E)), // systemMintGray
+            DualColor(light = Color(0xFF2165A6), dark = Color(0xFF8ABCED)),
+            DualColor(light = Color(0xFF2F715C), dark = Color(0xFF91C9AE)),
+            DualColor(light = Color(0xFF86561D), dark = Color(0xFFE0BB86)),
+            DualColor(light = Color(0xFF65578D), dark = Color(0xFFC0B1E1)),
+            DualColor(light = Color(0xFFAE4449), dark = Color(0xFFE6A0A5)),
+            DualColor(light = Color(0xFF945071), dark = Color(0xFFDBAAC2)),
+            DualColor(light = Color(0xFF276C87), dark = Color(0xFF9CCBDD)),
+            DualColor(light = Color(0xFF465C99), dark = Color(0xFFADBCE8)),
+            DualColor(light = Color(0xFF7C601F), dark = Color(0xFFD8C188)),
+            DualColor(light = Color(0xFF765438), dark = Color(0xFFD1AE91)),
+            DualColor(light = Color(0xFF28777C), dark = Color(0xFF90CED1)),
+            DualColor(light = Color(0xFF5C6772), dark = Color(0xFFB1BEC9)),
         )
 
         private const val IOS_BLOCK_CORNER_RADIUS = 12f      // 课程块连续圆角（iOS 26 小半径形态）
@@ -247,18 +247,18 @@ data class ScheduleGridStyle(
         // 颜色取低饱和马卡龙档（与 SoftStyle.kt 的语义色同饱和度），浅色档给足 alpha（0x33）
         // 让块本身成为一块「薄涂色」，深色档提亮一档保证暗底可读。
         private val SOFT_COLOR_MAPS = listOf(
-            DualColor(light = Color(0x337C86C9), dark = Color(0xFF9AA3DC)), // 雾蓝紫（主色）
-            DualColor(light = Color(0x337BAE8C), dark = Color(0xFF97C4A6)), // 苔绿
-            DualColor(light = Color(0x33D9A97E), dark = Color(0xFFE0BB96)), // 暖杏
-            DualColor(light = Color(0x33C98FA8), dark = Color(0xFFDBAAC0)), // 藕粉
-            DualColor(light = Color(0x337FA8C4), dark = Color(0xFF9CC0D8)), // 雾青
-            DualColor(light = Color(0x339A93B8), dark = Color(0xFFB3ACCF)), // 灰紫
-            DualColor(light = Color(0x33D8C089), dark = Color(0xFFE0CD9E)), // 淡金
-            DualColor(light = Color(0x33CC8A8A), dark = Color(0xFFDDA0A0)), // 陶土粉
-            DualColor(light = Color(0x338FA8A0), dark = Color(0xFFA8C0B8)), // 灰绿
-            DualColor(light = Color(0x33A89AC4), dark = Color(0xFFBDB2D6)), // 淡紫
-            DualColor(light = Color(0x33C4A88F), dark = Color(0xFFD6BFA8)), // 椰棕
-            DualColor(light = Color(0x338FA0C4), dark = Color(0xFFA8B8D6)), // 灰蓝
+            DualColor(light = Color(0xFF73548F), dark = Color(0xFFD1B2E7)),
+            DualColor(light = Color(0xFF537460), dark = Color(0xFFA6C9B1)),
+            DualColor(light = Color(0xFF90643E), dark = Color(0xFFE0BB96)),
+            DualColor(light = Color(0xFF91566F), dark = Color(0xFFDBAAC0)),
+            DualColor(light = Color(0xFF4E7186), dark = Color(0xFFA6C9DA)),
+            DualColor(light = Color(0xFF6C5C82), dark = Color(0xFFC2B3D3)),
+            DualColor(light = Color(0xFF80662F), dark = Color(0xFFD8C28E)),
+            DualColor(light = Color(0xFF925353), dark = Color(0xFFE1AAAA)),
+            DualColor(light = Color(0xFF4E7369), dark = Color(0xFFA7C9BD)),
+            DualColor(light = Color(0xFF685185), dark = Color(0xFFC6B2DE)),
+            DualColor(light = Color(0xFF7E5E46), dark = Color(0xFFD6BFA8)),
+            DualColor(light = Color(0xFF4F6486), dark = Color(0xFFAEBFDC)),
         )
 
         private const val SOFT_BLOCK_CORNER_RADIUS = 16f    // 虚化圆角：比通透的 12 更圆

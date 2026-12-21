@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.core.content.getSystemService
 import com.shangkeschedule.data.db.widget.WidgetCourse
+import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.service.notification.morning.MorningAlarmWriter
 import kotlinx.coroutines.runBlocking
@@ -55,10 +56,18 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                val settings = appSettingsRepository.getAppSettingsOnce()
-                val notifier = CourseReminderNotifier(ctx)
-                notifier.post(course, settings.compatWearableSync)
-                updateAllWidgets(ctx)
+                var posted = false
+                dispatchCourseReminder(
+                    readSettings = { runBlocking { appSettingsRepository.getAppSettingsOnce() } },
+                    courseDate = course.date,
+                    post = { compatWearableSync ->
+                        posted = true
+                        CourseReminderNotifier(ctx).post(course, compatWearableSync)
+                    }
+                )
+                if (posted) updateAllWidgets(ctx)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "处理课程提醒失败", e)
             } finally {

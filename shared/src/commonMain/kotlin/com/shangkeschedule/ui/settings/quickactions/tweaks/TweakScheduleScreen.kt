@@ -59,7 +59,12 @@ import shangkeschedule.shared.generated.resources.a11y_back
 import shangkeschedule.shared.generated.resources.a11y_save_tweak
 import shangkeschedule.shared.generated.resources.confirm_delete
 import shangkeschedule.shared.generated.resources.dialog_title_confirm_tweak
-import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_clear_target
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_exchange
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_merge
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_overwrite
+import shangkeschedule.shared.generated.resources.error_tweak_empty_both
+import shangkeschedule.shared.generated.resources.tweak_action_confirm_clear
 import shangkeschedule.shared.generated.resources.action_select_table
 import shangkeschedule.shared.generated.resources.arrow_back_24px
 import shangkeschedule.shared.generated.resources.arrow_downward_24px
@@ -271,18 +276,47 @@ fun TweakScheduleScreen(
         }
     }
 
-    // 调课执行二次确认（批量移动课程，不可撤销）
+    // 调课执行二次确认（按模式准确列出移动与移除数量，空来源覆盖需明确确认清空）
     if (showConfirmMove) {
-        AppDangerDialog(
-            onDismissRequest = { showConfirmMove = false },
-            title = stringResource(Res.string.dialog_title_confirm_tweak),
-            text = stringResource(Res.string.dialog_text_confirm_tweak, uiState.fromCourses.size),
-            confirmText = stringResource(Res.string.confirm_delete),
-            onConfirm = {
+        val fromCount = uiState.fromCourses.size
+        val toCount = uiState.toCourses.size
+        val isEmptyClearOverwrite = uiState.tweakMode == TweakMode.OVERWRITE && fromCount == 0 && toCount > 0
+        val isNoOp = (fromCount == 0 && toCount == 0) || (uiState.tweakMode == TweakMode.MERGE && fromCount == 0)
+        if (isNoOp) {
+            val emptyMsg = stringResource(Res.string.error_tweak_empty_both)
+            LaunchedEffect(showConfirmMove) {
                 showConfirmMove = false
-                viewModel.moveCourses()
+                snackbarHostState.showSnackbar(emptyMsg)
             }
-        )
+        } else {
+            val confirmText = when (uiState.tweakMode) {
+                TweakMode.MERGE -> stringResource(Res.string.dialog_text_confirm_tweak_merge, fromCount)
+                TweakMode.OVERWRITE -> if (isEmptyClearOverwrite) {
+                    stringResource(Res.string.dialog_text_confirm_tweak_clear_target, toCount)
+                } else {
+                    stringResource(Res.string.dialog_text_confirm_tweak_overwrite, fromCount, toCount)
+                }
+                TweakMode.EXCHANGE -> stringResource(Res.string.dialog_text_confirm_tweak_exchange, fromCount, toCount)
+            }
+            AppDangerDialog(
+                onDismissRequest = { showConfirmMove = false },
+                title = stringResource(Res.string.dialog_title_confirm_tweak),
+                text = confirmText,
+                confirmText = if (isEmptyClearOverwrite) {
+                    stringResource(Res.string.tweak_action_confirm_clear)
+                } else {
+                    stringResource(Res.string.confirm_delete)
+                },
+                onConfirm = {
+                    showConfirmMove = false
+                    viewModel.moveCourses(
+                        allowClearTarget = isEmptyClearOverwrite,
+                        expectedFromCount = fromCount,
+                        expectedToCount = toCount
+                    )
+                }
+            )
+        }
     }
 
     if (showCourseTablePicker) {

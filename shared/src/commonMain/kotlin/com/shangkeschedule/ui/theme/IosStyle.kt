@@ -32,17 +32,17 @@ import androidx.compose.ui.unit.sp
 
 // --- iOS 26 语义色（Apple 原始定义） ---------------------------------------
 
-private val IosLabelLight = Color(0xFF000000)
+private val IosLabelLight = Color(0xFF172434)
 private val IosLabelDark = Color(0xFFFFFFFF)
 
 // systemGroupedBackground 家族（浅色）
-private val IosGroupedBgLight = Color(0xFFF2F2F7)
+private val IosGroupedBgLight = Color(0xFFF4F7FA)
 private val IosSecondaryGroupedBgLight = Color(0xFFFFFFFF)
 
 // systemGroupedBackground 家族（深色）
-private val IosGroupedBgDark = Color(0xFF000000)
-private val IosSecondaryGroupedBgDark = Color(0xFF1C1C1E)
-private val IosTertiaryGroupedBgDark = Color(0xFF2C2C2E)
+private val IosGroupedBgDark = Color(0xFF101820)
+private val IosSecondaryGroupedBgDark = Color(0xFF1A2530)
+private val IosTertiaryGroupedBgDark = Color(0xFF243340)
 
 // 填充色家族
 private val IosFillLight = Color(0x1F787880)   // systemFill 12%
@@ -58,7 +58,7 @@ private val IosSeparatorDark = Color(0x99545458)
 // 原始系统色（#007AFF/#34C759/#FF9500/#FF3B30）压白字仅 3.5~4.0、压 12% 淡底仅 1.4~2.0，
 // 全部低于 WCAG 2.2 AA。高对比变体保持同一色相族，仅加深明度 —— 蓝仍是那个 iOS 蓝，
 // 但正文、图标与底栏选中全部回到 ≥4.5 / ≥3.0。
-private val IosBlueLight = Color(0xFF0066D6)
+private val IosBlueLight = Color(0xFF2165A6)
 // 高对比变体再加深半档（#248A3D→#217A38）：压 12% 淡底实测 3.97→4.51（WCAG AA）。
 private val IosGreenLight = Color(0xFF217A38)
 // 高对比变体再加深半档（#C66900→#A85A00）：压 12% 淡底实测 3.51→4.56（WCAG AA）。
@@ -81,7 +81,7 @@ private val IosYellowLight = Color(0xFFFFCC00)
 // 「白字压主色」3.65 属 WCAG 大字/图形级（≥3.0），与 Apple 官方深色按钮同口径。
 // （理论证明不存在同时满足「白字压 ≥4.5」且「压卡 ≥4.5」的蓝色：亮度窗口互斥 ≤0.183 vs ≥0.226；
 //  高对比版 #0073E6 把压卡拖到 3.72 反而不达标，已回退。）
-private val IosBlueDark = Color(0xFF0A84FF)
+private val IosBlueDark = Color(0xFF8ABCED)
 private val IosGreenDark = Color(0xFF30D158)
 private val IosOrangeDark = Color(0xFFFF9F0A)
 private val IosRedDark = Color(0xFFFF453A)
@@ -101,14 +101,14 @@ private val IosYellowDark = Color(0xFFFFD60A)
 internal fun iosLightColorScheme(): ColorScheme = lightColorScheme(
     primary = IosBlueLight,
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0x1F007AFF),          // 12% 系统蓝选中底
-    onPrimaryContainer = Color(0xFF003E7A),
+    primaryContainer = Color(0xFFE2EDF8),
+    onPrimaryContainer = Color(0xFF194E80),
     secondary = IosIndigoLight,
-    onSecondary = Color(0xFFFFFFFF),
+    onSecondary = IosLabelLight,
     secondaryContainer = Color(0x1F5856D6),
     onSecondaryContainer = Color(0xFF1B1B4B),
     tertiary = IosGreenLight,
-    onTertiary = Color(0xFFFFFFFF),
+    onTertiary = IosLabelLight,
     tertiaryContainer = Color(0x1F34C759),
     onTertiaryContainer = Color(0xFF0B3D1D),
     error = IosRedLight,
@@ -123,10 +123,10 @@ internal fun iosLightColorScheme(): ColorScheme = lightColorScheme(
 internal fun iosDarkColorScheme(): ColorScheme = darkColorScheme(
     primary = IosBlueDark,
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0x3D0A84FF),          // 24% 系统蓝选中底
+    primaryContainer = Color(0xFF243F59),
     onPrimaryContainer = Color(0xFFCFE3FF),
     secondary = IosIndigoDark,
-    onSecondary = Color(0xFFFFFFFF),
+    onSecondary = IosGroupedBgDark,
     secondaryContainer = Color(0x3D5E5CE6),
     onSecondaryContainer = Color(0xFFE2E1FF),
     tertiary = IosGreenDark,
@@ -147,45 +147,45 @@ internal fun iosLightAppColorTokens(): AppColorTokens = AppColorTokens(
     pageBg = IosGroupedBgLight,                    // systemGroupedBackground
     cardBg = IosSecondaryGroupedBgLight,           // secondarySystemGroupedBackground（白卡）
     cardBgElevated = IosSecondaryGroupedBgLight,
-    inputBg = IosFillLight,                        // systemFill 12%
-    divider = IosSeparatorLight,
+    inputBg = Color(0xFFE7EEF4),
+    divider = Color(0xFFD9E2E9),
     // hairline 级：iOS separator 的同一色调，浓度减半（0x49 ≈ 0.29 → 0x24 ≈ 0.14）
-    dividerSoft = Color(0x243C3C43),
+    dividerSoft = Color(0xFFEDF1F5),
     // A1/C3：M3 描边角色显式声明（沿用 Material 基线，与 data class 默认值逐位相同）
-    outline = MaterialBaselineOutline,
-    outlineVariant = MaterialBaselineOutlineVariant,
+    outline = Color(0xFF647789),
+    outlineVariant = Color(0xFFD9E2E9),
     // 文本
     textPrimary = IosLabelLight,
-    textSecondary = Color(0xFF636366),             // systemGray2（WCAG AA ≥4.5；见下方对比度说明）
+    textSecondary = Color(0xFF536373),
     textOnPrimary = Color(0xFFFFFFFF),
     // 语义色 —— 严格 Apple 系统色
     primary = IosBlueLight,
-    primarySoft = Color(0x1F007AFF),
-    success = IosGreenLight,
-    successSoft = Color(0x1F34C759),
-    info = IosTealLight,
-    infoSoft = Color(0x1F5AC8FA),
-    warning = IosOrangeLight,
-    warningSoft = Color(0x1FFF9500),
-    amber = IosYellowLight,
-    amberSoft = Color(0x1FFFCC00),
-    danger = IosRedLight,
-    dangerSoft = Color(0x1FFF3B30),
-    favorite = IosPinkLight,
-    favoriteSoft = Color(0x1FFF2D55),
+    primarySoft = Color(0xFFE2EDF8),
+    success = Color(0xFF2F715C),
+    successSoft = Color(0xFFE2F0EA),
+    info = Color(0xFF276C87),
+    infoSoft = Color(0xFFE0EFF4),
+    warning = Color(0xFF86561D),
+    warningSoft = Color(0xFFF7EDDC),
+    amber = Color(0xFF7C601F),
+    amberSoft = Color(0xFFF5EEDB),
+    danger = Color(0xFFAE4449),
+    dangerSoft = Color(0xFFF8E6E7),
+    favorite = Color(0xFF945071),
+    favoriteSoft = Color(0xFFF5E5ED),
     // 头部渐变 —— 系统蓝 → 靛蓝
     gradientStart = IosBlueLight,
     gradientEnd = IosIndigoLight,
     // 底部导航 / 徽标 —— Liquid Glass 底栏：近乎透明，靠 blur 与边缘光学立形
-    navBarBg = Color(0xD9F9F9F9),                  // 85% 系统底 + 玻璃模糊
-    navSelectedBg = Color(0x1F007AFF),
+    navBarBg = Color(0xF2FCFDFF),
+    navSelectedBg = Color(0xFFE2EDF8),
     badgeBg = IosBadgeRedLight,
     badgeFg = Color(0xFFFFFFFF),
     // Snackbar —— iOS 深色毛玻璃提示条
     snackbarBg = Color(0xE61C1C1E),
     snackbarFg = Color(0xFFFFFFFF),
     // 阴影 —— iOS 26 靠材质而非投影分层，阴影极淡
-    shadow = Color(0x0F000000)
+    shadow = Color(0x14203444)
 )
 
 /**
@@ -198,39 +198,39 @@ internal fun iosDarkAppColorTokens(): AppColorTokens = run {
         pageBg = IosGroupedBgDark,                 // systemGroupedBackground (dark) = #000000
         cardBg = IosSecondaryGroupedBgDark,        // #1C1C1E
         cardBgElevated = IosTertiaryGroupedBgDark, // #2C2C2E
-        inputBg = IosFillDark,
-        divider = IosSeparatorDark,
-        dividerSoft = Color(0x4D545458),
+        inputBg = Color(0xFF2A3947),
+        divider = Color(0xFF344452),
+        dividerSoft = Color(0xFF24313D),
         // A1/C3：M3 描边角色显式声明（沿用 Material 基线，与 data class 默认值逐位相同）
-        outline = MaterialBaselineOutline,
-        outlineVariant = MaterialBaselineOutlineVariant,
+        outline = Color(0xFF899CAC),
+        outlineVariant = Color(0xFF344452),
         // 文本
         textPrimary = IosLabelDark,
         // systemGray 略提亮：#98989D 在深色档**输入底**（inputBg）上仅 4.45:1，
         // 低于 WCAG AA 的 4.5:1；输入框内的占位符/标签偏弱。取 #9EA0A5 后达标。
-        textSecondary = Color(0xFF9EA0A5),         // systemGray (dark, AA ≥4.5)
-        textOnPrimary = Color(0xFFFFFFFF),
+        textSecondary = Color(0xFFA9B8C6),
+        textOnPrimary = Color(0xFF102336),
         // 语义色 —— Apple 深色系统色
         primary = primary,
-        primarySoft = Color(0x3D0A84FF),
-        success = IosGreenDark,
-        successSoft = Color(0x3D30D158),
-        info = IosTealDark,
-        infoSoft = Color(0x3D64D2FF),
-        warning = IosOrangeDark,
-        warningSoft = Color(0x3DFF9F0A),
-        amber = IosYellowDark,
-        amberSoft = Color(0x3DFFD60A),
-        danger = IosRedDark,
-        dangerSoft = Color(0x3DFF453A),
-        favorite = IosPinkDark,
-        favoriteSoft = Color(0x3DFF375F),
+        primarySoft = Color(0xFF243F59),
+        success = Color(0xFF91C9AE),
+        successSoft = Color(0xFF233D34),
+        info = Color(0xFF9CCBDD),
+        infoSoft = Color(0xFF233A46),
+        warning = Color(0xFFE0BB86),
+        warningSoft = Color(0xFF42382B),
+        amber = Color(0xFFD8C188),
+        amberSoft = Color(0xFF403C2D),
+        danger = Color(0xFFE6A0A5),
+        dangerSoft = Color(0xFF452D32),
+        favorite = Color(0xFFDBAAC2),
+        favoriteSoft = Color(0xFF43313E),
         // 头部渐变
         gradientStart = primary,
         gradientEnd = IosIndigoDark,
         // 底部导航 / 徽标 —— 深色玻璃底栏
-        navBarBg = Color(0xD91C1C1E),
-        navSelectedBg = Color(0x3D0A84FF),
+        navBarBg = Color(0xF21A2530),
+        navSelectedBg = Color(0xFF243F59),
         badgeBg = IosBadgeRedDark,
         badgeFg = Color(0xFFFFFFFF),
         // Snackbar
@@ -260,17 +260,17 @@ fun iosAppColorTokens(isDark: Boolean): AppColorTokens =
 
 /** 通透形状 tokens。 */
 internal val iosShapeTokens = AppShapeTokens(
-    card = RoundedCornerShape(16.dp),
-    sheetTop = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+    card = RoundedCornerShape(20.dp),
+    sheetTop = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
     chip = RoundedCornerShape(10.dp),
     chipSmall = RoundedCornerShape(8.dp),
     chipSmallRadius = 8.dp,
     menu = RoundedCornerShape(14.dp),
     capsule = RoundedCornerShape(50),
     fab = RoundedCornerShape(50),
-    heroCard = RoundedCornerShape(22.dp),
+    heroCard = RoundedCornerShape(24.dp),
     // 同心：22 - 14（hero 内 padding）= 8dp
-    heroCardInner = RoundedCornerShape(8.dp),
+    heroCardInner = RoundedCornerShape(10.dp),
     bubble = RoundedCornerShape(
         topStart = 4.dp,
         topEnd = 18.dp,
@@ -300,9 +300,9 @@ internal val iosSpacingTokens = AppSpacingTokens(
     navBarHorizontal = 16.dp,
     navBarBottom = 4.dp,
     // 留白节奏（批 1 新增）
-    pageTop = 8.dp,
-    sectionGap = 24.dp,
-    sectionTitleGap = 8.dp,
+    pageTop = 12.dp,
+    sectionGap = 28.dp,
+    sectionTitleGap = 12.dp,
     contentBottom = 32.dp
 )
 
@@ -323,7 +323,7 @@ internal val iosTypeTokens = AppTypeTokens(
     sectionTitle = 17.sp,
     timeLabel = 13.sp,
     badge = 11.sp,
-    pageTitle = 22.sp,
+    pageTitle = 30.sp,
     rowTitle = 17.sp,
     // A1/P2：设置项行标题独立成 token（通透与普通行同字号/字重）
     settingsRowTitle = 17.sp,
@@ -349,17 +349,17 @@ internal val iosIconTokens = AppIconTokens(
 
 /** 通透页头 tokens（批 1 新增）：22sp SemiBold + SF 字距，副标题 17sp（承接原日期大字的层级）。 */
 internal val iosPageHeaderTokens = AppPageHeaderTokens(
-    titleSize = 22.sp,
+    titleSize = 30.sp,
     titleWeight = FontWeight.SemiBold,
     titleLetterSpacing = (-0.41).sp,
-    subtitleSize = 17.sp,
-    bottomGap = 16.dp
+    subtitleSize = 15.sp,
+    bottomGap = 20.dp
 )
 
 // A1/V2（v3.69.0）：顶栏玻璃材质（原 AppTopAppBar.kt 里 `if (isSoft) … else …` 的非柔绘分支）
 internal val iosNavBarTokens = AppNavBarTokens(
-    glassBlurRadius = 20.dp,
-    glassTintAlpha = 0.62f,
+    glassBlurRadius = 18.dp,
+    glassTintAlpha = 0.82f,
     titleFontWeight = FontWeight.SemiBold,
     titleLetterSpacing = (-0.41).sp,
     bottomEdge = NavBarBottomEdge.HAIRLINE
@@ -418,7 +418,7 @@ internal val iosFloatingTokens = AppFloatingTokens(
 /** 分组卡：通透白卡 + 2dp 轻投影 + 玻璃高光内描边；高亮描边 1dp。 */
 internal val iosGroupCardTokens = AppGroupCardTokens(
     style = GroupCardStyle.GLASS_CARD,
-    shadowElevation = 2.dp,
+    shadowElevation = 1.dp,
     highlightBorderWidth = 1.dp
 )
 
@@ -455,7 +455,7 @@ internal val iosSettingsRowTokens = AppSettingsRowTokens(
     iconBoxRadius = 7.dp,
     iconMaterial = SettingsIconMaterial.SOLID,
     iconGap = 14.dp,
-    titleSize = 17.sp,
+    titleSize = 16.sp,
     titleWeight = FontWeight.Normal,
     titleLetterSpacing = (-0.41).sp,
     detailSize = 15.sp,

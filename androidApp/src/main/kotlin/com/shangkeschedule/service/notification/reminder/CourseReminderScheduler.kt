@@ -76,9 +76,16 @@ internal class CourseReminderScheduler(
             onFailure = { entry, error -> AppLog.w(TAG, "课程提醒排程失败：${entry.key}", error) }
         )
 
-        // 回收：已不在本轮计划里的提醒通知（课程被删/改期/已上完）
-        registry.pruneExcept(entries.map { it.key }.toSet())
+        // 回收：将待触发计划与仍有效（已提醒但未开课）的通知分开计算，
+        // 避免新增无关日程触发重排时把已显示的课前提醒提前撤回。
+        val activePosted = ReminderPlan.activeNotificationKeys(courses, leadMinutes, now)
+        registry.pruneExcept(activePosted)
         return result
+    }
+
+    /** 独立清理已投递的课程提醒通知（供读库失败但用户已关闭开关时使用）。 */
+    fun clearNotifications() {
+        registry.clear()
     }
 
     /** 课程提醒广播的 Intent（接收器 = [ReminderAlarmReceiver]）。 */

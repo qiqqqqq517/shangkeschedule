@@ -116,7 +116,6 @@ import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
 import com.shangkeschedule.ui.theme.softFeatherRim
 import com.shangkeschedule.ui.theme.softShadow
-import com.shangkeschedule.ui.theme.iosGlassRim
 import com.shangkeschedule.ui.theme.iosUiSans
 import com.shangkeschedule.ui.theme.claudeReadingSerif
 import com.shangkeschedule.ui.theme.LocalAppMotion
@@ -180,6 +179,7 @@ import shangkeschedule.shared.generated.resources.today_meta_time
 import shangkeschedule.shared.generated.resources.today_next_label
 import shangkeschedule.shared.generated.resources.next_card_label_agenda
 import shangkeschedule.shared.generated.resources.next_card_today_ended
+import shangkeschedule.shared.generated.resources.next_card_tomorrow_time
 import shangkeschedule.shared.generated.resources.today_note_type
 import shangkeschedule.shared.generated.resources.today_sections_format
 import shangkeschedule.shared.generated.resources.today_sheet_close
@@ -475,16 +475,6 @@ fun TodayContent(
 /** 设计稿 .timeline-time-col 宽 56dp；明日预览色条 4dp。 */
 private val TodayTomorrowAccentWidth = 4.dp
 
-private val ClaudeLilac50 = Color(0xFFF5F2FF)
-private val ClaudeLilac100 = Color(0xFFEBE5FF)
-private val ClaudeLilac500 = Color(0xFF9C87F5)
-private val ClaudeLilac700 = Color(0xFF6B5BB5)
-private val ClaudeLilac800 = Color(0xFF524491)
-private val ClaudePeach50 = Color(0xFFFFF0ED)
-private val ClaudePeach500 = Color(0xFFE88672)
-private val ClaudePeach700 = Color(0xFFC45F4A)
-private val ClaudeBrand400 = Color(0xFFD6866A)
-
 private data class TodayTimelinePalette(
     val gradient: List<Color>,
     val border: Color,
@@ -495,51 +485,21 @@ private data class TodayTimelinePalette(
     val dot: Color
 )
 
+internal const val todayFinishedCourseContentAlpha = 1f
+
 @Composable
-private fun todayClaudePalette(peach: Boolean): TodayTimelinePalette {
+private fun refinedTodayPalette(peach: Boolean): TodayTimelinePalette {
     val colors = appColors()
-    val isDark = LocalIsDarkTheme.current
-    return when {
-        peach && isDark -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFF3A2622), Color(0xFF31211E)),
-            border = Color(0x26E88672),
-            title = Color(0xFFF7B6A8),
-            meta = Color(0xFFC79A90),
-            badgeBg = Color(0x33E88672),
-            badgeFg = Color(0xFFF7B6A8),
-            dot = ClaudePeach500
-        )
-
-        peach -> TodayTimelinePalette(
-            gradient = listOf(ClaudePeach50, Color(0xFFFFF8F6)),
-            border = Color(0x1FE88672),
-            title = colors.textPrimary,
-            meta = colors.textSecondary,
-            badgeBg = Color(0x26E88672),
-            badgeFg = ClaudePeach700,
-            dot = ClaudePeach500
-        )
-
-        isDark -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFF2E2749), Color(0xFF272240)),
-            border = Color(0x269C87F5),
-            title = Color(0xFFC4B8E8),
-            meta = Color(0xFF9A93B8),
-            badgeBg = Color(0x339C87F5),
-            badgeFg = Color(0xFFC4B8E8),
-            dot = ClaudeBrand400
-        )
-
-        else -> TodayTimelinePalette(
-            gradient = listOf(ClaudeLilac50, Color(0xFFF8F6FF)),
-            border = Color(0x1F9C87F5),
-            title = colors.textPrimary,
-            meta = colors.textSecondary,
-            badgeBg = Color(0x269C87F5),
-            badgeFg = ClaudeLilac700,
-            dot = ClaudeBrand400
-        )
-    }
+    val accent = if (peach) colors.favorite else colors.primary
+    return TodayTimelinePalette(
+        gradient = listOf(colors.cardBg, colors.cardBg),
+        border = colors.divider,
+        title = colors.textPrimary,
+        meta = colors.textSecondary,
+        badgeBg = if (peach) colors.favoriteSoft else colors.primarySoft,
+        badgeFg = accent,
+        dot = accent
+    )
 }
 
 /**
@@ -651,17 +611,18 @@ private interface TodaySkin {
 private object ClaudeTodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle {
+        val colors = appColors()
         val styleFont = claudeReadingSerif()
-        val palettePlain = todayClaudePalette(peach = false)
-        val palettePeach = todayClaudePalette(peach = true)
+        val palettePlain = refinedTodayPalette(peach = false)
+        val palettePeach = refinedTodayPalette(peach = true)
         val nextCardDark = todayClaudeNextCardDarkPalette()
         return remember(styleFont, palettePlain, palettePeach, nextCardDark) {
             TodayCardStyle(
-                accent50 = ClaudeLilac50,
-                accent100 = ClaudeLilac100,
-                accent500 = ClaudeLilac500,
-                accent700 = ClaudeLilac700,
-                accent800 = ClaudeLilac800,
+                accent50 = colors.cardBg,
+                accent100 = colors.primarySoft,
+                accent500 = colors.primary,
+                accent700 = colors.primary,
+                accent800 = colors.textPrimary,
                 nextCardDark = nextCardDark,
                 material = TodayCardMaterial.PAPER,
                 semanticEventColors = false,
@@ -703,17 +664,18 @@ private object ClaudeTodaySkin : TodaySkin {
 private object SoftTodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle {
+        val colors = appColors()
         val styleFont = iosUiSans()
-        val palettePlain = todaySoftPalette(peach = false)
-        val palettePeach = todaySoftPalette(peach = true)
+        val palettePlain = refinedTodayPalette(peach = false)
+        val palettePeach = refinedTodayPalette(peach = true)
         val nextCardDark = todaySoftNextCardDarkPalette()
         return remember(styleFont, palettePlain, palettePeach, nextCardDark) {
             TodayCardStyle(
-                accent50 = SoftAccentAlt50,
-                accent100 = SoftAccentAlt100,
-                accent500 = SoftAccentAlt500,
-                accent700 = SoftAccentAlt700,
-                accent800 = SoftAccentAlt800,
+                accent50 = colors.cardBg,
+                accent100 = colors.primarySoft,
+                accent500 = colors.primary,
+                accent700 = colors.primary,
+                accent800 = colors.textPrimary,
                 nextCardDark = nextCardDark,
                 material = TodayCardMaterial.SOFT,
                 semanticEventColors = true,
@@ -755,17 +717,18 @@ private object SoftTodaySkin : TodaySkin {
 private object Ios26TodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle {
+        val colors = appColors()
         val styleFont = iosUiSans()
-        val palettePlain = todayIos26Palette(peach = false)
-        val palettePeach = todayIos26Palette(peach = true)
+        val palettePlain = refinedTodayPalette(peach = false)
+        val palettePeach = refinedTodayPalette(peach = true)
         val nextCardDark = todayIos26NextCardDarkPalette()
         return remember(styleFont, palettePlain, palettePeach, nextCardDark) {
             TodayCardStyle(
-                accent50 = Ios26AccentAlt50,
-                accent100 = Ios26AccentAlt100,
-                accent500 = Ios26AccentAlt500,
-                accent700 = Ios26AccentAlt700,
-                accent800 = Ios26AccentAlt800,
+                accent50 = colors.cardBg,
+                accent100 = colors.primarySoft,
+                accent500 = colors.primary,
+                accent700 = colors.primary,
+                accent800 = colors.textPrimary,
                 nextCardDark = nextCardDark,
                 material = TodayCardMaterial.GLASS,
                 semanticEventColors = false,
@@ -829,7 +792,7 @@ private fun TodayThemeContent(
 ) {
     val colors = appColors()
     val style = skin.cardStyle()
-    var detailCourse by remember { mutableStateOf<CourseDisplayModel?>(null) }
+    var detailCourse by remember { mutableStateOf<Pair<CourseDisplayModel, Boolean>?>(null) }
 
     val nextSlot = remember(state, now) { resolveNextCardSlot(state, now, state.nextCardMode) }
     val tomorrowDate = skin.tomorrowDateText(state)
@@ -862,17 +825,22 @@ private fun TodayThemeContent(
 
         when (val slot = nextSlot) {
             is NextCardSlot.Course -> item {
+                val baseRange = todayTimeRange(slot.model)
                 TodayNextClassCard(
                     data = NextCardData(
                         label = skin.nextLabelText(),
                         title = slot.model.course.name,
                         location = slot.model.course.position.takeIf { !gridStyle.hideLocation && it.isNotBlank() },
                         teacher = slot.model.course.teacher.takeIf { !gridStyle.hideTeacher && it.isNotBlank() },
-                        timeRange = todayTimeRange(slot.model),
-                        minutesUntil = todayMinutesUntil(slot.model, now)
+                        timeRange = if (slot.isTomorrow) {
+                            stringResource(Res.string.next_card_tomorrow_time, baseRange)
+                        } else {
+                            baseRange
+                        },
+                        minutesUntil = if (slot.isTomorrow) null else todayMinutesUntil(slot.model, now)
                     ),
                     isDark = isDark,
-                    onClick = { detailCourse = slot.model },
+                    onClick = { detailCourse = slot.model to slot.isTomorrow },
                     style = style
                 )
             }
@@ -928,7 +896,7 @@ private fun TodayThemeContent(
                         gridStyle = gridStyle,
                         isDark = isDark,
                         now = now,
-                        onClick = { detailCourse = model },
+                        onClick = { detailCourse = model to false },
                         style = style
                     )
                 }
@@ -1003,12 +971,13 @@ private fun TodayThemeContent(
         }
     }
 
-    detailCourse?.let { model ->
+    detailCourse?.let { (model, isTomorrow) ->
         TodayCourseDetailSheet(
             model = model,
             gridStyle = gridStyle,
             isDark = isDark,
             now = now,
+            isTomorrow = isTomorrow,
             onDismiss = { detailCourse = null },
             onEdit = {
                 detailCourse = null
@@ -1199,7 +1168,7 @@ private fun rememberTodayCardMotion(index: Int, isFinished: Boolean): TodayCardM
 
     // 「已结束」状态渐变（取代二值硬跳）
     val finishedAlpha by animateFloatAsState(
-        targetValue = if (isFinished) 0.6f else 1f,
+        targetValue = if (isFinished) todayFinishedCourseContentAlpha else 1f,
         animationSpec = tween(tokens.statusFadeMs, easing = tokens.entranceEasing),
         label = "todayCardStatusFade"
     )
@@ -1394,14 +1363,8 @@ private fun TodayTimelineCard(
                 else Modifier
             )
             .clip(shape)
-            .background(Brush.linearGradient(palette.gradient))
-            .then(
-                when (style.material) {
-                    TodayCardMaterial.GLASS -> Modifier.iosGlassRim(shape)
-                    TodayCardMaterial.SOFT -> Modifier.softFeatherRim(shape)
-                    TodayCardMaterial.PAPER -> Modifier.border(1.dp, palette.border, shape)
-                }
-            )
+            .background(colors.cardBg)
+            .border(1.dp, colors.divider, shape)
             .clickable(
                 interactionSource = cardMotion.interactionSource,
                 indication = LocalIndication.current,
@@ -1409,6 +1372,14 @@ private fun TodayTimelineCard(
             )
             .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .width(3.dp)
+                .height(36.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(palette.dot)
+        )
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(modifier = Modifier.height(titleHeight), verticalAlignment = Alignment.Top) {
                 Text(
@@ -1729,10 +1700,10 @@ private fun TodayNextClassCard(
     val nextPalette = if (isDarkTheme) style.nextCardDark else null
     val labelColor = nextPalette?.meta ?: style.accent700
     val nameColor = nextPalette?.title ?: style.accent800
-    val badgeBg = nextPalette?.badgeBg ?: Color(0x99FFFFFF)
+    val badgeBg = nextPalette?.badgeBg ?: appColors().cardBgElevated
     val gradient = nextPalette?.gradient ?: listOf(style.accent100, style.accent50)
-    val border = nextPalette?.border ?: Color(0x269C87F5)
-    val shape = RoundedCornerShape(28.dp)
+    val border = nextPalette?.border ?: appColors().divider
+    val shape = appShapes().heroCard
     val minutesUntil = data.minutesUntil
     // 淡出/恢复随分钟变化：经 statusFadeMs 渐变，取代二值硬跳（v3.54.0）
     val nextCardAlpha by rememberStatusFadeAlpha(data.faded, 0.62f)
@@ -1744,14 +1715,14 @@ private fun TodayNextClassCard(
             // 批 2（规范 R7）：删掉 8dp 彩色投影 —— 渐变底 + 大圆角已足够分层，
             // 彩色投影属「多余装饰」且会在柔绘以外的主题上形成硬边光晕。
             .then(
-                if (style.material == TodayCardMaterial.SOFT) Modifier.softShadow(shape = shape, elevation = 8.dp)
+                if (style.material == TodayCardMaterial.SOFT) Modifier.softShadow(shape = shape)
                 else Modifier
             )
             .clip(shape)
             .background(Brush.linearGradient(gradient))
             .then(if (style.material == TodayCardMaterial.SOFT) Modifier.softFeatherRim(shape) else Modifier.border(1.dp, border, shape))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp)
+            .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2414,13 +2385,15 @@ private fun TodayCourseDetailSheet(
     now: LocalTime,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
-    style: TodayCardStyle
+    style: TodayCardStyle,
+    isTomorrow: Boolean = false
 ) {
     val colors = appColors()
-    val isFinished = todayIsCourseFinished(model, now)
-    val isCurrent = !isFinished && todayIsCourseOngoing(model, now)
+    val isFinished = !isTomorrow && todayIsCourseFinished(model, now)
+    val isCurrent = !isTomorrow && !isFinished && todayIsCourseOngoing(model, now)
     val statusText = stringResource(
         when {
+            isTomorrow -> style.statusUpcoming
             isCurrent -> style.statusLive
             isFinished -> style.statusDone
             else -> style.statusUpcoming
@@ -2636,71 +2609,6 @@ private fun todayAccentColor(
 // 状态栏 / 底部导航由系统与 App 底栏承担，不在页面内重复绘制。
 // ============================================================================
 
-// iOS 26 卡片渐变底（Apple 系统色的极淡档）：偶数行用系统蓝系，奇数行用系统靛系。
-private val SoftAccentAlt50 = Color(0xFFF7F6FC)
-private val SoftAccentAlt100 = Color(0xFFEDEBF7)
-private val SoftAccentAlt500 = Color(0xFF9A93B8)
-private val SoftAccentAlt700 = Color(0xFF5F5A80)
-private val SoftAccentAlt800 = Color(0xFF4A4760)
-private val SoftAccentWarm50 = Color(0xFFFBF7F2)
-private val SoftAccentWarm500 = Color(0xFFD9A97E)
-private val SoftAccentWarm700 = Color(0xFF9A7550)
-
-/**
- * 时间轴卡片配色（偶数行 = 系统蓝系，奇数行 = 系统橙系）。
- *
- * 与书卷同结构（两个交替色系 + 深浅两套），色相换成 Apple 系统色：
- * 书卷是「紫罗兰 / 赤陶」暖冷交替，通透换成「系统蓝 / 系统橙」——
- * 这是 iOS 图标与图表的标准双色搭配，保证在浅色白卡与深色炭卡上都清晰。
- */
-@Composable
-private fun todaySoftPalette(peach: Boolean): TodayTimelinePalette {
-    val colors = appColors()
-    val isDark = LocalIsDarkTheme.current
-    return when {
-        peach && isDark -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFF2E2820), Color(0xFF272219)),
-            border = Color(0x33E0BB96),
-            title = Color(0xFFE6C9A8),
-            meta = Color(0xFFBFAE96),
-            badgeBg = Color(0x3DE0BB96),
-            badgeFg = Color(0xFFE6C9A8),
-            dot = Color(0xFFD9A97E)
-        )
-
-        peach -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFFFFFBF5), SoftAccentWarm50),
-            // 柔绘暖调描边：用柔绘警示色 #D9A97E（此处曾误用 iOS 系统橙 #FF9500）
-            border = Color(0x1FD9A97E),
-            title = colors.textPrimary,
-            meta = colors.textSecondary,
-            badgeBg = Color(0x1FD9A97E),
-            badgeFg = SoftAccentWarm700,
-            dot = SoftAccentWarm500
-        )
-
-        isDark -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFF262431), Color(0xFF201E28)),
-            border = Color(0x339AA3DC),
-            title = Color(0xFFC3C8EC),
-            meta = Color(0xFFA29FB4),
-            badgeBg = Color(0x3D9AA3DC),
-            badgeFg = Color(0xFFC3C8EC),
-            dot = Color(0xFF9AA3DC)
-        )
-
-        else -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFFFBFDFF), SoftAccentAlt50),
-            border = Color(0x1F7C86C9),
-            title = colors.textPrimary,
-            meta = colors.textSecondary,
-            badgeBg = Color(0x1F7C86C9),
-            badgeFg = SoftAccentAlt700,
-            dot = Color(0xFF7C86C9)
-        )
-    }
-}
-
 
 // ===== 通透主题（iOS 26）· 今日页专用组件 =====
 // ============================================================================
@@ -2720,16 +2628,6 @@ private fun todaySoftPalette(peach: Boolean): TodayTimelinePalette {
 // 状态栏 / 底部导航由系统与 App 底栏承担，不在页面内重复绘制。
 // ============================================================================
 
-// iOS 26 卡片渐变底（Apple 系统色的极淡档）：偶数行用系统蓝系，奇数行用系统靛系。
-private val Ios26AccentAlt50 = Color(0xFFF2F7FF)
-private val Ios26AccentAlt100 = Color(0xFFE5F0FF)
-private val Ios26AccentAlt500 = Color(0xFF5856D6)
-private val Ios26AccentAlt700 = Color(0xFF2B2A78)
-private val Ios26AccentAlt800 = Color(0xFF1B1B4B)
-private val Ios26AccentWarm50 = Color(0xFFFFF6EE)
-private val Ios26AccentWarm500 = Color(0xFFFF9500)
-private val Ios26AccentWarm700 = Color(0xFFB36800)
-
 /**
  * 时间轴卡片配色（偶数行 = 系统蓝系，奇数行 = 系统橙系）。
  *
@@ -2739,19 +2637,8 @@ private val Ios26AccentWarm700 = Color(0xFFB36800)
  */
 @Composable
 private fun todayClaudeNextCardDarkPalette(): TodayTimelinePalette {
-    // 书卷深色档：暖炭紫渐变。原 `#3A2F5C → #2E2749` 偏冷蓝紫，在书卷深色暖炭页面底
-    // （#262624）上色调跳脱——整张卡看起来像从 iOS 主题借来的。现向暖灰方向收半档：
-    // `#3A2C4E → #2B2338`，紫色身份保留、与暖炭页面同族。实测标题 10.41 / 元信息 6.89 达标。
-    return TodayTimelinePalette(
-        gradient = listOf(Color(0xFF3A2C4E), Color(0xFF2B2338)),
-        border = Color(0x339C87F5),
-        title = Color(0xFFEBE5FF),
-        meta = Color(0xFFC4B8E8),
-        badgeBg = Color(0x1FFFFFFF),
-        badgeFg = Color(0xFFEBE5FF),
-        // 圆点：浅色档 brand-400 已加深到 #C05A3A（压新渐变仅 2.89，不达图标级 3:1）；
-        // 深色档改取深色 token 主色 #CE7E65（实测 4.12），与深色 ColorScheme 主色同源。
-        dot = Color(0xFFCE7E65)
+    return refinedTodayPalette(peach = false).copy(
+        gradient = listOf(appColors().cardBgElevated, appColors().cardBgElevated)
     )
 }
 
@@ -2764,15 +2651,8 @@ private fun todayClaudeNextCardDarkPalette(): TodayTimelinePalette {
  */
 @Composable
 private fun todaySoftNextCardDarkPalette(): TodayTimelinePalette {
-    val colors = appColors()
-    return TodayTimelinePalette(
-        gradient = listOf(colors.cardBgElevated, colors.cardBg),
-        border = colors.primary.copy(alpha = 0.26f),
-        title = colors.textPrimary,
-        meta = colors.textSecondary,
-        badgeBg = colors.primary.copy(alpha = 0.22f),
-        badgeFg = colors.textPrimary,
-        dot = colors.primary
+    return refinedTodayPalette(peach = false).copy(
+        gradient = listOf(appColors().cardBgElevated, appColors().cardBgElevated)
     )
 }
 
@@ -2785,62 +2665,8 @@ private fun todaySoftNextCardDarkPalette(): TodayTimelinePalette {
  */
 @Composable
 private fun todayIos26NextCardDarkPalette(): TodayTimelinePalette {
-    val colors = appColors()
-    return TodayTimelinePalette(
-        gradient = listOf(colors.cardBgElevated, colors.cardBg),
-        border = colors.primary.copy(alpha = 0.28f),
-        title = Color(0xFFA9CDFF),
-        meta = colors.textSecondary,
-        badgeBg = colors.primary.copy(alpha = 0.24f),
-        badgeFg = Color(0xFFA9CDFF),
-        dot = colors.primary
+    return refinedTodayPalette(peach = false).copy(
+        gradient = listOf(appColors().cardBgElevated, appColors().cardBgElevated)
     )
-}
-
-@Composable
-private fun todayIos26Palette(peach: Boolean): TodayTimelinePalette {
-    val colors = appColors()
-    val isDark = LocalIsDarkTheme.current
-    return when {
-        peach && isDark -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFF33270F), Color(0xFF2A2010)),
-            border = Color(0x33FF9F0A),
-            title = Color(0xFFFFCB8A),
-            meta = Color(0xFFC9A87C),
-            badgeBg = Color(0x3DFF9F0A),
-            badgeFg = Color(0xFFFFCB8A),
-            dot = Color(0xFFFF9F0A)
-        )
-
-        peach -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFFFFFBF5), Ios26AccentWarm50),
-            border = Color(0x1FFF9500),
-            title = colors.textPrimary,
-            meta = colors.textSecondary,
-            badgeBg = Color(0x24FF9500),
-            badgeFg = Ios26AccentWarm700,
-            dot = Ios26AccentWarm500
-        )
-
-        isDark -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFF16213A), Color(0xFF121A2C)),
-            border = Color(0x330A84FF),
-            title = Color(0xFFA9CDFF),
-            meta = Color(0xFF8FA5C4),
-            badgeBg = Color(0x3D0A84FF),
-            badgeFg = Color(0xFFA9CDFF),
-            dot = Color(0xFF0A84FF)
-        )
-
-        else -> TodayTimelinePalette(
-            gradient = listOf(Color(0xFFFBFDFF), Ios26AccentAlt50),
-            border = Color(0x1F007AFF),
-            title = colors.textPrimary,
-            meta = colors.textSecondary,
-            badgeBg = Color(0x1F007AFF),
-            badgeFg = Ios26AccentAlt700,
-            dot = Color(0xFF007AFF)
-        )
-    }
 }
 

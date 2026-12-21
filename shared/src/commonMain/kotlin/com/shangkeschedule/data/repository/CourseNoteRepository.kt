@@ -98,6 +98,50 @@ class CourseNoteRepository(
         ?.mapNotNull { ownedImagePath(it.trim())?.toString() }
         ?.distinct()?.takeIf { it.isNotEmpty() }?.joinToString("\n")
 
+    /** 校验头像路径位于应用私有 filesDir 根目录或 notes 之外的合法常规文件（阻止 .. 与符号链接越界）。 */
+    internal fun ownedAvatarPath(value: String?): Path? = runCatching {
+        val raw = value?.trim().orEmpty()
+        if (raw.isEmpty()) return@runCatching null
+        val target = fileSystem.canonicalize(raw.toPath())
+        val baseDir = fileSystem.canonicalize(filesDir)
+        target.takeIf {
+            it.parent == baseDir && fileSystem.metadata(it).isRegularFile
+        }
+    }.getOrNull()
+
+    internal suspend fun readAvatar(value: String?, maxBytes: Long = MAX_AVATAR_BYTES): ByteArray? =
+        withContext(Dispatchers.Default) {
+            val target = ownedAvatarPath(value) ?: return@withContext null
+            val size = fileSystem.metadataOrNull(target)?.size ?: return@withContext null
+            if (size !in 1L..maxBytes) return@withContext null
+            fileSystem.read(target) { readByteArray() }
+        }
+
+    @OptIn(ExperimentalUuidApi::class)
+    internal suspend fun saveAvatar(bytes: ByteArray, maxBytes: Long = MAX_AVATAR_BYTES): String? =
+        withContext(Dispatchers.Default) {
+            if (bytes.isEmpty() || bytes.size.toLong() > maxBytes) return@withContext null
+            runCatching {
+                fileSystem.createDirectories(filesDir)
+                val target = filesDir / "avatar_${Uuid.random()}.jpg"
+                try {
+                    fileSystem.write(target) { write(bytes) }
+                } catch (e: Exception) {
+                    runCatching { fileSystem.delete(target) }
+                    throw e
+                }
+                target.toString()
+            }.getOrElse { e ->
+                AppLog.w(TAG, "头像恢复写盘失败（${bytes.size} B）", e)
+                null
+            }
+        }
+
+    internal suspend fun deleteAvatar(value: String?) = withContext(Dispatchers.Default) {
+        val target = ownedAvatarPath(value) ?: return@withContext
+        runCatching { fileSystem.delete(target) }
+    }
+
     /** 删除一条笔记，并回收它的图片文件。 */
     suspend fun deleteNote(note: CourseNote) {
         courseNoteDao.deleteById(note.id)
@@ -165,5 +209,8 @@ class CourseNoteRepository(
          * 正常间隔：真实孤儿最多多留一轮启动，而在途写入的图片不可能被误删。
          */
         const val ORPHAN_GRACE_MILLIS = 10 * 60 * 1000L
+
+        /** 头像附件备份容量上限（8 MiB）。 */
+        const val MAX_AVATAR_BYTES = 8L * 1024 * 1024
     }
 }

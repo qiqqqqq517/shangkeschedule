@@ -40,7 +40,7 @@ import shangkeschedule.shared.generated.resources.Res
 
 private val ClaudeBrand50 = Color(0xFFFBF2ED)
 private val ClaudeBrand400 = Color(0xFFC05A3A)
-private val ClaudeBrand500 = Color(0xFFA84A2E)
+private val ClaudeBrand500 = Color(0xFF9A4938)
 /**
  * 徽标底色（角标数字背景）。**与 `ClaudeBrand500` 分开** —— 后者是**主色**
  * （primary + 渐变起点），改它会连带重派生整套 Material 配色，影响面远大于角标。
@@ -56,16 +56,16 @@ private val ClaudeBrand800 = Color(0xFF753A22)
 // 现取 `#66655F`（沿原色相向暗位移，保持书卷的低对比暖调不变）。
 // 运行时探针实测：书卷浅色在 pageBg / cardBg / cardBgElevated / inputBg / navBarBg
 // 上分别为 **5.55 / 5.31 / 5.85 / 4.82 / 5.31**，全部 ≥4.5。
-private val ClaudeText500 = Color(0xFF66655F)
+private val ClaudeText500 = Color(0xFF6C6156)
 private val ClaudeText600 = Color(0xFF535146)
 private val ClaudeText700 = Color(0xFF46443B)
-private val ClaudeText800 = Color(0xFF3D3929)
+private val ClaudeText800 = Color(0xFF382F29)
 private val ClaudeText900 = Color(0xFF28261B)
 
 private val ClaudeBg50 = Color(0xFFFFFFFF)
-private val ClaudeBg100 = Color(0xFFFAF9F5)
-private val ClaudeBg200 = Color(0xFFF5F4EF)
-private val ClaudeBg300 = Color(0xFFEDE9DE)
+private val ClaudeBg100 = Color(0xFFF7F3EB)
+private val ClaudeBg200 = Color(0xFFFFFCF6)
+private val ClaudeBg300 = Color(0xFFEAE2D6)
 
 private val ClaudeBorder300 = Color(0xFFDAD9D4)
 
@@ -88,21 +88,21 @@ private val ClaudeChart4 = Color(0xFFDBD3F0)
 private val ClaudeDarkBrand50 = Color(0xFF3A2A22)
 // 深色主色 `#CE7E65`：深字（#141413）压主色 5.97、主色字压卡片（#2C2C2B）4.52，双达标。
 // （并行高对比版 `#C05A3A` 深字仅 4.18 不达标，属回归；旧版 `#D97757` 深字 5.90 但压卡 3.63 不达标。）
-private val ClaudeDarkBrand500 = Color(0xFFCE7E65)
-private val ClaudeDarkBrand600 = Color(0xFFCE7E65)
+private val ClaudeDarkBrand500 = Color(0xFFE3A18B)
+private val ClaudeDarkBrand600 = Color(0xFFE3A18B)
 private val ClaudeDarkBrand900 = Color(0xFFF8E3D8)
 // 深色 chart-2 / danger：深底上需比浅色档更亮才能压卡 ≥4.5。
 private val ClaudeDarkChart2 = Color(0xFF9B85E0)   // 压卡 4.54（深浅共用 #775CD0 仅 2.96）
 private val ClaudeDarkError = Color(0xFFF26464)     // 压卡 4.51（#EF4444 仅 3.71）
 
-private val ClaudeDarkText500 = Color(0xFFB7B5A9)
-private val ClaudeDarkText800 = Color(0xFFF1F1EF)
+private val ClaudeDarkText500 = Color(0xFFC4B6A7)
+private val ClaudeDarkText800 = Color(0xFFF3EADF)
 private val ClaudeDarkText900 = Color(0xFFFAF9F5)
 
-private val ClaudeDarkBg100 = Color(0xFF262624)
-private val ClaudeDarkBg200 = Color(0xFF2C2C2B)
-private val ClaudeDarkBg300 = Color(0xFF30302E)
-private val ClaudeDarkBg400 = Color(0xFF3E3E38)
+private val ClaudeDarkBg100 = Color(0xFF241F1C)
+private val ClaudeDarkBg200 = Color(0xFF302923)
+private val ClaudeDarkBg300 = Color(0xFF3B322B)
+private val ClaudeDarkBg400 = Color(0xFF4A4036)
 
 private val ClaudeDarkBorder300 = Color(0xFF3E3E38)
 
@@ -122,7 +122,7 @@ fun claudeLightColorScheme(): ColorScheme = lightColorScheme(
     primaryContainer = ClaudeBrand50,     // brand-50 #fbf2ed（暖砂淡底）
     onPrimaryContainer = ClaudeBrand800,  // brand-800 #753a22
     secondary = ClaudeSecondaryLight,     // #e9e6dc
-    onSecondary = ClaudeText600,          // secondary-foreground = text-600
+    onSecondary = ClaudeText800,
     secondaryContainer = ClaudeBg300,     // bg-300 淡一档
     onSecondaryContainer = ClaudeText700, // text-700
     tertiary = ClaudeChart2,              // chart-2 #9c87f5
@@ -144,7 +144,7 @@ fun claudeDarkColorScheme(): ColorScheme = darkColorScheme(
     primaryContainer = ClaudeDarkBrand50,     // brand-50 (dark) #3a2a22
     onPrimaryContainer = ClaudeDarkBrand900,  // brand-900 (dark) #f8e3d8
     secondary = ClaudeDarkText900,            // text-900 (dark) #faf9f5
-    onSecondary = ClaudeDarkBg300,            // secondary-foreground = bg-300 (dark)
+    onSecondary = ClaudeDarkText800,
     secondaryContainer = ClaudeDarkBorder300, // border-300 (dark) #3e3e38
     onSecondaryContainer = ClaudeDarkText900,
     tertiary = ClaudeDarkChart2,              // chart-2 深色档（深底压卡 ≥4.5）
@@ -152,7 +152,7 @@ fun claudeDarkColorScheme(): ColorScheme = darkColorScheme(
     tertiaryContainer = ClaudeDarkBorder300,
     onTertiaryContainer = ClaudeChart4,       // chart-4 #dbd3f0
     error = ClaudeDarkError,                  // #f26464（深底压卡 ≥4.5）
-    onError = Color(0xFFFFFFFF),
+    onError = ClaudeIcon900,
     errorContainer = ClaudeDarkError50,       // error-50 (dark) #3a1f1f
     onErrorContainer = ClaudeError50          // error-50 (light) #fcecea
 )
@@ -272,17 +272,17 @@ fun claudeDarkAppColorTokens(): AppColorTokens = run {
  * - 气泡沿用其它预设的非对称 6/18
  */
 val claudeShapeTokens: AppShapeTokens = AppShapeTokens(
-    card = RoundedCornerShape(16.dp),
-    sheetTop = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+    card = RoundedCornerShape(12.dp),
+    sheetTop = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
     chip = RoundedCornerShape(12.dp),
     chipSmall = RoundedCornerShape(8.dp),
     chipSmallRadius = 8.dp,
     menu = RoundedCornerShape(12.dp),
     capsule = RoundedCornerShape(50),
     fab = RoundedCornerShape(50),
-    heroCard = RoundedCornerShape(20.dp),
+    heroCard = RoundedCornerShape(18.dp),
     // 同心：20 - 14（hero 内 padding）= 6dp
-    heroCardInner = RoundedCornerShape(6.dp),
+    heroCardInner = RoundedCornerShape(4.dp),
     bubble = RoundedCornerShape(
         topStart = 6.dp,
         topEnd = 18.dp,
@@ -312,9 +312,9 @@ val claudeSpacingTokens: AppSpacingTokens = AppSpacingTokens(
     navBarHorizontal = 16.dp,
     navBarBottom = 4.dp,
     // 留白节奏（批 1 新增）
-    pageTop = 8.dp,
-    sectionGap = 24.dp,
-    sectionTitleGap = 8.dp,
+    pageTop = 12.dp,
+    sectionGap = 28.dp,
+    sectionTitleGap = 10.dp,
     contentBottom = 32.dp
 )
 
@@ -327,7 +327,7 @@ val claudeTypeTokens: AppTypeTokens = AppTypeTokens(
     sectionTitle = 18.sp,
     timeLabel = 12.sp,
     badge = 11.sp,
-    pageTitle = 28.sp,
+    pageTitle = 34.sp,
     rowTitle = 18.sp,
     // A1/P2：设置项行标题 15sp / Medium —— 此前是 SettingsScreen 里的 `if (isClaudePreset)` 分支，
     // 现成为显式 token；书卷设置行比页面行标题更小更轻（Medium 而非 SemiBold）
@@ -354,11 +354,11 @@ val claudeIconTokens: AppIconTokens = AppIconTokens(
 
 /** 书卷页头 tokens（批 1 新增）：28sp SemiBold 衬线大标题，字距归零（衬线不适用负字距）。 */
 val claudePageHeaderTokens: AppPageHeaderTokens = AppPageHeaderTokens(
-    titleSize = 28.sp,
+    titleSize = 34.sp,
     titleWeight = FontWeight.SemiBold,
     titleLetterSpacing = 0.sp,
-    subtitleSize = 18.sp,
-    bottomGap = 16.dp
+    subtitleSize = 16.sp,
+    bottomGap = 20.dp
 )
 
 // A1/V2（v3.69.0）：顶栏玻璃材质 —— **书卷不使用玻璃顶栏**（大标题由内容区
@@ -472,7 +472,7 @@ internal val claudeSettingsRowTokens = AppSettingsRowTokens(
 
 internal val claudeSettingsGroupTokens = AppSettingsGroupTokens(
     material = SettingsSurfaceMaterial.PAPER,
-    cornerRadius = 14.dp,
+    cornerRadius = 12.dp,
     glassRim = false,
     texture = false,
     elevation = 0.dp
@@ -489,7 +489,7 @@ internal val claudeSettingsLabelTokens = AppSettingsLabelTokens(
 
 internal val claudeSettingsUserRowTokens = AppSettingsUserRowTokens(
     material = SettingsSurfaceMaterial.PAPER,
-    cornerRadius = 14.dp,
+    cornerRadius = 12.dp,
     elevation = 0.dp,
     paddingHorizontal = 16.dp,
     paddingVertical = 18.dp,
@@ -511,13 +511,13 @@ internal val claudeSettingsPageTokens = AppSettingsPageTokens(
  * 书卷主题分组卡底色：浅色暖米 #f3efe4、深色 #2f2e2c，对齐设计包 .group-card。
  */
 @Composable
-fun claudeGroupBg(): Color = if (LocalIsDarkTheme.current) Color(0xFF2F2E2C) else Color(0xFFF3EFE4)
+fun claudeGroupBg(): Color = if (LocalIsDarkTheme.current) Color(0xFF302923) else Color(0xFFFFFCF6)
 
 /**
  * 书卷主题分组卡描边：0.5dp 浅边框，对齐设计包 border-200。
  */
 @Composable
-fun claudeGroupBorder(): Color = if (LocalIsDarkTheme.current) Color(0x14FFFFFF) else Color(0xFFE3E0D4)
+fun claudeGroupBorder(): Color = if (LocalIsDarkTheme.current) Color(0xFF4A4036) else Color(0xFFE0D6C9)
 
 /**
  * CLAUDE 专属 Material3 Typography。

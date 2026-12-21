@@ -34,7 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shangkeschedule.ui.theme.SettingsPageMaxWidth
 import com.shangkeschedule.ui.components.AppAlertDialog
+import com.shangkeschedule.data.api.webdav.WebDavUrlValidation
+import com.shangkeschedule.data.api.webdav.validateWebDavUrl
+import com.shangkeschedule.tool.FileExportStatus
+import com.shangkeschedule.tool.FileImportError
 import com.shangkeschedule.tool.FileManagerCallbacks
+import com.shangkeschedule.tool.MAX_BACKUP_ZIP_BYTES
 import com.shangkeschedule.tool.rememberFileManager
 import com.shangkeschedule.ui.components.AppCard
 import com.shangkeschedule.ui.components.AppTopAppBar
@@ -53,6 +58,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import okio.Buffer
+import okio.Path.Companion.toPath
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -63,8 +69,17 @@ import shangkeschedule.shared.generated.resources.action_cancel
 import shangkeschedule.shared.generated.resources.action_confirm
 import shangkeschedule.shared.generated.resources.action_reset
 import shangkeschedule.shared.generated.resources.arrow_back_24px
+import shangkeschedule.shared.generated.resources.backup_err_local_read_failed
+import shangkeschedule.shared.generated.resources.backup_err_local_zip_too_large
 import shangkeschedule.shared.generated.resources.backup_target_local_zip
 import shangkeschedule.shared.generated.resources.backup_target_webdav
+import shangkeschedule.shared.generated.resources.backup_webdav_allow_insecure_confirm
+import shangkeschedule.shared.generated.resources.backup_webdav_insecure_message
+import shangkeschedule.shared.generated.resources.backup_webdav_insecure_title
+import shangkeschedule.shared.generated.resources.backup_webdav_invalid_url
+import shangkeschedule.shared.generated.resources.backup_webdav_legacy_insecure_warning
+import shangkeschedule.shared.generated.resources.backup_webdav_prune_action
+import shangkeschedule.shared.generated.resources.backup_webdav_snapshots_summary
 import shangkeschedule.shared.generated.resources.cloud_24px
 import shangkeschedule.shared.generated.resources.desc_backup_data
 import shangkeschedule.shared.generated.resources.desc_restore_data
@@ -129,35 +144,41 @@ fun BackupScreen(
     var pendingRestoreTarget by remember { mutableStateOf<BackupTarget?>(null) }
     // 解除 WebDAV 绑定的二次确认
     var showDisconnectConfirm by remember { mutableStateOf(false) }
+    // 待用户确认明文 HTTP 风险的 WebDAV 配置
+    var pendingInsecureConfig by remember { mutableStateOf<List<String>?>(null) }
 
     val streamOpenFailedMsg = stringResource(Res.string.error_stream_open_failed)
+    val backupTooLargeMsg = stringResource(Res.string.backup_err_local_zip_too_large)
+    val backupReadFailedMsg = stringResource(Res.string.backup_err_local_read_failed)
+    val webdavInvalidUrlMsg = stringResource(Res.string.backup_webdav_invalid_url)
     val webdavUnconfiguredMsg = stringResource(Res.string.error_webdav_unconfigured)
     val opSuccessMsg = stringResource(Res.string.toast_operation_success)
     val opFailedPrefix = stringResource(Res.string.toast_operation_failed, "")
 
-    // 初始化 KMP 平台的 FileManager 回调
+    // 初始化 KMP 平台的 FileManager 回调（备份 ZIP 走带上限流式通道，导出按实际写入结果反馈）
     val fileManager = rememberFileManager(
         FileManagerCallbacks(
-            onFileImported = { bytes, _ ->
-                if (bytes != null) {
-                    scope.launch {
-                        try {
-                            // 将 ByteArray 转化为 Okio 的 Buffer/BufferedSource
-                            val buffer = Buffer().write(bytes)
-                            viewModel.importFromLocalZip(buffer)
-                        } catch (_: Exception) {
-                            snackbarHostState.showSnackbar(streamOpenFailedMsg)
-                        }
+            onFileStreamImported = { tempPath, _, error ->
+                scope.launch {
+                    when {
+                        tempPath != null -> viewModel.importFromLocalZipFile(tempPath.toPath())
+                        error == FileImportError.CANCELLED -> Unit
+                        error == FileImportError.TOO_LARGE -> snackbarHostState.showSnackbar(backupTooLargeMsg)
+                        else -> snackbarHostState.showSnackbar(backupReadFailedMsg)
                     }
                 }
             },
-            onFileExported = { success ->
-                if (!success) {
-                    scope.launch { snackbarHostState.showSnackbar(streamOpenFailedMsg) }
-                }
+            onFileExportResult = { status ->
+                viewModel.onLocalExportResult(status)
             }
         )
     )
+
+    LaunchedEffect(state.baseUrl, state.legacyInsecureWarning) {
+        if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning) {
+            viewModel.refreshWebDavSnapshots()
+        }
+    }
 
     LaunchedEffect(state.testResult) {
         when (val result = state.testResult) {
@@ -243,10 +264,10 @@ fun BackupScreen(
             CardGroup(title = stringResource(Res.string.section_service_config)) {
                 MenuActionItem(
                     title = stringResource(Res.string.item_webdav_config),
-                    subtitle = if (state.baseUrl.isBlank()) {
-                        stringResource(Res.string.desc_webdav_unconfigured)
-                    } else {
-                        stringResource(Res.string.desc_webdav_connected, state.baseUrl)
+                    subtitle = when {
+                        state.baseUrl.isBlank() -> stringResource(Res.string.desc_webdav_unconfigured)
+                        state.legacyInsecureWarning -> stringResource(Res.string.backup_webdav_legacy_insecure_warning)
+                        else -> stringResource(Res.string.desc_webdav_connected, state.baseUrl)
                     },
                     icon = vectorResource(Res.drawable.cloud_24px),
                     onClick = { showConfigDialog = true }
@@ -260,11 +281,12 @@ fun BackupScreen(
                     title = stringResource(Res.string.item_webdav_auto_sync),
                     subtitle = when {
                         state.baseUrl.isBlank() -> stringResource(Res.string.desc_webdav_auto_sync_unconfigured)
+                        state.legacyInsecureWarning -> stringResource(Res.string.backup_webdav_legacy_insecure_warning)
                         state.autoSyncEnabled -> stringResource(Res.string.desc_webdav_auto_sync_enabled)
                         else -> stringResource(Res.string.desc_webdav_auto_sync_disabled)
                     },
                     leadingIcon = vectorResource(Res.drawable.sync_alt_24px),
-                    onClick = if (state.baseUrl.isNotBlank() && !state.isBusy) {
+                    onClick = if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && !state.isBusy) {
                         { viewModel.setWebDavAutoSyncEnabled(!state.autoSyncEnabled) }
                     } else {
                         null
@@ -272,15 +294,35 @@ fun BackupScreen(
                     trailingContent = {
                         AppSwitch(
                             checked = state.autoSyncEnabled,
-                            onCheckedChange = if (state.baseUrl.isNotBlank() && !state.isBusy) {
+                            onCheckedChange = if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && !state.isBusy) {
                                 { viewModel.setWebDavAutoSyncEnabled(it) }
                             } else {
                                 null
                             },
-                            enabled = state.baseUrl.isNotBlank() && !state.isBusy
+                            enabled = state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && !state.isBusy
                         )
                     }
                 )
+                if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && state.snapshotSummary != null) {
+                    val summary = state.snapshotSummary!!
+                    val sizeMb = ((summary.totalBytes / (1024.0 * 1024.0)) * 10.0).toInt() / 10.0
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal),
+                        color = appColors().divider,
+                        thickness = 0.5.dp
+                    )
+                    MenuActionItem(
+                        title = stringResource(Res.string.backup_webdav_prune_action),
+                        subtitle = stringResource(
+                            Res.string.backup_webdav_snapshots_summary,
+                            summary.snapshots.size,
+                            "${sizeMb} MiB"
+                        ),
+                        icon = vectorResource(Res.drawable.cloud_24px),
+                        enabled = !state.isBusy,
+                        onClick = { viewModel.pruneWebDavSnapshots() }
+                    )
+                }
             }
         }
         }
@@ -291,8 +333,20 @@ fun BackupScreen(
             state = state,
             onDismiss = { showConfigDialog = false },
             onSave = { u, n, p, r ->
-                viewModel.testWebDavConnection(u, n, p, r)
-                showConfigDialog = false
+                when (validateWebDavUrl(u, allowInsecureHttp = false)) {
+                    WebDavUrlValidation.ValidHttps, WebDavUrlValidation.ValidAllowedHttp -> {
+                        viewModel.testWebDavConnection(u, n, p, r, allowInsecureHttp = false)
+                        showConfigDialog = false
+                    }
+                    is WebDavUrlValidation.RequiresInsecureConfirmation -> {
+                        showConfigDialog = false
+                        pendingInsecureConfig = listOf(u, n, p, r)
+                    }
+                    WebDavUrlValidation.Invalid -> {
+                        showConfigDialog = false
+                        scope.launch { snackbarHostState.showSnackbar(webdavInvalidUrlMsg) }
+                    }
+                }
             },
             onDisconnect = {
                 // 先关闭配置弹窗，再弹出解除绑定的二次确认
@@ -376,7 +430,7 @@ fun BackupScreen(
                 pendingRestoreTarget = null
                 when (target) {
                     BackupTarget.WEBDAV -> viewModel.restoreFromWebDav()
-                    BackupTarget.LOCAL_ZIP -> fileManager.importFile(listOf("zip"))
+                    BackupTarget.LOCAL_ZIP -> fileManager.importFileStream(listOf("zip"), MAX_BACKUP_ZIP_BYTES)
                 }
             }
         )
@@ -393,6 +447,20 @@ fun BackupScreen(
                 viewModel.disconnectWebDav()
                 showConfigDialog = false
                 showDisconnectConfirm = false
+            }
+        )
+    }
+
+    // 明文 HTTP WebDAV 风险二次确认（默认要求 HTTPS）
+    pendingInsecureConfig?.let { cfg ->
+        AppDangerDialog(
+            onDismissRequest = { pendingInsecureConfig = null },
+            title = stringResource(Res.string.backup_webdav_insecure_title),
+            text = stringResource(Res.string.backup_webdav_insecure_message),
+            confirmText = stringResource(Res.string.backup_webdav_allow_insecure_confirm),
+            onConfirm = {
+                pendingInsecureConfig = null
+                viewModel.testWebDavConnection(cfg[0], cfg[1], cfg[2], cfg[3], allowInsecureHttp = true)
             }
         )
     }

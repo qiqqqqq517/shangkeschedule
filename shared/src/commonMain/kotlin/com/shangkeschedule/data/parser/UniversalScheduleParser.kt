@@ -256,12 +256,13 @@ private val RE_ICS_TEACHER_HINT = Regex("""[\s\-]+([^\s\-@（(]{2,10})\s*$""")
             val events = parseIcsEvents(content)
             if (events.isEmpty()) return ParseResult.Error("ICS中未找到有效课程事件", ParseErrorCode.ICS_NO_EVENTS)
 
-            // 基准日期：所有事件 DTSTART 最小日期作为「第 1 周」（绝对日期 → 相对周次）
+            // 基准日期对齐到最早事件所在周的周一（避免跨周边界把下周一算进第一周）
             val baseDate = events.mapNotNull { ev ->
                 ev["DTSTART"]?.substringBefore('T')?.replace("-", "")?.takeIf { it.length == 8 }
             }.minOrNull()
             val baseDays = if (baseDate != null) {
-                icsDaysFromYmd(baseDate.substring(0, 4).toInt(), baseDate.substring(4, 6).toInt(), baseDate.substring(6, 8).toInt())
+                val rawBase = icsDaysFromYmd(baseDate.substring(0, 4).toInt(), baseDate.substring(4, 6).toInt(), baseDate.substring(6, 8).toInt())
+                alignToWeekStartDays(rawBase, firstDayOfWeek = 1)
             } else 0
             val hasBase = baseDate != null
 
@@ -320,7 +321,7 @@ private val RE_ICS_TEACHER_HINT = Regex("""[\s\-]+([^\s\-@（(]{2,10})\s*$""")
                 }
                 if (teacher.isBlank()) teacher = teacherHint
 
-                val weeks = parseIcsWeeks(ev["RRULE"], startStr, hasBase, baseDays)
+                val (weeks, eventDates) = parseIcsWeeksAndDates(ev["RRULE"], startStr, hasBase, baseDays)
 
                 ImportCourseJsonModel(
                     name = name,
@@ -330,7 +331,8 @@ private val RE_ICS_TEACHER_HINT = Regex("""[\s\-]+([^\s\-@（(]{2,10})\s*$""")
                     startSection = startSection,
                     endSection = endSection,
                     weeks = weeks.ifEmpty { listOf(1) },
-                    remark = ev["DESCRIPTION"]
+                    remark = ev["DESCRIPTION"],
+                    eventDates = eventDates.takeIf { it.isNotEmpty() }
                 )
             }.filter { it.name.isNotBlank() && it.day in 1..7 }
 
@@ -462,25 +464,34 @@ private val RE_ICS_TEACHER_HINT = Regex("""[\s\-]+([^\s\-@（(]{2,10})\s*$""")
     }
 
     /**
-     * ICS 周次计算：
-     * - RRULE 有 COUNT：从 startWeek 起按 INTERVAL 步进共 count 次
-     * - 否则有 UNTIL（UTC）：UNTIL 转当地（+8h，可能跨天），最后实例日期 = 当地日期 - 1 天，计算结束周
-     * - 都没有：单周
-     * startWeek 由事件 DTSTART 相对基准日期（所有事件最早日期 = 第1周）推算
+     * ICS 周次与绝对日期计算：
+     * - 同时返回相对周一对齐的周次以及每个课次的绝对日期（yyyy-MM-dd），
+     *   供落库时按目标课表开学日与每周首日精确换算（兼容周中开学与周日为周首日）。
      */
-    private fun parseIcsWeeks(rrule: String?, startStr: String, hasBase: Boolean, baseDays: Int): List<Int> {
+    private fun parseIcsWeeksAndDates(
+        rrule: String?,
+        startStr: String,
+        hasBase: Boolean,
+        baseDays: Int
+    ): Pair<List<Int>, List<String>> {
         val rr = rrule ?: ""
-        val interval = RE_RRULE_INTERVAL.find(rr)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+        val interval = RE_RRULE_INTERVAL.find(rr)?.groupValues?.get(1)?.toIntOrNull()?.coerceAtLeast(1) ?: 1
         val count = RE_RRULE_COUNT.find(rr)?.groupValues?.get(1)?.toIntOrNull()
 
         val dateStr = startStr.substringBefore('T').replace("-", "")
-        val startWeek = if (hasBase && dateStr.length == 8) {
-            val sd = icsDaysFromYmd(dateStr.substring(0, 4).toInt(), dateStr.substring(4, 6).toInt(), dateStr.substring(6, 8).toInt())
-            ((sd - baseDays) / 7) + 1
+        val startEpochDays = if (dateStr.length == 8) {
+            icsDaysFromYmd(dateStr.substring(0, 4).toInt(), dateStr.substring(4, 6).toInt(), dateStr.substring(6, 8).toInt())
+        } else null
+        val startWeek = if (hasBase && startEpochDays != null) {
+            ((startEpochDays - baseDays) / 7) + 1
         } else 1
 
         if (count != null && count > 0) {
-            return (0 until count).map { startWeek + it * interval }
+            val weeks = (0 until count).map { startWeek + it * interval }
+            val dates = if (startEpochDays != null) {
+                (0 until count).map { icsIsoDateFromDays(startEpochDays + it * interval * 7) }
+            } else emptyList()
+            return weeks to dates
         }
 
         val untilM = RE_RRULE_UNTIL.find(rr)?.groupValues
@@ -491,13 +502,47 @@ private val RE_ICS_TEACHER_HINT = Regex("""[\s\-]+([^\s\-@（(]{2,10})\s*$""")
             // UTC +8h 后若跨天则 +1 天；最后实例日期 = 当地日期 - 1 天（UNTIL 覆盖到当天结束）
             val utcDays = if (uh * 60 + um + 8 * 60 >= 24 * 60) ud + 1 else ud
             val lastInstanceDays = utcDays - 1
+            if (startEpochDays != null && lastInstanceDays >= startEpochDays) {
+                val dates = mutableListOf<String>()
+                val weeks = mutableListOf<Int>()
+                var d = startEpochDays
+                while (d <= lastInstanceDays) {
+                    dates += icsIsoDateFromDays(d)
+                    weeks += ((d - baseDays) / 7) + 1
+                    d += interval * 7
+                }
+                return weeks to dates
+            }
             val endWeek = ((lastInstanceDays - baseDays) / 7) + 1
             if (endWeek >= startWeek) {
-                return (startWeek..endWeek step interval).toList()
+                return (startWeek..endWeek step interval).toList() to emptyList()
             }
         }
 
-        return listOf(startWeek)
+        val singleDate = if (startEpochDays != null) listOf(icsIsoDateFromDays(startEpochDays)) else emptyList()
+        return listOf(startWeek) to singleDate
+    }
+
+    /** 将 Gregorian 天数（1970-01-01 为 0）回退对齐到所在周的首日（1=周一..7=周日）。 */
+    private fun alignToWeekStartDays(epochDays: Int, firstDayOfWeek: Int = 1): Int {
+        val isoDay = ((epochDays + 3) % 7 + 7) % 7 + 1
+        val diff = (isoDay - firstDayOfWeek + 7) % 7
+        return epochDays - diff
+    }
+
+    /** Gregorian 天数转 ISO 日期 yyyy-MM-dd（Howard Hinnant civil_from_days）。 */
+    private fun icsIsoDateFromDays(days: Int): String {
+        val z = days + 719468
+        val era = (if (z >= 0) z else z - 146096) / 146097
+        val doe = z - era * 146097
+        val yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+        val y = yoe + era * 400
+        val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+        val mp = (5 * doy + 2) / 153
+        val d = doy - (153 * mp + 2) / 5 + 1
+        val m = mp + (if (mp < 10) 3 else -9)
+        val year = y + (if (m <= 2) 1 else 0)
+        return "${year.toString().padStart(4, '0')}-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}"
     }
 
     /** Gregorian 历法日期到 1970-01-01 的天数（Howard Hinnant days_from_civil） */
@@ -531,14 +576,9 @@ private val RE_ICS_TEACHER_HINT = Regex("""[\s\-]+([^\s\-@（(]{2,10})\s*$""")
             val nameIdx = header.indexOfFirst { it.contains("课程") || it.contains("name") || it.contains("课名") }
             val teacherIdx = header.indexOfFirst { it.contains("教师") || it.contains("teacher") || it.contains("老师") }
             val positionIdx = header.indexOfFirst { it.contains("教室") || it.contains("位置") || it.contains("location") || it.contains("room") }
-            val dayIdx = header.indexOfFirst { it.contains("星期") || it.contains("周几") || it.contains("day") }
+            val dayIdx = header.indexOfFirst { it.contains("星期") || it.contains("礼拜") || it.contains("周几") || it.contains("day") }
             val sectionIdx = header.indexOfFirst { it.contains("节次") || it.contains("节") || it.contains("section") }
-            val weeksIdx = header.indexOfFirst {
-                it.contains("周次") || it.contains("教学周") || it in setOf("week", "weeks", "week range", "week_range")
-            }.takeIf { it >= 0 } ?: header.indexOfFirst {
-                (it.contains("周") || it.contains("week")) &&
-                    !it.contains("周几") && !it.contains("星期") && !it.contains("day")
-            }
+            val weeksIdx = resolveWeeksColumnIndex(header, dayIdx)
 
             val courses = dataLines.mapNotNull { line ->
                 val cols = line.split(",").map { it.trim() }
@@ -986,6 +1026,23 @@ private val RE_ICS_TEACHER_HINT = Regex("""[\s\-]+([^\s\-@（(]{2,10})\s*$""")
         }
     }
 
+    /** 优先精确匹配周次表头，并显式排除已用于星期的列（CSV 与 Excel 共用）。 */
+    private fun resolveWeeksColumnIndex(header: List<String>, dayIdx: Int): Int {
+        val exact = header.withIndex().indexOfFirst { (idx, col) ->
+            idx != dayIdx && (
+                col.contains("周次") || col.contains("教学周") || col.contains("上课周") ||
+                    col in setOf("week", "weeks", "week range", "week_range", "weekrange")
+                )
+        }
+        if (exact >= 0) return exact
+        return header.withIndex().indexOfFirst { (idx, col) ->
+            idx != dayIdx &&
+                (col.contains("周") || col.contains("week")) &&
+                !col.contains("周几") && !col.contains("星期") && !col.contains("礼拜") &&
+                !col.contains("weekday") && !col.contains("day")
+        }
+    }
+
     /**
      * 策略二：列表式课表（一行一门课）。
      * 有表头 → 关键字映射列；无表头 → 位置映射：名称/教师/教室/星期/节次/周次。
@@ -1007,7 +1064,7 @@ private val RE_ICS_TEACHER_HINT = Regex("""[\s\-]+([^\s\-@（(]{2,10})\s*$""")
             positionIdx = header.indexOfFirst { it.contains("教室") || it.contains("地点") || it.contains("位置") || it.contains("场地") || it.contains("location") || it.contains("room") }
             dayIdx = header.indexOfFirst { it.contains("星期") || it.contains("礼拜") || it.contains("周几") || it.contains("day") }
             sectionIdx = header.indexOfFirst { it.contains("节次") || it.contains("节") || it.contains("section") }
-            weeksIdx = header.indexOfFirst { it.contains("周次") || it.contains("周") || it.contains("week") }
+            weeksIdx = resolveWeeksColumnIndex(header, dayIdx)
             dataRows = grid.drop(headerIdx + 1)
         } else {
             nameIdx = 0; teacherIdx = 1; positionIdx = 2; dayIdx = 3; sectionIdx = 4; weeksIdx = 5

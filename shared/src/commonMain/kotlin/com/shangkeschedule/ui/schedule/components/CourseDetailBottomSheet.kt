@@ -97,6 +97,10 @@ import shangkeschedule.shared.generated.resources.common_dialog_msg_unsaved_chan
 import shangkeschedule.shared.generated.resources.toast_save_in_progress
 import shangkeschedule.shared.generated.resources.toast_saved_with_pending_changes
 import shangkeschedule.shared.generated.resources.common_dialog_title_abandon_changes
+import shangkeschedule.shared.generated.resources.course_apply_common_attrs_all
+import shangkeschedule.shared.generated.resources.course_apply_common_attrs_current
+import shangkeschedule.shared.generated.resources.course_apply_common_attrs_message
+import shangkeschedule.shared.generated.resources.course_apply_common_attrs_title
 import shangkeschedule.shared.generated.resources.label_assessment_method
 import shangkeschedule.shared.generated.resources.label_course_color
 import shangkeschedule.shared.generated.resources.label_credit
@@ -489,6 +493,8 @@ private fun EditableCourseDetailContent(
         }
     }
 
+    var showApplyAttrsConfirmDialog by remember { mutableStateOf(false) }
+
     val requestSave = {
         if (uiState.name.isBlank()) {
             ToastManager.show(nameEmptyText)
@@ -500,7 +506,13 @@ private fun EditableCourseDetailContent(
                     s.startSection <= s.endSection
                 }
             }
-            if (allValid) viewModel.onSave() else ToastManager.show(timeInvalidText)
+            if (allValid) {
+                if (viewModel.needsBatchAttributeConfirmation()) {
+                    showApplyAttrsConfirmDialog = true
+                } else {
+                    viewModel.onSave(applyCommonAttributesToAll = false)
+                }
+            } else ToastManager.show(timeInvalidText)
         }
     }
 
@@ -779,6 +791,29 @@ private fun EditableCourseDetailContent(
     }
 
     // --- 选择器：与本弹层正在编辑的方案 id 绑定 ---
+    if (showApplyAttrsConfirmDialog) {
+        AppAlertDialog(
+            onDismissRequest = { showApplyAttrsConfirmDialog = false },
+            title = { Text(text = stringResource(Res.string.course_apply_common_attrs_title)) },
+            text = { Text(text = stringResource(Res.string.course_apply_common_attrs_message)) },
+            confirmButton = {
+                AppDialogActions(
+                    confirmText = stringResource(Res.string.course_apply_common_attrs_all),
+                    onConfirm = {
+                        showApplyAttrsConfirmDialog = false
+                        viewModel.onSave(applyCommonAttributesToAll = true)
+                    },
+                    dismissText = stringResource(Res.string.course_apply_common_attrs_current),
+                    onDismiss = {
+                        showApplyAttrsConfirmDialog = false
+                        viewModel.onSave(applyCommonAttributesToAll = false)
+                    }
+                )
+            },
+            dismissButton = {}
+        )
+    }
+
     val activeScheme = uiState.schemes.find { it.id == activeSchemeId }
     if (activeScheme != null) {
         if (showWeekSelector) {

@@ -316,7 +316,7 @@ val adapterSecretsOutputDir = layout.buildDirectory.dir("generated/adapterRemote
 
 val generateAdapterRemoteSecrets = tasks.register("generateAdapterRemoteSecrets") {
     group = "build"
-    description = "生成远程适配更新所需常量（密钥取自 git 忽略的 adapter_secrets.properties）。"
+    description = "生成远程适配更新所需客户端常量（配置取自 git 忽略的 adapter_secrets.properties；随客户端分发的标识不可视作服务端独占机密）。"
 
     inputs.property("workerBaseUrl", adapterWorkerUrlValue)
     inputs.property("appSecret", adapterAppSecretValue)
@@ -356,6 +356,7 @@ val generateAdapterRemoteSecrets = tasks.register("generateAdapterRemoteSecrets"
                 appendLine("package com.shangkeschedule.tool")
                 appendLine()
                 appendLine("// 由 Gradle 任务 generateAdapterRemoteSecrets 自动生成，请勿手动修改。")
+                appendLine("// 注意：以下值会随客户端分发，应仅作公开标识；访问控制、配额与撤销须由服务端独立校验。")
                 appendLine("internal object AdapterRemoteSecrets {")
                 appendLine("    const val WORKER_BASE_URL: String = " + literal(workerBaseUrl))
                 appendLine("    const val APP_SECRET: String = " + literal(appSecret))

@@ -33,9 +33,9 @@ fun main() = renderTodayPreview(
  * 关键像素采样报告：在无截图工具的环境下，用「取色 + 出现次数」证明主题确实生效。
  *
  * 检查项（通透浅色）：
- * - 页面底必须是 systemGroupedBackground #F2F2F7；
- * - 必须出现 systemBlue #007AFF 像素（周次胶囊 / 圆点 / 图标）；
- * - 不得出现书卷暖砂底 #FAF9F5 或赤陶 #C96442（那说明主题串了）。
+ * - 浅色页面底使用澄净流光 #F4F7FA，深色使用蓝黑 #101820；
+ * - 必须出现深海蓝 #2165A6 或深色浅蓝 #8ABCED；
+ * - 不得出现书卷暖纸底 #F7F3EB 或赭红 #9A4938。
  */
 private fun reportPixels(file: File, dark: Boolean) {
     val img = ImageIO.read(file) ?: run {
@@ -55,9 +55,9 @@ private fun reportPixels(file: File, dark: Boolean) {
     println("top colors: " + top.joinToString(", ") { "${hex(it.key)}x${it.value}" })
 
     fun countOf(target: Int) = counts[target] ?: 0
-    println("pageBg F2F2F7        = ${countOf(0xF2F2F7)}")
+    println("pageBg F4F7FA / 101820 = ${countOf(if (dark) 0x101820 else 0xF4F7FA)}")
     println("cardBg FFFFFF        = ${countOf(0xFFFFFF)}")
-    println("systemBlue 007AFF    = ${countOf(0x007AFF)}")
-    println("claude sand FAF9F5   = ${countOf(0xFAF9F5)}  (必须为 0)")
-    println("claude terra C96442  = ${countOf(0xC96442)}  (必须为 0)")
+    println("ocean blue           = ${countOf(if (dark) 0x8ABCED else 0x2165A6)}")
+    println("claude paper F7F3EB  = ${countOf(0xF7F3EB)}  (必须为 0)")
+    println("claude terra 9A4938  = ${countOf(0x9A4938)}  (必须为 0)")
 }

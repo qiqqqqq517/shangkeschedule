@@ -132,6 +132,13 @@ class NotificationScheduler(
             Log.e(TAG, "读取课程失败，保留既有排程", error)
             // 唯一的例外：常驻通知已关闭时必须撤下 —— 常驻通知不靠超时自清，
             // 而用户关闭开关的那一刻很可能正好读库失败，漏了就是永久残留。
+            // 关闭开关时即使读库失败也独立清理对应旧排程与通知，避免旧闹钟继续发通知
+            if (!settings.reminderEnabled) {
+                runCatching {
+                    alarms.cancelCourseReminders()
+                    courseReminders.clearNotifications()
+                }.onFailure { Log.w(TAG, "关闭课前提醒时清理旧排程失败: ${it.message}") }
+            }
             if (!settings.nextClassNotificationEnabled) {
                 runCatching {
                     nextClassNotifier.cancel()

@@ -7,7 +7,9 @@ class IcsParseTest {
 
     @Test
     fun wakeupIcsParse() {
-        val content = java.io.File("D:/qqwenjian/日历-江西中医药大学.ics").readText()
+        val content = checkNotNull(javaClass.getResourceAsStream("/sample-wakeup.ics")) {
+            "缺少测试资源 sample-wakeup.ics"
+        }.bufferedReader(Charsets.UTF_8).use { it.readText() }
         val result = UniversalScheduleParser.parseAuto(content)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "expected success but got: $result")
         val success = result as UniversalScheduleParser.ParseResult.Success

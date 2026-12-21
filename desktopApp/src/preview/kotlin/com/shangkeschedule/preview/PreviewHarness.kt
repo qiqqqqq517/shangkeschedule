@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import com.shangkeschedule.data.db.main.Course
 import com.shangkeschedule.data.db.main.TodoItem
 import com.shangkeschedule.data.model.AppThemePreset
+import com.shangkeschedule.data.model.AppThemeMode
+import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.ui.theme.LocalThemePreset
 import com.shangkeschedule.ui.theme.ShangKeScheduleTheme
 import com.shangkeschedule.ui.theme.appColors
@@ -63,8 +65,11 @@ internal fun renderTodayPreview(
             // 与真机同一条主题链：ShangKeScheduleTheme 内部按 themePreset 分流
             // token / 配色 / 字阶，并注入 appColors()/appShapes()/appType()
             ShangKeScheduleTheme(
-                darkTheme = dark,
-                themePreset = preset,
+                settings = AppSettingsModel(
+                    themePreset = preset,
+                    themeMode = if (dark) AppThemeMode.DARK else AppThemeMode.LIGHT,
+                    reduceMotionEnabled = true,
+                ),
             ) {
                 Box(
                     modifier = Modifier
@@ -89,8 +94,11 @@ internal fun renderTodayPreview(
             }
         }
 
-        // 第一帧完成布局，第二帧拿到稳定画面（字体异步加载也在此时就绪）
-        scene.render()
+        // 连续推进真实动画帧，不能只在 sleep 后取第二帧：错峰入场可能仍在半透明状态。
+        repeat(8) {
+            scene.render()
+            Thread.sleep(100)
+        }
         Thread.sleep(settleMillis)
         val image = scene.render()
         scene.close()

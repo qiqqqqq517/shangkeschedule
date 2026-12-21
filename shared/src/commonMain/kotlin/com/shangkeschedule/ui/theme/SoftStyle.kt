@@ -68,17 +68,17 @@ import androidx.compose.ui.unit.sp
 /** 页面底：暖雾紫 `#F5F1F8`。原 `#F4F3F7` 与通透 systemGroupedBackground `#F2F2F7`
  * 亮度/色相几乎重合（肉眼不可辨两主题）；现沿色相向暖紫偏移半档——柔绘的
  * 「暖雾画布」与通透的「系统灰」一眼可分，亮度维持同一区间（不重做深浅关系）。 */
-private val SoftPageBgLight = Color(0xFFF5F1F8)
+private val SoftPageBgLight = Color(0xFFF7F3F8)
 /** 卡片底：纯白 `#FFFFFF`。原 `#FCFBFD` 只比页面底亮 1 阶，整页灰蒙蒙缺层次；
  * 纯白卡放在暖雾页底上，形成「纸卡浮在雾面」的明确分层（柔绘的软投影再托一层）。 */
 private val SoftCardBgLight = Color(0xFFFFFFFF)
 /** 浮起卡：`#FCFAFE`，比纯白卡再暖半档，保持三级阶梯（雾底 < 白卡 < 暖浮卡）。 */
-private val SoftCardElevatedLight = Color(0xFFFCFAFE)
+private val SoftCardElevatedLight = Color(0xFFFFFDFF)
 /** 输入底：`#F1EDF6`，与暖雾页底同族、比页底深半档（原 `#EFEDF4` 偏灰蓝）。 */
-private val SoftInputBgLight = Color(0xFFF1EDF6)
+private val SoftInputBgLight = Color(0xFFEDE5F1)
 
 /** 正文：不用纯黑。低对比设计里"黑"会在柔和底色上形成硬边。 */
-private val SoftTextPrimaryLight = Color(0xFF4A4756)
+private val SoftTextPrimaryLight = Color(0xFF332B3C)
 /**
  * 正文次级色。原 `#8B8798` 在柔绘浅色底上仅 **3.16:1**，远低于 WCAG 2.2 AA 的 4.5:1
  * —— 说明文字、时间戳、字段提示在柔绘主题下弱到难以辨认。
@@ -89,12 +89,12 @@ private val SoftTextPrimaryLight = Color(0xFF4A4756)
  * 五种底色上分别为 **5.30 / 5.68 / 5.41 / 5.05 / 5.41**，全部 ≥4.5。
  * 复验：`:desktopApp:run "-PpreviewMainClass=com.shangkeschedule.ContrastProbeKt"`
  */
-private val SoftTextSecondaryLight = Color(0xFF666370)
+private val SoftTextSecondaryLight = Color(0xFF685D71)
 
 /** 主色：低饱和雾蓝紫。浅色档加深到 `#4F5A8C`，压白字 5.03（原 3.65 未达 AA）；
  * 深色档提亮到 `#A8B0E4`，压白字 6.32（原 4.40 未达 AA）。 */
-private val SoftPrimaryLight = Color(0xFF4F5A8C)
-private val SoftPrimaryDeepLight = Color(0xFF5F68A8)
+private val SoftPrimaryLight = Color(0xFF73548F)
+private val SoftPrimaryDeepLight = Color(0xFF604276)
 
 /** 语义色：统一降到马卡龙档（饱和度 ~35%），互相之间饱和度一致。 */
 private val SoftSuccessLight = Color(0xFF5C8A6B)
@@ -114,13 +114,13 @@ private val SoftFavoriteLight = Color(0xFF9E6C81)
 
 // --- 柔绘色板（深色）：同样的低饱和逻辑，亮度反向 -----------------------------
 
-private val SoftPageBgDark = Color(0xFF1F1E24)
-private val SoftCardBgDark = Color(0xFF2A2830)
-private val SoftCardElevatedDark = Color(0xFF322F39)
-private val SoftInputBgDark = Color(0xFF37343F)
-private val SoftTextPrimaryDark = Color(0xFFE8E5EE)
+private val SoftPageBgDark = Color(0xFF211C26)
+private val SoftCardBgDark = Color(0xFF2D2634)
+private val SoftCardElevatedDark = Color(0xFF382F40)
+private val SoftInputBgDark = Color(0xFF403648)
+private val SoftTextPrimaryDark = Color(0xFFF0E9F4)
 // 深色档在**输入底**（inputBg #37343F，比卡片亮一档）上仅 4.33:1，取 `#A29EAE` 提至约 4.66:1。
-private val SoftTextSecondaryDark = Color(0xFFA29EAE)
+private val SoftTextSecondaryDark = Color(0xFFBCAEC6)
 
 /**
  * 柔绘锁定的 M3 ColorScheme（浅色）。
@@ -131,14 +131,14 @@ private val SoftTextSecondaryDark = Color(0xFFA29EAE)
 internal fun softLightColorScheme(): ColorScheme = lightColorScheme(
     primary = SoftPrimaryLight,
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0x1F7C86C9),
+    primaryContainer = Color(0xFFECE2F3),
     onPrimaryContainer = SoftPrimaryDeepLight,
     secondary = Color(0xFF9A93B8),
-    onSecondary = Color(0xFFFFFFFF),
+    onSecondary = SoftTextPrimaryLight,
     secondaryContainer = Color(0x1F9A93B8),
     onSecondaryContainer = Color(0xFF4E4870),
     tertiary = SoftInfoLight,
-    onTertiary = Color(0xFFFFFFFF),
+    onTertiary = SoftTextPrimaryLight,
     tertiaryContainer = Color(0x1F7FA8C4),
     onTertiaryContainer = Color(0xFF2F4E63),
     error = SoftDangerLight,
@@ -151,10 +151,10 @@ internal fun softLightColorScheme(): ColorScheme = lightColorScheme(
  * 柔绘锁定的 M3 ColorScheme（深色）。
  */
 internal fun softDarkColorScheme(): ColorScheme = darkColorScheme(
-    primary = Color(0xFFA8B0E4),
-    onPrimary = Color(0xFF23252F),
-    primaryContainer = Color(0x3DA8B0E4),
-    onPrimaryContainer = Color(0xFFDDE0F5),
+    primary = Color(0xFFD1B2E7),
+    onPrimary = Color(0xFF2D1C38),
+    primaryContainer = Color(0xFF493854),
+    onPrimaryContainer = Color(0xFFF0DFFF),
     secondary = Color(0xFFB3ACCF),
     onSecondary = Color(0xFF23252F),
     secondaryContainer = Color(0x3DB3ACCF),
@@ -222,7 +222,7 @@ internal fun softLightAppColorTokens(): AppColorTokens = AppColorTokens(
  * 柔绘深色 tokens。
  */
 internal fun softDarkAppColorTokens(): AppColorTokens = run {
-    val primary = Color(0xFFA8B0E4)
+    val primary = Color(0xFFD1B2E7)
     AppColorTokens(
         pageBg = SoftPageBgDark,
         cardBg = SoftCardBgDark,
@@ -232,9 +232,9 @@ internal fun softDarkAppColorTokens(): AppColorTokens = run {
         dividerSoft = Color(0x0FE8E5EE),
         textPrimary = SoftTextPrimaryDark,
         textSecondary = SoftTextSecondaryDark,
-        textOnPrimary = Color(0xFF23252F),
+        textOnPrimary = Color(0xFF2D1C38),
         primary = primary,
-        primarySoft = Color(0x3D9AA3DC),
+        primarySoft = Color(0xFF493854),
         success = Color(0xFF97C4A6),
         successSoft = Color(0x3D97C4A6),
         info = Color(0xFF9CC0D8),
@@ -250,7 +250,7 @@ internal fun softDarkAppColorTokens(): AppColorTokens = run {
         gradientStart = primary,
         gradientEnd = Color(0xFFB3ACCF),
         navBarBg = Color(0xE62A2830),
-        navSelectedBg = Color(0x3D9AA3DC),
+        navSelectedBg = Color(0xFF493854),
         badgeBg = Color(0xFFDDA0A0),
         badgeFg = Color(0xFF2A1E1E),
         snackbarBg = Color(0xF23A3742),
@@ -324,9 +324,9 @@ internal val softSpacingTokens = AppSpacingTokens(
     navBarHorizontal = 16.dp,
     navBarBottom = 4.dp,
     // 留白节奏（批 1 新增）
-    pageTop = 8.dp,
-    sectionGap = 24.dp,
-    sectionTitleGap = 8.dp,
+    pageTop = 12.dp,
+    sectionGap = 28.dp,
+    sectionTitleGap = 12.dp,
     contentBottom = 32.dp
 )
 
@@ -336,7 +336,7 @@ internal val softTypeTokens = AppTypeTokens(
     sectionTitle = 16.sp,
     timeLabel = 13.sp,
     badge = 11.sp,
-    pageTitle = 21.sp,
+    pageTitle = 30.sp,
     rowTitle = 16.sp,
     // A1/P2：设置项行标题独立成 token（柔绘与通透一致 16sp / SemiBold）
     settingsRowTitle = 16.sp,
@@ -364,19 +364,19 @@ internal val softIconTokens = AppIconTokens(
 
 /** 柔绘页头 tokens（批 1 新增）：21sp Medium + 轻字距，副标题 16sp。 */
 internal val softPageHeaderTokens = AppPageHeaderTokens(
-    titleSize = 21.sp,
+    titleSize = 30.sp,
     titleWeight = FontWeight.Medium,
     titleLetterSpacing = (-0.1).sp,
-    subtitleSize = 16.sp,
-    bottomGap = 16.dp
+    subtitleSize = 15.sp,
+    bottomGap = 20.dp
 )
 
 // A1/V2（v3.69.0）：顶栏玻璃材质 —— 柔绘更虚化（22dp）、底色更淡（0.58）、
 // 字重降一档（Medium）与字距收紧（-0.1sp），配合低对比配色更柔。
 // 取值与原先 `AppTopAppBar.kt` 的 isSoft 分支逐项一致，观感不变。
 internal val softNavBarTokens = AppNavBarTokens(
-    glassBlurRadius = 22.dp,
-    glassTintAlpha = 0.58f,
+    glassBlurRadius = 18.dp,
+    glassTintAlpha = 0.82f,
     titleFontWeight = FontWeight.Medium,
     titleLetterSpacing = (-0.1).sp,
     bottomEdge = NavBarBottomEdge.FEATHERED
@@ -490,8 +490,8 @@ internal val softSettingsGroupTokens = AppSettingsGroupTokens(
     material = SettingsSurfaceMaterial.SOFT_BLUR,
     cornerRadius = 0.dp,
     glassRim = false,
-    texture = true,
-    elevation = 10.dp
+    texture = false,
+    elevation = 4.dp
 )
 
 internal val softSettingsLabelTokens = AppSettingsLabelTokens(
@@ -506,7 +506,7 @@ internal val softSettingsLabelTokens = AppSettingsLabelTokens(
 internal val softSettingsUserRowTokens = AppSettingsUserRowTokens(
     material = SettingsSurfaceMaterial.SOFT_BLUR,
     cornerRadius = 0.dp,
-    elevation = 8.dp,
+    elevation = 4.dp,
     paddingHorizontal = 18.dp,
     paddingVertical = 18.dp,
     avatarStyle = SettingsAvatarStyle.SOFT_GLOW_GRADIENT,
@@ -605,7 +605,7 @@ fun Modifier.softWash(
 fun Modifier.softSurface(
     shape: Shape,
     containerColor: Color? = null,
-    elevation: Dp = 10.dp,
+    elevation: Dp = 4.dp,
     wash: Boolean = true
 ): Modifier {
     val tokens = appColors()
@@ -631,12 +631,12 @@ fun Modifier.softSurface(
 @Composable
 fun Modifier.softShadow(
     shape: Shape,
-    elevation: Dp = 10.dp
+    elevation: Dp = 4.dp
 ): Modifier {
     if (!LocalIsSoftTheme.current) return this
     val tokens = appColors()
     val isDark = LocalIsDarkTheme.current
-    val alpha = if (isDark) 0.12f else 0.07f
+    val alpha = if (isDark) 0.10f else 0.055f
     return this.shadow(
         elevation = elevation,
         shape = shape,
@@ -658,12 +658,13 @@ fun Modifier.softShadow(
 @Composable
 fun Modifier.softGlow(shape: Shape): Modifier {
     if (!LocalIsSoftTheme.current) return this
+    val highlightAlpha = if (LocalIsDarkTheme.current) 0.035f else 0.16f
     return this.drawBehind {
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.30f),
-                    Color.White.copy(alpha = 0.08f),
+                    Color.White.copy(alpha = highlightAlpha),
+                    Color.White.copy(alpha = 0.04f),
                     Color.Transparent
                 ),
                 center = Offset(size.width * 0.18f, -size.height * 0.12f),
@@ -689,7 +690,7 @@ fun Modifier.softFeatherRim(shape: Shape, isDark: Boolean = LocalIsDarkTheme.cur
     if (!LocalIsSoftTheme.current) return this
     val dir = LocalLayoutDirection.current
     // 上沿受光最强、下沿几乎无光：光照方向与 softGlow 的左上 45° 保持一致
-    val topAlpha = if (isDark) 0.14f else 0.46f
+    val topAlpha = if (isDark) 0.10f else 0.28f
     val bottomAlpha = if (isDark) 0.04f else 0.06f
     val sideAlpha = if (isDark) 0.06f else 0.18f
     return this.drawWithContent {

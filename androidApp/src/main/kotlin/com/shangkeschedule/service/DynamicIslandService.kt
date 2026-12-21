@@ -209,22 +209,34 @@ class DynamicIslandService : Service(), KoinComponent {
                     if (courses == null) {
                         Log.w(TAG, "读取今日课程失败，保留灵动岛服务并等待下一轮重试")
                     } else {
-                        // 窗口兜底检查：已滑出「第一节课开始-lead → 最后一节课结束」则自停
-                        val window = DynamicIslandManager.computeWindow(
+                        // 窗口兜底检查：同时覆盖当日与跨午夜次日课程（支持前一晚提前展示凌晨课程）
+                        val today = now.toLocalDate()
+                        val tomorrow = today.plusDays(1)
+                        val todayWindow = DynamicIslandManager.computeWindow(
                             courses = courses,
                             skippedDates = settings.skippedDates,
                             leadMinutes = settings.remindBeforeMinutes,
-                            date = now.toLocalDate()
+                            date = today
+                        )
+                        val tomorrowWindow = DynamicIslandManager.computeWindow(
+                            courses = courses,
+                            skippedDates = settings.skippedDates,
+                            leadMinutes = settings.remindBeforeMinutes,
+                            date = tomorrow
                         )
                         val nowMillis = System.currentTimeMillis()
-                        if (window == null || nowMillis !in window.startMillis until window.endMillis) {
+                        val activeWindow = listOfNotNull(todayWindow, tomorrowWindow)
+                            .firstOrNull { nowMillis in it.startMillis until it.endMillis }
+                        if (activeWindow == null) {
                             Log.d(TAG, "当前不在灵动岛显示窗口内，服务自停")
                             stopSelf()
                             cancelNotification()
                             break
                         }
+                        val activeDateStr = activeWindow.date.format(ISO_DATE)
+                        val windowCourses = courses.filter { it.date == activeDateStr }
 
-                        val state = computeState(courses, now, settings.skippedDates)
+                        val state = computeState(windowCourses, now, settings.skippedDates)
                         val requestPromoted = !settings.compatWearableSync
                         val signature = stateSignature(state, requestPromoted)
                         // 内容去重（v3.57.1）：倒计时/进度按分钟变化，固定 20s 无脑重投会让状态栏
@@ -297,9 +309,10 @@ class DynamicIslandService : Service(), KoinComponent {
      * （ticker 对前者保留服务重试，对后者按窗口外自停）。
      */
     private suspend fun loadTodayCourses(): List<WidgetCourse>? {
-        val today = LocalDate.now().format(ISO_DATE)
+        val today = LocalDate.now()
+        val tomorrow = today.plusDays(1)
         return runCatching {
-            widgetRepository.getWidgetCoursesByDateRange(today, today).first()
+            widgetRepository.getWidgetCoursesByDateRange(today.format(ISO_DATE), tomorrow.format(ISO_DATE)).first()
         }.getOrNull()
     }
 

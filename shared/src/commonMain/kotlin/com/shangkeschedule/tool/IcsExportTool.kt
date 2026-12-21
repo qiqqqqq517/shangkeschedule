@@ -67,8 +67,8 @@ object IcsExportTool {
                     .plus(dayOffset.toLong(), DateTimeUnit.DAY)
 
                 val weekIndex = alignedSemesterStart.daysUntil(date) / 7 + 1
-                // R4-002：与 Widget/Today 双边截断对齐（原仅截上界，week≤0 会落盘过去日期）
-                if (weekIndex !in 1..semesterTotalWeeks) return@instance
+                // 开学日视为首个有效上课日：过滤开学日前与学期范围外的课次
+                if (date < semesterStartDate || weekIndex !in 1..semesterTotalWeeks) return@instance
 
                 if (skippedDates?.contains(date.toString()) == true) return@instance
 
@@ -217,7 +217,7 @@ object IcsExportTool {
      * 拼成 RFC 4122 形状的字符串即可 —— 日历客户端只要求 UID **全局唯一且稳定**，
      * 并不校验它是否是合法 UUID。
      */
-    private fun stableUid(course: Course, start: LocalDateTime): String {
+    internal fun stableUid(course: Course, start: LocalDateTime): String {
         val seed = course.id + "|" + start.toString()
         val h1 = seed.hashCode().toUInt().toString(16).padStart(8, '0')
         val h2 = (seed + "#salt").hashCode().toUInt().toString(16).padStart(8, '0')

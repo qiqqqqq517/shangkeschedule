@@ -11,9 +11,58 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.utils.io.readAvailable
+import io.ktor.utils.io.readUTF8Line
 import okio.FileSystem
 import okio.Path
 import okio.SYSTEM
+
+/** WebDAV URL 校验结果：默认要求 HTTPS，明文 HTTP 须由用户显式确认风险。 */
+sealed interface WebDavUrlValidation {
+    data object ValidHttps : WebDavUrlValidation
+    data class RequiresInsecureConfirmation(val isPrivateOrLoopback: Boolean) : WebDavUrlValidation
+    data object ValidAllowedHttp : WebDavUrlValidation
+    data object Invalid : WebDavUrlValidation
+}
+
+/** 校验 WebDAV 服务地址（拒绝非法协议、缺失主机、内嵌凭据以及未经确认的明文 HTTP）。 */
+fun validateWebDavUrl(rawUrl: String, allowInsecureHttp: Boolean = false): WebDavUrlValidation {
+    val trimmed = rawUrl.trim()
+    if (trimmed.isEmpty()) return WebDavUrlValidation.Invalid
+    val parsed = runCatching { Url(trimmed) }.getOrNull() ?: return WebDavUrlValidation.Invalid
+    if (parsed.host.isBlank()) return WebDavUrlValidation.Invalid
+    if (parsed.user != null || parsed.password != null) return WebDavUrlValidation.Invalid
+    return when (parsed.protocol.name.lowercase()) {
+        "https" -> WebDavUrlValidation.ValidHttps
+        "http" -> {
+            if (allowInsecureHttp) WebDavUrlValidation.ValidAllowedHttp
+            else WebDavUrlValidation.RequiresInsecureConfirmation(isPrivateOrLoopbackHost(parsed.host))
+        }
+        else -> WebDavUrlValidation.Invalid
+    }
+}
+
+private fun isPrivateOrLoopbackHost(rawHost: String): Boolean {
+    val host = rawHost.trim('[', ']').lowercase()
+    if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host.endsWith(".local")) return true
+    val parts = host.split('.')
+    if (parts.size == 4) {
+        val nums = parts.map { it.toIntOrNull() }
+        if (nums.all { it != null && it in 0..255 }) {
+            val a = nums[0]!!
+            val b = nums[1]!!
+            return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || a == 127
+        }
+    }
+    return false
+}
+
+/** WebDAV 目录项（来自 PROPFIND Depth: 1）。 */
+data class WebDavRemoteEntry(
+    val name: String,
+    val isDirectory: Boolean,
+    val contentLength: Long,
+    val lastModified: String? = null
+)
 
 /**
  * WebDAV 协议通信客户端
@@ -23,18 +72,25 @@ class WebDavClient(
     private val config: WebDavConfig
 ) {
 
+    init {
+        when (validateWebDavUrl(config.baseUrl, config.allowInsecureHttp)) {
+            WebDavUrlValidation.ValidHttps,
+            WebDavUrlValidation.ValidAllowedHttp -> Unit
+            is WebDavUrlValidation.RequiresInsecureConfirmation ->
+                throw IllegalArgumentException("WebDAV 默认要求 HTTPS；明文 HTTP 须先确认传输风险")
+            WebDavUrlValidation.Invalid ->
+                throw IllegalArgumentException("WebDAV 地址无效")
+        }
+    }
+
     private val client by lazy {
         // A17：原 `request = 30_000`（30 秒）对「上传/下载整个备份包」这种长传输必然超时
         // —— 备份包可达数十 MB，慢链路上 30 秒远远不够，表现为用户反复失败但服务端正常。
         // 连接超时保持 15 秒（建立连接快慢与传输量无关），请求超时放宽到 5 分钟。
         if (!isSecure) {
-            // P2-2 / A18 / E16：明文 http 下 Basic 凭据会以 base64 明文过网。
-            // 这里不直接拒绝（自建 NAS / 局域网 WebDAV 是合法用法，硬拒会打断既有用户），
-            // 但**必须留下可查的痕迹**：原先这条风险完全静默。
             AppLog.w(
                 TAG,
-                "WebDAV 使用明文 http（${redactHost(config.baseUrl)}）：Basic 凭据未加密传输，" +
-                    "建议改用 https。",
+                "WebDAV 已按用户确认使用明文 http（${redactHost(config.baseUrl)}）：Basic 凭据未加密传输。",
             )
         }
         HttpClientFactory.create(
@@ -252,7 +308,79 @@ class WebDavClient(
         }
     }
 
+    /**
+     * 列出远端目录的直接子项（PROPFIND Depth: 1）。
+     * 服务端不支持或请求失败时返回 null（调用方不得把 null 当作空目录执行清理）。
+     */
+    suspend fun listDirectory(remoteDir: String): List<WebDavRemoteEntry>? {
+        val dirPath = remoteDir.trim('/')
+        val fullUrl = if (dirPath.isEmpty()) buildFullUrl("") else "${buildFullUrl(dirPath)}/"
+        val expectedDirPath = runCatching { Url(fullUrl).encodedPath.trimEnd('/') }.getOrNull() ?: return null
+        return try {
+            val response = client.request(fullUrl) {
+                method = HttpMethod("PROPFIND")
+                header("Depth", "1")
+                header(HttpHeaders.ContentType, "application/xml; charset=utf-8")
+                setBody(
+                    """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>"""
+                )
+            }
+            if (response.status.value != 207 && !response.status.isSuccess()) return null
+            val xml = response.bodyAsText()
+            parsePropfindEntries(xml, expectedDirPath)
+        } catch (e: Exception) {
+            AppLog.w(TAG, "列举远端目录失败: ${dirPath.substringAfterLast('/')}", e)
+            null
+        }
+    }
+
+    /** 删除远端目录（WebDAV DELETE collection）；目录不存在也返回 true。 */
+    suspend fun deleteDirectory(remoteDir: String): Boolean {
+        val clean = remoteDir.trim('/')
+        if (clean.isEmpty()) return false
+        val fullUrl = "${buildFullUrl(clean)}/"
+        return try {
+            val response = client.delete(fullUrl)
+            response.status.isSuccess() || response.status.value == 404
+        } catch (e: Exception) {
+            AppLog.w(TAG, "删除远端目录失败: ${clean.substringAfterLast('/')}", e)
+            false
+        }
+    }
+
     fun close() = client.close()
+}
+
+private val PROPFIND_RESPONSE_SPLIT = Regex("""<(?:\w+:)?response\b""", RegexOption.IGNORE_CASE)
+private val PROPFIND_HREF = Regex("""<(?:\w+:)?href[^>]*>(.*?)</(?:\w+:)?href>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+private val PROPFIND_COLLECTION = Regex("""<(?:\w+:)?collection\b""", RegexOption.IGNORE_CASE)
+private val PROPFIND_LENGTH = Regex("""<(?:\w+:)?getcontentlength[^>]*>\s*(\d+)\s*</(?:\w+:)?getcontentlength>""", RegexOption.IGNORE_CASE)
+private val PROPFIND_MODIFIED = Regex("""<(?:\w+:)?getlastmodified[^>]*>(.*?)</(?:\w+:)?getlastmodified>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+
+internal fun parsePropfindEntries(xml: String, expectedDirPath: String): List<WebDavRemoteEntry> {
+    val normDir = expectedDirPath.trimEnd('/')
+    val chunks = xml.split(PROPFIND_RESPONSE_SPLIT).drop(1)
+    val result = mutableListOf<WebDavRemoteEntry>()
+    for (chunk in chunks) {
+        val rawHref = PROPFIND_HREF.find(chunk)?.groupValues?.get(1)?.trim() ?: continue
+        val hrefPath = runCatching {
+            if (rawHref.contains("://")) Url(rawHref).encodedPath else rawHref
+        }.getOrDefault(rawHref).trimEnd('/')
+        if (hrefPath == normDir || hrefPath.isEmpty()) continue
+        val segment = hrefPath.substringAfterLast('/')
+        if (segment.isEmpty() || segment == "." || segment == "..") continue
+        val decodedName = runCatching { segment.decodeURLPart() }.getOrDefault(segment)
+        val isDir = PROPFIND_COLLECTION.containsMatchIn(chunk)
+        val len = PROPFIND_LENGTH.find(chunk)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+        val mod = PROPFIND_MODIFIED.find(chunk)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+        result += WebDavRemoteEntry(
+            name = decodedName,
+            isDirectory = isDir,
+            contentLength = len,
+            lastModified = mod
+        )
+    }
+    return result
 }
 
 /** 日志模块标签。 */

@@ -132,6 +132,9 @@ import shangkeschedule.shared.generated.resources.class_24px
 import shangkeschedule.shared.generated.resources.confirm_delete
 import shangkeschedule.shared.generated.resources.content_copy_24px
 import shangkeschedule.shared.generated.resources.courses_count_format
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_delete_with_counts
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_delete_with_couple
+import shangkeschedule.shared.generated.resources.toast_delete_scope_changed
 import shangkeschedule.shared.generated.resources.dialog_text_confirm_delete
 import shangkeschedule.shared.generated.resources.dialog_title_add_table
 import shangkeschedule.shared.generated.resources.dialog_title_edit_table
@@ -213,6 +216,7 @@ fun ManageCourseTablesScreen(
 
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var tableToDelete by remember { mutableStateOf<CourseTable?>(null) }
+    var deletePreview by remember { mutableStateOf<com.shangkeschedule.data.repository.CourseTableRepository.DeleteTablePreview?>(null) }
 
     // --- 资源字符串 ---
     val a11yBack = stringResource(Res.string.a11y_back)
@@ -233,6 +237,7 @@ fun ManageCourseTablesScreen(
     val dialogTitleConfirmDelete = stringResource(Res.string.confirm_delete)
     val actionDelete = stringResource(Res.string.action_delete)
     val toastDeleteLastFailed = stringResource(Res.string.toast_delete_last_table_failed)
+    val toastDeleteScopeChanged = stringResource(Res.string.toast_delete_scope_changed)
     val toastCopyFailed = stringResource(Res.string.toast_copy_semester_failed)
 
     Scaffold(
@@ -323,8 +328,12 @@ fun ManageCourseTablesScreen(
                         }
                     },
                     onDeleteSemester = { table ->
-                        tableToDelete = table
-                        showDeleteConfirmDialog = true
+                        coroutineScope.launch {
+                            val preview = viewModel.previewDeleteCourseTable(table)
+                            tableToDelete = table
+                            deletePreview = preview
+                            showDeleteConfirmDialog = true
+                        }
                     },
                     onCopySemester = { table ->
                         // 复制学期：课程 / 作息 / 学期配置整份带过来，停留在本页（列表实时重排）
@@ -344,8 +353,12 @@ fun ManageCourseTablesScreen(
                         }
                     },
                     onDeleteCouple = { table ->
-                        tableToDelete = table
-                        showDeleteConfirmDialog = true
+                        coroutineScope.launch {
+                            val preview = viewModel.previewDeleteCourseTable(table)
+                            tableToDelete = table
+                            deletePreview = preview
+                            showDeleteConfirmDialog = true
+                        }
                     },
                     onAddCouple = { selfTableId ->
                         coroutineScope.launch {
@@ -456,8 +469,25 @@ fun ManageCourseTablesScreen(
         }
 
         // --- Delete Dialog ---
-        if (showDeleteConfirmDialog && tableToDelete != null) {
-            val confirmDeleteText = stringResource(Res.string.dialog_text_confirm_delete, tableToDelete?.name ?: "")
+        val currentPreview = deletePreview
+        if (showDeleteConfirmDialog && tableToDelete != null && currentPreview != null) {
+            val partnerTable = currentPreview.tables.firstOrNull { it.id != tableToDelete?.id }
+            val confirmDeleteText = if (partnerTable != null) {
+                stringResource(
+                    Res.string.dialog_text_confirm_delete_with_couple,
+                    tableToDelete?.name ?: "",
+                    partnerTable.name,
+                    currentPreview.courseCount,
+                    currentPreview.noteCount
+                )
+            } else {
+                stringResource(
+                    Res.string.dialog_text_confirm_delete_with_counts,
+                    tableToDelete?.name ?: "",
+                    currentPreview.courseCount,
+                    currentPreview.noteCount
+                )
+            }
             val deleteSuccessMsg = stringResource(Res.string.toast_delete_table_success, tableToDelete?.name ?: "")
 
             // 危险操作统一走 AppDangerDialog
@@ -465,18 +495,34 @@ fun ManageCourseTablesScreen(
                 onDismissRequest = {
                     showDeleteConfirmDialog = false
                     tableToDelete = null
+                    deletePreview = null
                 },
                 title = dialogTitleConfirmDelete,
                 text = confirmDeleteText,
                 confirmText = actionDelete,
                 onConfirm = {
                     val target = tableToDelete
+                    val expectedIds = currentPreview.targetIds
                     showDeleteConfirmDialog = false
                     tableToDelete = null
+                    deletePreview = null
                     if (target != null) {
                         coroutineScope.launch {
-                            val deleted = viewModel.deleteCourseTable(target)
-                            ToastManager.show(if (deleted) deleteSuccessMsg else toastDeleteLastFailed)
+                            when (viewModel.deleteCourseTableChecked(target, expectedIds)) {
+                                com.shangkeschedule.data.repository.CourseTableRepository.DeleteTableOutcome.Deleted ->
+                                    ToastManager.show(deleteSuccessMsg)
+                                com.shangkeschedule.data.repository.CourseTableRepository.DeleteTableOutcome.LastTableBlocked ->
+                                    ToastManager.show(toastDeleteLastFailed)
+                                com.shangkeschedule.data.repository.CourseTableRepository.DeleteTableOutcome.ScopeChanged -> {
+                                    ToastManager.show(toastDeleteScopeChanged)
+                                    val refreshed = viewModel.previewDeleteCourseTable(target)
+                                    if (refreshed.tables.any { it.id == target.id }) {
+                                        tableToDelete = target
+                                        deletePreview = refreshed
+                                        showDeleteConfirmDialog = true
+                                    }
+                                }
+                            }
                         }
                     }
                 },
@@ -484,6 +530,7 @@ fun ManageCourseTablesScreen(
                 onDismiss = {
                     showDeleteConfirmDialog = false
                     tableToDelete = null
+                    deletePreview = null
                 }
             )
         }

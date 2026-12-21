@@ -243,9 +243,22 @@ class ManageCourseTablesViewModel(
      * 删除一个课表。
      * @param courseTable 要删除的课表对象。
      */
+    /** 读取删除课表时的完整关联范围与课程/笔记数量，供确认弹窗准确展示。 */
+    suspend fun previewDeleteCourseTable(courseTable: CourseTable): CourseTableRepository.DeleteTablePreview {
+        return courseTableRepository.previewDeleteCourseTable(courseTable)
+    }
+
     /** 删除课表（本人表级联其情侣表）；返回是否实际删除（剩余表不足时拒绝）。 */
     suspend fun deleteCourseTable(courseTable: CourseTable): Boolean {
         return courseTableRepository.deleteCourseTableAndResolveCurrent(courseTable)
+    }
+
+    /** 带确认范围核对的删除入口：范围变动时中止并返回 ScopeChanged。 */
+    suspend fun deleteCourseTableChecked(
+        courseTable: CourseTable,
+        expectedDeletedIds: Set<String>
+    ): CourseTableRepository.DeleteTableOutcome {
+        return courseTableRepository.deleteCourseTableChecked(courseTable, expectedDeletedIds)
     }
 }
 

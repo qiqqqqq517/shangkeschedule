@@ -3,12 +3,17 @@ package com.shangkeschedule.ui.settings.backup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.api.webdav.WebDavConfig
+import com.shangkeschedule.data.api.webdav.WebDavUrlValidation
+import com.shangkeschedule.data.api.webdav.validateWebDavUrl
 import com.shangkeschedule.data.repository.ApiConfigRepository
 import com.shangkeschedule.data.repository.AppBackupPackage
 import com.shangkeschedule.data.repository.BackupMeta
 import com.shangkeschedule.data.repository.BackupModule
 import com.shangkeschedule.data.repository.BackupRepository
+import com.shangkeschedule.data.repository.WebDavStorageSummary
 import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.FileExportStatus
+import com.shangkeschedule.tool.MAX_BACKUP_ZIP_BYTES
 import com.shangkeschedule.tool.ZipUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -37,9 +42,14 @@ import shangkeschedule.shared.generated.resources.backup_err_connect_failed
 import shangkeschedule.shared.generated.resources.backup_err_corrupted
 import shangkeschedule.shared.generated.resources.backup_err_empty
 import shangkeschedule.shared.generated.resources.backup_err_local_export_failed
+import shangkeschedule.shared.generated.resources.backup_err_local_zip_too_large
+import shangkeschedule.shared.generated.resources.backup_err_missing_modules
 import shangkeschedule.shared.generated.resources.backup_err_restore_failed_prefix
 import shangkeschedule.shared.generated.resources.backup_err_upload_failed
 import shangkeschedule.shared.generated.resources.backup_warn_restore_partial
+import shangkeschedule.shared.generated.resources.backup_webdav_invalid_url
+import shangkeschedule.shared.generated.resources.backup_webdav_legacy_insecure_warning
+import shangkeschedule.shared.generated.resources.backup_webdav_prune_done
 import shangkeschedule.shared.generated.resources.error_op_failed
 import shangkeschedule.shared.generated.resources.error_webdav_unconfigured
 import kotlin.random.Random
@@ -60,9 +70,12 @@ data class BackupUiState(
     val username: String = "",
     val rootPath: String = "ShangKeSchedule",
     val hasSavedPassword: Boolean = false,
+    val allowInsecureHttp: Boolean = false,
+    val legacyInsecureWarning: Boolean = false,
     val autoSyncEnabled: Boolean = false,
     val isTesting: Boolean = false,
     val isBusy: Boolean = false,
+    val snapshotSummary: WebDavStorageSummary? = null,
     val testResult: TestResult = TestResult.Idle
 )
 
@@ -104,13 +117,17 @@ class BackupViewModel(
                 config to autoSyncEnabled
             }.collectLatest { (config, autoSyncEnabled) ->
                 cachedConfig = config
+                val needsLegacyWarning = config != null &&
+                    validateWebDavUrl(config.baseUrl, config.allowInsecureHttp) is WebDavUrlValidation.RequiresInsecureConfirmation
                 _uiState.update { state ->
                     state.copy(
                         baseUrl = config?.baseUrl ?: "",
                         username = config?.username ?: "",
                         rootPath = config?.rootPath ?: "ShangKeSchedule",
                         hasSavedPassword = !config?.password.isNullOrBlank(),
-                        autoSyncEnabled = autoSyncEnabled && config != null
+                        allowInsecureHttp = config?.allowInsecureHttp ?: false,
+                        legacyInsecureWarning = needsLegacyWarning,
+                        autoSyncEnabled = autoSyncEnabled && config != null && !needsLegacyWarning
                     )
                 }
             }
@@ -127,13 +144,38 @@ class BackupViewModel(
      * @param pwd 密码（留空时优先使用已缓存的密码）
      * @param rootPath 备份根路径
      */
-    fun testWebDavConnection(baseUrl: String, username: String, pwd: String, rootPath: String) {
+    fun testWebDavConnection(
+        baseUrl: String,
+        username: String,
+        pwd: String,
+        rootPath: String,
+        allowInsecureHttp: Boolean = false
+    ) {
         viewModelScope.launch {
             _uiState.update { it.copy(isTesting = true, testResult = TestResult.Idle) }
+            val trimmedUrl = baseUrl.trim()
+            val validation = validateWebDavUrl(trimmedUrl, allowInsecureHttp)
+            if (validation is WebDavUrlValidation.Invalid ||
+                validation is WebDavUrlValidation.RequiresInsecureConfirmation
+            ) {
+                val msg = if (validation is WebDavUrlValidation.RequiresInsecureConfirmation) {
+                    getString(Res.string.backup_webdav_legacy_insecure_warning)
+                } else {
+                    getString(Res.string.backup_webdav_invalid_url)
+                }
+                _uiState.update { it.copy(isTesting = false, testResult = TestResult.Error(msg)) }
+                return@launch
+            }
             val finalPassword = if (pwd.isEmpty()) cachedConfig?.password ?: "" else pwd.trim()
             val processedRootPath = rootPath.trim().removeSuffix("/")
 
-            val testConfig = WebDavConfig(baseUrl.trim(), username.trim(), finalPassword, processedRootPath)
+            val testConfig = WebDavConfig(
+                baseUrl = trimmedUrl,
+                username = username.trim(),
+                password = finalPassword,
+                rootPath = processedRootPath,
+                allowInsecureHttp = allowInsecureHttp
+            )
             val testClient = apiConfigRepository.createWebDavClient(testConfig)
 
             val isConnected = testClient?.ensureRootDirectoryExists() ?: false
@@ -320,11 +362,50 @@ class BackupViewModel(
         }
     }
 
+    /** 刷新云端 WebDAV 快照列表与占用统计。 */
+    fun refreshWebDavSnapshots() {
+        viewModelScope.launch {
+            val result = backupRepository.listWebDavSnapshots()
+            result.onSuccess { summary ->
+                _uiState.update { it.copy(snapshotSummary = summary) }
+            }
+        }
+    }
+
+    /** 按默认保留策略手动清理多余的 WebDAV 历史快照。 */
+    fun pruneWebDavSnapshots() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
+            val result = backupRepository.pruneOldWebDavSnapshots()
+            val updatedSummary = backupRepository.listWebDavSnapshots().getOrNull()
+            _uiState.update { state ->
+                state.copy(
+                    isBusy = false,
+                    snapshotSummary = updatedSummary ?: state.snapshotSummary,
+                    testResult = result.fold(
+                        onSuccess = { count -> TestResult.PartialSuccess(getString(Res.string.backup_webdav_prune_done, count)) },
+                        onFailure = { TestResult.Error(it.message ?: getString(Res.string.backup_err_upload_failed)) }
+                    )
+                )
+            }
+        }
+    }
+
+    /** 通知 ViewModel 本地保存对话框与实际落盘写入的最终结果。 */
+    fun onLocalExportResult(status: FileExportStatus) {
+        viewModelScope.launch {
+            val next = when (status) {
+                FileExportStatus.SAVED -> TestResult.Success
+                FileExportStatus.CANCELLED -> TestResult.Idle
+                FileExportStatus.FAILED -> TestResult.Error(getString(Res.string.backup_err_local_export_failed))
+            }
+            _uiState.update { it.copy(isBusy = false, testResult = next) }
+        }
+    }
+
     /**
-     * 将软件数据全量导出至本地 Zip 压缩流
-     *
-     * @param sink 用于接收导出的 Zip 字节数据的输出流（BufferedSink）
-     * @return 导出成功返回 `true`，失败或无数据返回 `false`
+     * 将软件数据全量打包至本地 Zip 压缩流（此时仅写入中间流，**不得**置为成功；
+     * 实际落盘完成后由 [onLocalExportResult] 更新最终状态）。
      */
     suspend fun exportToLocalZip(sink: BufferedSink): Boolean = withContext(Dispatchers.IO) {
         _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
@@ -346,8 +427,12 @@ class BackupViewModel(
             }
 
             val zipBytes = ZipUtils.createZip(entries)
-            if (zipBytes.isEmpty()) {
-                val exportFailMsg = getString(Res.string.backup_err_local_export_failed)
+            if (zipBytes.isEmpty() || zipBytes.size.toLong() > MAX_BACKUP_ZIP_BYTES) {
+                val exportFailMsg = if (zipBytes.size.toLong() > MAX_BACKUP_ZIP_BYTES) {
+                    getString(Res.string.backup_err_local_zip_too_large)
+                } else {
+                    getString(Res.string.backup_err_local_export_failed)
+                }
                 _uiState.update { it.copy(isBusy = false, testResult = TestResult.Error(exportFailMsg)) }
                 return@withContext false
             }
@@ -355,13 +440,41 @@ class BackupViewModel(
             sink.write(zipBytes)
             sink.flush()
 
-            _uiState.update { it.copy(isBusy = false, testResult = TestResult.Success) }
+            // 仅写入内存/中间流时保持 Idle，待目标文件实际写入并关闭成功后再标记 Success
+            _uiState.update { it.copy(isBusy = false, testResult = TestResult.Idle) }
             true
         } catch (e: Exception) {
             AppLog.e(TAG, "本地导出失败", e)
             val exportFailMsg = getString(Res.string.backup_err_local_export_failed)
             _uiState.update { it.copy(isBusy = false, testResult = TestResult.Error(exportFailMsg)) }
             false
+        }
+    }
+
+    /** 从本地已流式落盘的临时 ZIP 文件恢复应用数据，并在结束后始终删除该临时文件。 */
+    suspend fun importFromLocalZipFile(tempZipPath: Path): Boolean = withContext(Dispatchers.IO) {
+        _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
+        try {
+            val fileSize = FileSystem.SYSTEM.metadataOrNull(tempZipPath)?.size ?: 0L
+            if (fileSize <= 0L) throw Exception(getString(Res.string.backup_err_corrupted))
+            if (fileSize > MAX_BACKUP_ZIP_BYTES) throw Exception(getString(Res.string.backup_err_local_zip_too_large))
+            restoreFromZipFileLocked(tempZipPath)
+        } catch (e: Exception) {
+            val errMsg = e.message ?: ""
+            val failPrefix = getString(Res.string.backup_err_restore_failed_prefix, errMsg)
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    testResult = TestResult.Error(failPrefix)
+                )
+            }
+            false
+        } finally {
+            try {
+                FileSystem.SYSTEM.delete(tempZipPath)
+            } catch (cleanupError: Exception) {
+                AppLog.w(TAG, "删除临时备份文件失败", cleanupError)
+            }
         }
     }
 
@@ -379,72 +492,20 @@ class BackupViewModel(
             "backup_import_${Random.nextLong(100000, 999999)}.zip"
 
         try {
-            // 将输入流转存为本地临时压缩包文件以便读取 ZipFS
+            val tooLargeMsg = getString(Res.string.backup_err_local_zip_too_large)
+            // 带上限流式转存到临时文件，防止超大流写满磁盘
             FileSystem.SYSTEM.sink(tempZipPath).buffer().use { sink ->
-                sink.writeAll(source)
-            }
-
-            var meta: BackupMeta? = null
-            val payloadMap = mutableMapOf<String, ByteArray>()
-
-            // 提前取出，供解压上限校验复用
-            val corruptedMsg = getString(Res.string.backup_err_corrupted)
-
-            // 使用 Okio ZipFileSystem 读取解压，并在删除临时文件前关闭文件系统
-            val zipFs = FileSystem.SYSTEM.openZip(tempZipPath)
-            try {
-                val filesInZip = zipFs.list("/".toPath())
-                var totalPayloadBytes = 0L
-                for (filePath in filesInZip) {
-                    val fileName = filePath.name
-                    when {
-                        fileName == "meta.json" -> {
-                            val content = zipFs.read(filePath) { readUtf8() }
-                            meta = Json.decodeFromString(BackupMeta.serializer(), content)
-                        }
-                        fileName.endsWith(".cbor") -> {
-                            val key = fileName.removeSuffix(".cbor")
-                            // FIX: 分块读取并对单条/累计解压大小设限，
-                            // 避免损坏或恶意备份包用超大条目一次性耗尽内存（zip 炸弹）
-                            val bytes = zipFs.read(filePath) {
-                                val chunkBuffer = okio.Buffer()
-                                var entryBytes = 0L
-                                while (true) {
-                                    val read = read(chunkBuffer, BACKUP_READ_CHUNK_BYTES)
-                                    if (read == -1L) break
-                                    entryBytes += read
-                                    if (entryBytes > MAX_BACKUP_ENTRY_BYTES) {
-                                        throw Exception(corruptedMsg)
-                                    }
-                                }
-                                chunkBuffer.readByteArray()
-                            }
-                            totalPayloadBytes += bytes.size
-                            if (totalPayloadBytes > MAX_BACKUP_TOTAL_BYTES) {
-                                throw Exception(corruptedMsg)
-                            }
-                            payloadMap[key] = bytes
-                        }
-                    }
+                val buffer = okio.Buffer()
+                var total = 0L
+                while (true) {
+                    val read = source.read(buffer, BACKUP_READ_CHUNK_BYTES)
+                    if (read == -1L) break
+                    total += read
+                    if (total > MAX_BACKUP_ZIP_BYTES) throw IllegalStateException(tooLargeMsg)
+                    sink.write(buffer, read)
                 }
-            } finally {
-                zipFs.close()
             }
-
-            val finalMeta = meta ?: throw Exception(corruptedMsg)
-
-            if (payloadMap.isEmpty()) {
-                throw Exception(corruptedMsg)
-            }
-
-            val availableModules = finalMeta.modules.filter { payloadMap.containsKey(it.key) }
-            val safeMeta = finalMeta.copy(modules = availableModules)
-
-            val packageObj = AppBackupPackage(safeMeta, payloadMap)
-            backupRepository.restoreFullSoftwareBackup(packageObj).getOrThrow()
-
-            _uiState.update { it.copy(isBusy = false, testResult = TestResult.Success) }
-            true
+            restoreFromZipFileLocked(tempZipPath)
         } catch (e: Exception) {
             val errMsg = e.message ?: ""
             val failPrefix = getString(Res.string.backup_err_restore_failed_prefix, errMsg)
@@ -456,14 +517,83 @@ class BackupViewModel(
             }
             false
         } finally {
-            // FIX: 无论成功、失败还是中途抛异常，都必须删除临时压缩包。
-            // 原先只在正常路径 delete，异常时会在 SYSTEM_TEMPORARY_DIRECTORY 残留备份明文副本。
             try {
                 FileSystem.SYSTEM.delete(tempZipPath)
             } catch (cleanupError: Exception) {
                 AppLog.w(TAG, "删除临时备份文件失败", cleanupError)
             }
         }
+    }
+
+    private suspend fun restoreFromZipFileLocked(tempZipPath: Path): Boolean {
+        var meta: BackupMeta? = null
+        val payloadMap = mutableMapOf<String, ByteArray>()
+        val corruptedMsg = getString(Res.string.backup_err_corrupted)
+
+        val zipFs = FileSystem.SYSTEM.openZip(tempZipPath)
+        try {
+            val filesInZip = zipFs.list("/".toPath())
+            var totalPayloadBytes = 0L
+            for (filePath in filesInZip) {
+                val fileName = filePath.name
+                when {
+                    fileName == "meta.json" -> {
+                        val content = zipFs.read(filePath) { readUtf8() }
+                        meta = Json.decodeFromString(BackupMeta.serializer(), content)
+                    }
+                    fileName.endsWith(".cbor") -> {
+                        val key = fileName.removeSuffix(".cbor")
+                        val bytes = zipFs.read(filePath) {
+                            val chunkBuffer = okio.Buffer()
+                            var entryBytes = 0L
+                            while (true) {
+                                val read = read(chunkBuffer, BACKUP_READ_CHUNK_BYTES)
+                                if (read == -1L) break
+                                entryBytes += read
+                                if (entryBytes > MAX_BACKUP_ENTRY_BYTES) {
+                                    throw Exception(corruptedMsg)
+                                }
+                            }
+                            chunkBuffer.readByteArray()
+                        }
+                        totalPayloadBytes += bytes.size
+                        if (totalPayloadBytes > MAX_BACKUP_TOTAL_BYTES) {
+                            throw Exception(corruptedMsg)
+                        }
+                        payloadMap[key] = bytes
+                    }
+                }
+            }
+        } finally {
+            zipFs.close()
+        }
+
+        val finalMeta = meta ?: throw Exception(corruptedMsg)
+        if (payloadMap.isEmpty()) throw Exception(corruptedMsg)
+
+        // 写入前校验清单声明的每个已知模块是否齐全，缺件即中止并列出缺失名称
+        val declaredKnownKeys = finalMeta.modules
+            .map { it.key }
+            .filter { key -> BackupModule.entries.any { it.key == key } }
+            .distinct()
+        val missingKeys = declaredKnownKeys.filter { key ->
+            val data = payloadMap[key]
+            data == null || data.isEmpty()
+        }
+        if (missingKeys.isNotEmpty()) {
+            throw IllegalStateException(
+                getString(Res.string.backup_err_missing_modules, missingKeys.joinToString(", "))
+            )
+        }
+
+        val filteredMeta = finalMeta.copy(
+            modules = finalMeta.modules.filter { info -> info.key in declaredKnownKeys }
+        )
+        val packageObj = AppBackupPackage(filteredMeta, payloadMap)
+        backupRepository.restoreFullSoftwareBackup(packageObj).getOrThrow()
+
+        _uiState.update { it.copy(isBusy = false, testResult = TestResult.Success) }
+        return true
     }
 }
 

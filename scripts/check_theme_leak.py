@@ -75,32 +75,123 @@ COMMENT_PREFIXES = ("//", "*", "/*", "*/")
 #   4. 枚举遍历 / 数据模型 —— 遍历 AppThemePreset.entries 供用户**选择**主题；
 #      ViewModel 的 preset 字段是 UI 状态数据；参数透传给上层皮肤与算法。
 #
-# 登记后，门禁把这 17 处标为「已判定」，只对**新增**的 B 类命中告警。
-# ⚠️ 登记表按「文件 + 行号 + 命中串」精确匹配：代码移动或改写会让条目失效，
-#    届时该处会重新出现在待判定列表里（这是有意的 —— 避免豁免被静默沿用）。
+# 登记后，门禁把这 17 处标为「已判定」，只对**新增或超出次数**的 B 类命中告警。
+# 按「文件 + 所在函数/类型 + 命中串 + 规范化语句 -> 期望匹配次数」登记：
+# 移动代码行号仍可通过；新增相同用途以外的引用或重复次数增加仍需审查。
 IDENTITY_REVIEWED = {
     # 1) 结构差异：三主题不同 Composable 实现
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", 191, "LocalThemePreset"),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", 192, "AppThemePreset."),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", 193, "AppThemePreset."),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", 434, "AppThemePreset."),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", 435, "AppThemePreset."),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", 436, "AppThemePreset."),
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", "ThemedLoadingIndicator", "LocalThemePreset", "when (LocalThemePreset.current) {"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", "ThemedLoadingIndicator", "AppThemePreset.", "AppThemePreset.SOFT -> SoftBreathingDots(animated = animated, modifier = modifier)"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", "ThemedLoadingIndicator", "AppThemePreset.", "AppThemePreset.CLAUDE -> ClaudeInkDot(animated = animated, modifier = modifier)"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.SOFT -> SoftTodaySkin"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.IOS -> Ios26TodaySkin"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.CLAUDE -> ClaudeTodaySkin"): 1,
     # 2) 取数据：主题名称文案
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/feedback/FeedbackScreen.kt", 197, "LocalThemePreset"),
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/feedback/FeedbackScreen.kt", "FeedbackScreen", "LocalThemePreset", "val themeLabel = stringResource(LocalThemePreset.current.labelRes)"): 1,
     # 3) 算法参数：色块条带/实底策略
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/components/CourseBlock.kt", 125, "LocalThemePreset"),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/components/CourseBlockColorUtil.kt", 82, "AppThemePreset."),
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/components/CourseBlock.kt", "CourseBlock", "LocalThemePreset", "val themePreset = LocalThemePreset.current"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/components/CourseBlockColorUtil.kt", "resolveCourseBlockColors", "AppThemePreset.", "val isStripTheme = themePreset == AppThemePreset.IOS || themePreset == AppThemePreset.SOFT"): 1,
     # 4) 枚举遍历 / 数据模型 / 参数透传
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/settings/appearance/AppearanceSettingsScreen.kt", 532, "AppThemePreset."),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", 44, "AppThemePreset."),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", 138, "AppThemePreset."),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/WeeklyScheduleScreen.kt", 1285, "LocalThemePreset"),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/settings/coursemanagement/CourseInstanceListScreen.kt", 248, "LocalThemePreset"),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", 218, "LocalThemePreset"),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", 381, "LocalThemePreset"),
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", 1896, "LocalThemePreset"),
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/settings/appearance/AppearanceSettingsScreen.kt", "AppearancePresetSelector", "AppThemePreset.", "AppThemePreset.entries.forEach { preset ->"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", "ThemeShareUiState", "AppThemePreset.", "val preset: AppThemePreset = AppThemePreset.default,"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", "apply", "AppThemePreset.", "appSettingsRepository.updateThemePreset(AppThemePreset.fromString(content.preset))"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/WeeklyScheduleScreen.kt", "ScheduleListViewBlock", "LocalThemePreset", "themePreset = LocalThemePreset.current,"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/settings/coursemanagement/CourseInstanceListScreen.kt", "CourseInstanceCard", "LocalThemePreset", "themePreset = LocalThemePreset.current,"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayScheduleScreen", "LocalThemePreset", "val themePreset = LocalThemePreset.current"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "LocalThemePreset", "val themePreset = presetOverride ?: LocalThemePreset.current"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayTomorrowCard", "LocalThemePreset", "themePreset = LocalThemePreset.current"): 1,
 }
+
+_DECL_START_RE = re.compile(
+    r"^(?:@[A-Za-z0-9_]+(?:\([^)]*\))?\s+)*"
+    r"(?:private |internal |public |protected |open |override |abstract |suspend |inline |data |enum |sealed |actual |expect )*"
+    r"(?:fun|class|object)\s+(?:<[^>]+>\s*)?(?:[A-Za-z0-9_]+\.)*([A-Za-z0-9_]+)\b"
+)
+
+
+def _normalize_stmt(s: str) -> str:
+    return re.sub(r"\s+", " ", s.strip())
+
+
+def _enclosing_scope_name(lines: list[str], line_idx: int) -> str:
+    """定位第 line_idx 行所在的最近具名函数或类型（支持多行签名，忽略注释与字符串内括号）。"""
+    scopes: list[tuple[int, str]] = []
+    pending_name: str | None = None
+    brace_depth = 0
+    paren_depth = 0
+    in_block_comment = False
+
+    def scan_code(raw: str) -> str:
+        nonlocal in_block_comment
+        out = []
+        i = 0
+        n = len(raw)
+        in_str = False
+        while i < n:
+            ch = raw[i]
+            nxt = raw[i + 1] if i + 1 < n else ""
+            if in_block_comment:
+                if ch == "*" and nxt == "/":
+                    in_block_comment = False
+                    i += 2
+                else:
+                    i += 1
+                continue
+            if in_str:
+                if ch == "\\" and i + 1 < n:
+                    i += 2
+                elif ch == '"':
+                    in_str = False
+                    i += 1
+                else:
+                    i += 1
+                continue
+            if ch == "/" and nxt == "/":
+                break
+            if ch == "/" and nxt == "*":
+                in_block_comment = True
+                i += 2
+                continue
+            if ch == '"':
+                in_str = True
+                i += 1
+                continue
+            out.append(ch)
+            i += 1
+        return "".join(out)
+
+    for idx in range(line_idx + 1):
+        code = scan_code(lines[idx])
+        stripped = code.strip()
+        if stripped and (not scopes or brace_depth == scopes[-1][0]) and paren_depth == 0:
+            m = _DECL_START_RE.match(stripped)
+            if m:
+                pending_name = m.group(1)
+
+        if idx == line_idx and pending_name is not None:
+            # 行本身处在主构造函数参数列表中（例如 data class Foo(val x = AppThemePreset.default)）
+            return pending_name
+
+        for ch in code:
+            if ch == "(":
+                paren_depth += 1
+            elif ch == ")":
+                paren_depth = max(0, paren_depth - 1)
+            elif ch == "{":
+                brace_depth += 1
+                if pending_name is not None and paren_depth == 0:
+                    scopes.append((brace_depth, pending_name))
+                    pending_name = None
+            elif ch == "}":
+                if scopes and brace_depth == scopes[-1][0]:
+                    scopes.pop()
+                brace_depth = max(0, brace_depth - 1)
+        if pending_name is not None and paren_depth == 0 and "=" in code and "{" not in code:
+            # 单行表达式函数或声明已结束，但当前行若非匹配行则丢弃
+            if idx < line_idx:
+                pending_name = None
+
+    return scopes[-1][1] if scopes else (pending_name or "<top>")
 
 
 def iter_kt(base: Path, exclude: Path | None = None):
@@ -130,9 +221,11 @@ def c1_theme_leak():
     - reviewed : B 类中**已在 IDENTITY_REVIEWED 登记**的（已判定为合法，仅展示）
     """
     branch, identity, mentions, reviewed = [], [], [], []
+    seen_counts: dict[tuple[str, str, str, str], int] = {}
     for path in iter_kt(UI_DIR, exclude=THEME_DIR):
         rel = path.relative_to(ROOT).as_posix()
-        for i, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, raw in enumerate(lines, 1):
             s = raw.strip()
             if not s or s.startswith("import "):
                 continue
@@ -144,10 +237,16 @@ def c1_theme_leak():
                 mentions.append(rec)
             elif kind == "branch":
                 branch.append(rec)
-            elif (rel, i, tok) in IDENTITY_REVIEWED:
-                reviewed.append(rec)
             else:
-                identity.append(rec)
+                scope_name = _enclosing_scope_name(lines, i - 1)
+                key = (rel, scope_name, tok, _normalize_stmt(s))
+                count = seen_counts.get(key, 0) + 1
+                seen_counts[key] = count
+                expected = IDENTITY_REVIEWED.get(key, 0)
+                if count <= expected:
+                    reviewed.append(rec)
+                else:
+                    identity.append(rec)
     return branch, identity, mentions, reviewed
 
 

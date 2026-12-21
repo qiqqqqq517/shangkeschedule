@@ -256,17 +256,24 @@ object ReminderEngine {
     // 灵动岛显示窗口
     // ---------------------------------------------------------------------
 
-    /** 灵动岛显示窗口：第一节课开始 − 提前量 → 最后一节课结束。 */
+    /** 灵动岛显示窗口：第一节课开始 − 提前量（保留实际开始日期，支持跨午夜）→ 最后一节课结束。 */
     data class IslandWindow(
         val date: LocalDate,
         val start: LocalTime,
-        val end: LocalTime
-    )
+        val end: LocalTime,
+        val startDate: LocalDate = date
+    ) {
+        val startDateTime: kotlinx.datetime.LocalDateTime
+            get() = kotlinx.datetime.LocalDateTime(startDate, start)
+
+        val endDateTime: kotlinx.datetime.LocalDateTime
+            get() = kotlinx.datetime.LocalDateTime(date, end)
+    }
 
     /**
      * 计算某天的灵动岛显示窗口；当天无有效课程返回 null。
      *
-     * 语义与原 `DynamicIslandManager.computeWindow` 一致，此处收敛为纯逻辑版本。
+     * 跨午夜提前提醒时保留前一日作为 [IslandWindow.startDate]，保证 startDateTime < endDateTime。
      */
     fun islandWindow(
         courses: List<WidgetCourse>,
@@ -280,9 +287,9 @@ object ReminderEngine {
         val starts = valid.mapNotNull { parseTime(it.startTime) }
         val ends = valid.mapNotNull { parseTime(it.endTime) }
         if (starts.isEmpty() || ends.isEmpty()) return null
-        // 窗口起点允许跨到前一日（凌晨第一节课 + 提前量），此处只回绕时刻、不影响窗口归属日
-        val start = shiftMinutes(starts.min(), -leadMinutes.coerceIn(LEAD_MINUTES_RANGE))?.time
-            ?: starts.min()
-        return IslandWindow(date, start, ends.max())
+        val shifted = shift(date, starts.min(), -leadMinutes.coerceIn(LEAD_MINUTES_RANGE))
+        val startDate = shifted?.first ?: date
+        val startTime = shifted?.second ?: starts.min()
+        return IslandWindow(date = date, start = startTime, end = ends.max(), startDate = startDate)
     }
 }
