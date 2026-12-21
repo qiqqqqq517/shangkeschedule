@@ -24,433 +24,325 @@ import shangkeschedule.shared.generated.resources.Poppins_SemiBold
 import shangkeschedule.shared.generated.resources.Res
 
 // ============================================================================
-// CLAUDE 主题（Anthropic / Claude 设计系统）
+// 书卷主题（CLAUDE · 藏书典籍 Editorial Archival）样式层
 //
-// 设计原则：
-// - 色板严格取自 Claude 设计系统的 primitive 阶梯（brand / text / bg / border / chart）
-// - 浅色 = 暖砂纸底（bg-100 #faf9f5）+ 白卡 + 赤陶主色 brand-500 #c96442
-// - 深色 = 暖炭底（bg-100 #262624）+ 亮赤陶主色 brand-500 #d97757
-// - 语义淡底色（soft）沿用 iOS tokens 的透明度约定：浅色 0x14 / 深色 0x3D；
-//   设计系统自带 50 档色值的（success #f0f3ea、destructive #fcecea）直接取 50 档
-// - 圆角更克制（16dp 卡 / 12dp 胶囊），留白更宽松（20dp 页边距）
-// - 字体：UI = Poppins，标题 = Newsreader（衬线），正文 = Lora（阅读衬线）
+// 全量焕新设计语言：
+// - 色板 = 手工宣纸米黄底（#F3EDE1）+ 象牙书页卡（#FAF6EE）+ 朱砂印泥暗红主色（#8E2B25）
+//          + 黛青钢蓝次色（#2A4B5C）；深色为深夜书斋沉香古墨褐（#181310）。
+// - 材质 = 纯粹纸张实底 + 1dp 刊物装订细线，去多余彩色大渐变。
+// - 圆角 = 锐利典籍书页阶梯：Hero 10 / 抽屉 14 / 卡片 8 / 控件 6 / 小标 4。
+// - 字体 = 标题 Newsreader 衬线 34sp，正文 Lora 阅读衬线，UI Poppins。
 // ============================================================================
 
 // --- 浅色 primitive ---------------------------------------------------------
 
-private val ClaudeBrand50 = Color(0xFFFBF2ED)
-private val ClaudeBrand400 = Color(0xFFC05A3A)
-private val ClaudeBrand500 = Color(0xFF9A4938)
-/**
- * 徽标底色（角标数字背景）。**与 `ClaudeBrand500` 分开** —— 后者是**主色**
- * （primary + 渐变起点），改它会连带重派生整套 Material 配色，影响面远大于角标。
- * 角标是 `labelSmall` 真实文本（白字），需 ≥4.5:1；`#C96442` 仅 3.90:1，
- * 取同色相的 `#A04A2E` 后实测 5.98:1。
- */
-private val ClaudeBadgeBrand500 = Color(0xFFA04A2E)
-private val ClaudeBrand600 = Color(0xFFB0562F)
-private val ClaudeBrand800 = Color(0xFF753A22)
+private val ClaudeBrand50 = Color(0xFFF5E5E2)
+private val ClaudeBrand400 = Color(0xFF6D2220)
+private val ClaudeBrand500 = Color(0xFF8E2B25)
+private val ClaudeBadgeBrand500 = Color(0xFF8E2B25)
+private val ClaudeBrand600 = Color(0xFF8A4E1F)
+private val ClaudeBrand800 = Color(0xFF5E1A16)
 
-// 书卷次级文字色。原 `#6E6D68` 在浅色档的**输入底**（inputBg = bg-300 #EDE9DE）上仅 4.27:1，
-// 低于 WCAG 2.2 AA 的 4.5:1 —— 输入框内的占位符/标签偏弱。
-// 现取 `#66655F`（沿原色相向暗位移，保持书卷的低对比暖调不变）。
-// 运行时探针实测：书卷浅色在 pageBg / cardBg / cardBgElevated / inputBg / navBarBg
-// 上分别为 **5.55 / 5.31 / 5.85 / 4.82 / 5.31**，全部 ≥4.5。
-private val ClaudeText500 = Color(0xFF6C6156)
-private val ClaudeText600 = Color(0xFF535146)
-private val ClaudeText700 = Color(0xFF46443B)
-private val ClaudeText800 = Color(0xFF382F29)
-private val ClaudeText900 = Color(0xFF28261B)
+private val ClaudeText500 = Color(0xFF5F5346)
+private val ClaudeText700 = Color(0xFF3D332B)
+private val ClaudeText800 = Color(0xFF241C16)
 
-private val ClaudeBg50 = Color(0xFFFFFFFF)
-private val ClaudeBg100 = Color(0xFFF7F3EB)
-private val ClaudeBg200 = Color(0xFFFFFCF6)
-private val ClaudeBg300 = Color(0xFFEAE2D6)
+private val ClaudeBg50 = Color(0xFFFFFCF6)
+private val ClaudeBg100 = Color(0xFFF3EDE1)
+private val ClaudeBg200 = Color(0xFFFAF6EE)
+private val ClaudeBg300 = Color(0xFFE6DECE)
 
-private val ClaudeBorder300 = Color(0xFFDAD9D4)
+private val ClaudeBorder300 = Color(0xFFCFC4B0)
+private val ClaudeOutlineLight = Color(0xFF7A6E5C)
+private val ClaudeOutlineVariantLight = Color(0xFFC9BEAA)
 
-private val ClaudeIcon900 = Color(0xFF141413)
-
-private val ClaudeSecondaryLight = Color(0xFFE9E6DC)
-private val ClaudeSuccess500 = Color(0xFF788C5D)
-private val ClaudeSuccess50 = Color(0xFFF0F3EA)
-private val ClaudeError500 = Color(0xFFD64545)
-private val ClaudeError50 = Color(0xFFFCECEA)
-
-/** chart-2 紫罗兰：设计系统的图表强调色，同时充当 tertiary / info 色相。
- * 浅色档 `#775CD0`：压 brand-50 / 卡片淡底 4.51（`#7B5FD6` 仅 4.29，原 #9C87F5 2.47）。
- * 深色档另有 `ClaudeDarkChart2`（深底压卡需更亮，深浅不再共用一值）。 */
-private val ClaudeChart2 = Color(0xFF775CD0)
-private val ClaudeChart4 = Color(0xFFDBD3F0)
+private val ClaudeSecondaryLight = Color(0xFF2A4B5C)
+private val ClaudeSecondaryContainerLight = Color(0xFFE1EAEE)
+private val ClaudeSuccess500 = Color(0xFF3F5B35)
+private val ClaudeSuccess50 = Color(0xFFE5ECE0)
+private val ClaudeTertiary500 = Color(0xFF4B633F)
+private val ClaudeTertiary50 = Color(0xFFE6EDE1)
+private val ClaudeError500 = Color(0xFF9E2520)
+private val ClaudeError50 = Color(0xFFF7E3E1)
 
 // --- 深色 primitive ---------------------------------------------------------
 
-private val ClaudeDarkBrand50 = Color(0xFF3A2A22)
-// 深色主色 `#CE7E65`：深字（#141413）压主色 5.97、主色字压卡片（#2C2C2B）4.52，双达标。
-// （并行高对比版 `#C05A3A` 深字仅 4.18 不达标，属回归；旧版 `#D97757` 深字 5.90 但压卡 3.63 不达标。）
-private val ClaudeDarkBrand500 = Color(0xFFE3A18B)
-private val ClaudeDarkBrand600 = Color(0xFFE3A18B)
-private val ClaudeDarkBrand900 = Color(0xFFF8E3D8)
-// 深色 chart-2 / danger：深底上需比浅色档更亮才能压卡 ≥4.5。
-private val ClaudeDarkChart2 = Color(0xFF9B85E0)   // 压卡 4.54（深浅共用 #775CD0 仅 2.96）
-private val ClaudeDarkError = Color(0xFFF26464)     // 压卡 4.51（#EF4444 仅 3.71）
+private val ClaudeDarkBrand50 = Color(0xFF3B201C)
+private val ClaudeDarkBrand500 = Color(0xFFE4897B)
+private val ClaudeDarkBrand600 = Color(0xFFE0A978)
+private val ClaudeDarkBrand900 = Color(0xFFFAD5CE)
+private val ClaudeDarkOnPrimary = Color(0xFF1D0F0C)
 
-private val ClaudeDarkText500 = Color(0xFFC4B6A7)
-private val ClaudeDarkText800 = Color(0xFFF3EADF)
-private val ClaudeDarkText900 = Color(0xFFFAF9F5)
+private val ClaudeDarkText500 = Color(0xFFBFAEA0)
+private val ClaudeDarkText800 = Color(0xFFF4ECE0)
 
-private val ClaudeDarkBg100 = Color(0xFF241F1C)
-private val ClaudeDarkBg200 = Color(0xFF302923)
-private val ClaudeDarkBg300 = Color(0xFF3B322B)
-private val ClaudeDarkBg400 = Color(0xFF4A4036)
+private val ClaudeDarkBg100 = Color(0xFF181310)
+private val ClaudeDarkBg200 = Color(0xFF221C17)
+private val ClaudeDarkBg300 = Color(0xFF2C241E)
+private val ClaudeDarkBg400 = Color(0xFF362C24)
 
-private val ClaudeDarkBorder300 = Color(0xFF3E3E38)
+private val ClaudeDarkBorder300 = Color(0xFF3E332A)
+private val ClaudeDarkOutline = Color(0xFF847563)
+private val ClaudeDarkOutlineVariant = Color(0xFF463A30)
 
-private val ClaudeDarkSuccess500 = Color(0xFF8CA06F)
-private val ClaudeDarkSuccess50 = Color(0xFF232A1C)
-private val ClaudeDarkError500 = Color(0xFFEF4444)
-private val ClaudeDarkError50 = Color(0xFF3A1F1F)
+private val ClaudeDarkSecondary = Color(0xFF8EB6C7)
+private val ClaudeDarkSecondaryContainer = Color(0xFF1E2F36)
+private val ClaudeDarkSuccess500 = Color(0xFF9DBB8E)
+private val ClaudeDarkSuccess50 = Color(0xFF222E1D)
+private val ClaudeDarkError500 = Color(0xFFF08078)
+private val ClaudeDarkError50 = Color(0xFF3B1E1B)
 
-/**
- * CLAUDE 预设锁定的 M3 ColorScheme（浅色）。
- * 绕过 MaterialKolor 派生，primary 严格锁定赤陶 brand-500；
- * 容器色按设计系统 50 档暖砂淡底推导，结构色由 withAppSurfaces 统一映射。
- */
 fun claudeLightColorScheme(): ColorScheme = lightColorScheme(
-    primary = ClaudeBrand500,             // brand-500 #c96442
-    onPrimary = Color(0xFFFFFFFF),        // primary-foreground
-    primaryContainer = ClaudeBrand50,     // brand-50 #fbf2ed（暖砂淡底）
-    onPrimaryContainer = ClaudeBrand800,  // brand-800 #753a22
-    secondary = ClaudeSecondaryLight,     // #e9e6dc
-    onSecondary = ClaudeText800,
-    secondaryContainer = ClaudeBg300,     // bg-300 淡一档
-    onSecondaryContainer = ClaudeText700, // text-700
-    tertiary = ClaudeChart2,              // chart-2 #9c87f5
-    onTertiary = ClaudeText900,           // text-900（紫罗兰上取深字，保证对比度）
-    tertiaryContainer = ClaudeChart4,     // chart-4 #dbd3f0
-    onTertiaryContainer = ClaudeText800,  // text-800
-    error = ClaudeError500,               // #d64545
+    primary = ClaudeBrand500,
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = ClaudeBrand50,
+    onPrimaryContainer = ClaudeBrand800,
+    secondary = ClaudeSecondaryLight,
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = ClaudeSecondaryContainerLight,
+    onSecondaryContainer = Color(0xFF19313D),
+    tertiary = ClaudeTertiary500,
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = ClaudeTertiary50,
+    onTertiaryContainer = Color(0xFF2A3D22),
+    error = ClaudeError500,
     onError = Color(0xFFFFFFFF),
-    errorContainer = ClaudeError50,       // error-50 #fcecea
-    onErrorContainer = Color(0xFF7F2222)  // 派生：error-500 加深，保证 50 档底上的对比度
+    errorContainer = ClaudeError50,
+    onErrorContainer = Color(0xFF661411)
 )
 
-/**
- * CLAUDE 预设锁定的 M3 ColorScheme（深色）。
- */
 fun claudeDarkColorScheme(): ColorScheme = darkColorScheme(
-    primary = ClaudeDarkBrand500,             // brand-500 (dark) #ce7e65（深字压 5.97 / 压卡 4.52）
-    onPrimary = ClaudeIcon900,                // primary-foreground (dark) = #141413
-    primaryContainer = ClaudeDarkBrand50,     // brand-50 (dark) #3a2a22
-    onPrimaryContainer = ClaudeDarkBrand900,  // brand-900 (dark) #f8e3d8
-    secondary = ClaudeDarkText900,            // text-900 (dark) #faf9f5
-    onSecondary = ClaudeDarkText800,
-    secondaryContainer = ClaudeDarkBorder300, // border-300 (dark) #3e3e38
-    onSecondaryContainer = ClaudeDarkText900,
-    tertiary = ClaudeDarkChart2,              // chart-2 深色档（深底压卡 ≥4.5）
-    onTertiary = ClaudeIcon900,               // #141413
-    tertiaryContainer = ClaudeDarkBorder300,
-    onTertiaryContainer = ClaudeChart4,       // chart-4 #dbd3f0
-    error = ClaudeDarkError,                  // #f26464（深底压卡 ≥4.5）
-    onError = ClaudeIcon900,
-    errorContainer = ClaudeDarkError50,       // error-50 (dark) #3a1f1f
-    onErrorContainer = ClaudeError50          // error-50 (light) #fcecea
+    primary = ClaudeDarkBrand500,
+    onPrimary = ClaudeDarkOnPrimary,
+    primaryContainer = ClaudeDarkBrand50,
+    onPrimaryContainer = ClaudeDarkBrand900,
+    secondary = ClaudeDarkSecondary,
+    onSecondary = Color(0xFF0E1C22),
+    secondaryContainer = ClaudeDarkSecondaryContainer,
+    onSecondaryContainer = Color(0xFFCCE3EC),
+    tertiary = ClaudeDarkSuccess500,
+    onTertiary = Color(0xFF121C0E),
+    tertiaryContainer = ClaudeDarkSuccess50,
+    onTertiaryContainer = Color(0xFFD5E6CC),
+    error = ClaudeDarkError500,
+    onError = Color(0xFF2B0E0C),
+    errorContainer = ClaudeDarkError50,
+    onErrorContainer = Color(0xFFFCD2CF)
 )
 
-/**
- * CLAUDE 浅色 tokens：逐项对齐 Claude 设计系统语义层。
- * 结构色（页面/卡片/输入/分隔）取 bg 与 border 阶梯，语义色取 brand / success / destructive。
- */
 fun claudeLightAppColorTokens(): AppColorTokens = AppColorTokens(
-    // 页面与容器 —— 暖砂纸底 + 白卡 + 略深的嵌入底
-    pageBg = ClaudeBg100,                     // bg-100 #faf9f5
-    cardBg = ClaudeBg200,                     // bg-200 #f5f4ef
-    cardBgElevated = ClaudeBg50,              // bg-50 #ffffff（浮起卡）
-    inputBg = ClaudeBg300,                    // bg-300 #ede9de（输入/嵌入底）
-    divider = ClaudeBorder300,                // border-300 #dad9d4
-    // 与 `SettingsDividerColor.SCRIM` 的既有硬编码逐位一致（保证书卷像素零变化）：
-    // 浅色 6% 压黑 / 深色 8% 压白
-    dividerSoft = Color(0x0F000000),
-    // A1/C3：M3 描边角色显式声明（沿用 Material 基线，与 data class 默认值逐位相同）
-    outline = MaterialBaselineOutline,
-    outlineVariant = MaterialBaselineOutlineVariant,
-    // 文本 —— text 阶梯三级
-    textPrimary = ClaudeText800,              // text-800 #3d3929
-    textSecondary = ClaudeText500,            // text-500 #6e6d68
-    textOnPrimary = Color(0xFFFFFFFF),        // primary-foreground
-    // 语义色对 —— 主色 = brand-500，淡底 = brand-50
-    primary = ClaudeBrand500,                 // brand-500 #c96442
-    primarySoft = ClaudeBrand50,              // brand-50 #fbf2ed
-    success = ClaudeSuccess500,               // #788c5d
-    successSoft = ClaudeSuccess50,            // success-50 #f0f3ea
-    info = ClaudeChart2,                      // 设计系统无 info 色相，取 chart-2 紫罗兰（图表强调色）
-    infoSoft = Color(0x149C87F5),             // 浅色 0x14 淡底（iOS tokens 约定）
-    // 设计系统无独立 warning 色相，取 brand-600 暖赭 #b0562f（与赤陶主色同族但不撞色）
+    pageBg = ClaudeBg100,
+    cardBg = ClaudeBg200,
+    cardBgElevated = ClaudeBg50,
+    inputBg = ClaudeBg300,
+    divider = ClaudeBorder300,
+    dividerSoft = Color(0x14261E18),
+    outline = ClaudeOutlineLight,
+    outlineVariant = ClaudeOutlineVariantLight,
+    textPrimary = ClaudeText800,
+    textSecondary = ClaudeText500,
+    textOnPrimary = Color(0xFFFFFFFF),
+    primary = ClaudeBrand500,
+    primarySoft = ClaudeBrand50,
+    success = ClaudeSuccess500,
+    successSoft = ClaudeSuccess50,
+    info = ClaudeSecondaryLight,
+    infoSoft = Color(0xFFE0EAEF),
     warning = ClaudeBrand600,
-    warningSoft = Color(0x14B0562F),
-    // 设计系统无独立 amber 色相，取与 success 橄榄绿同族的暖赭金；
-    // `#806527`：压 8% 淡底 4.55（`#8A6D2A` 仅 4.03，原 #A8863C 2.87，WCAG AA）。
-    amber = Color(0xFF806527),
-    amberSoft = Color(0x14806527),
-    danger = ClaudeError500,                  // #d64545
-    dangerSoft = ClaudeError50,               // error-50 #fcecea
-    // 设计系统无 favorite 色相，取与赤陶同族的暖玫瑰 #c0506a（避开 destructive 红）
-    favorite = Color(0xFFC0506A),
-    favoriteSoft = Color(0x14C0506A),
-    // 头部渐变 —— 赤陶主色 → 浅赤陶（Theme 会同步为 colorScheme.primary 同源渐变）
+    warningSoft = Color(0xFFF5E8DC),
+    amber = Color(0xFF6E5218),
+    amberSoft = Color(0xFFF2EBD9),
+    danger = ClaudeError500,
+    dangerSoft = ClaudeError50,
+    favorite = Color(0xFF7E324D),
+    favoriteSoft = Color(0xFFF3E4EA),
     gradientStart = ClaudeBrand500,
     gradientEnd = ClaudeBrand400,
-    // 底部导航 / 徽标 —— 取 sidebar 语义色
-    navBarBg = Color(0xFFF5F4EE),             // sidebar #f5f4ee
-    navSelectedBg = ClaudeSecondaryLight,     // sidebar-accent #e9e6dc
-    badgeBg = ClaudeBadgeBrand500,             // brand-500 加深版，仅用于徽标（主色不受影响）
-    badgeFg = Color(0xFFFFFFFF),
-    // Snackbar —— 深底浅字（暖炭底 + 暖砂字）
-    snackbarBg = ClaudeText800,               // text-800 #3d3929
-    snackbarFg = ClaudeBg100,                 // bg-100 #faf9f5
-    // 阴影 —— 对齐设计系统 shadow-sm/md 的 rgba(0,0,0,.1)
-    shadow = Color(0x1A000000)
+    navBarBg = Color(0xF5F2EBDF),
+    navSelectedBg = Color(0x1E8E2B25),
+    badgeBg = ClaudeBadgeBrand500,
+    badgeFg = ClaudeBg200,
+    snackbarBg = ClaudeText800,
+    snackbarFg = ClaudeBg100,
+    shadow = Color(0x16241C16)
 )
 
-/**
- * CLAUDE 深色 tokens：同样的结构与语义，底色反转为暖炭；
- * 淡底沿用深色 0x3D 透明度约定（success / destructive 直接用设计系统的 50 档深色值）。
- */
-fun claudeDarkAppColorTokens(): AppColorTokens = run {
-    val primary = ClaudeDarkBrand500
-    AppColorTokens(
-        // 页面与容器 —— 暖炭三级
-        pageBg = ClaudeDarkBg100,             // bg-100 (dark) #262624
-        cardBg = ClaudeDarkBg200,             // bg-200 (dark) #2c2c2b
-        cardBgElevated = ClaudeDarkBg300,     // bg-300 (dark) #30302e
-        inputBg = ClaudeDarkBg400,            // bg-400 (dark) #3e3e38（比卡片亮一档，与浅色 bg-300 输入底对称）
-        divider = ClaudeDarkBorder300,        // border-300 (dark) #3e3e38
-        dividerSoft = Color(0x14FFFFFF),
-        // A1/C3：M3 描边角色显式声明（沿用 Material 基线，与 data class 默认值逐位相同）
-        outline = MaterialBaselineOutline,
-        outlineVariant = MaterialBaselineOutlineVariant,
-        // 文本 —— text 阶梯（深色 800 为近白）
-        textPrimary = ClaudeDarkText800,      // text-800 (dark) #f1f1ef
-        textSecondary = ClaudeDarkText500,    // text-500 (dark) #b7b5a9
-        textOnPrimary = ClaudeIcon900,        // primary-foreground (dark) #141413
-        // 语义色对 —— 深色 0x3D 淡底约定
-        primary = primary,                    // brand-500 (dark) #d97757
-        primarySoft = ClaudeDarkBrand50,      // brand-50 (dark) #3a2a22
-        success = ClaudeDarkSuccess500,       // #8ca06f
-        successSoft = ClaudeDarkSuccess50,    // success-50 (dark) #232a1c
-        info = ClaudeDarkChart2,              // chart-2 深色档（#9B85E0，压卡 4.54）
-        infoSoft = Color(0x3D9B85E0),
-        warning = ClaudeDarkBrand600,         // brand-600 (dark) #e08d6f
-        warningSoft = Color(0x3DE08D6F),
-        amber = Color(0xFFC7A45C),            // 浅色 #a8863c 在深底上提亮一档
-        amberSoft = Color(0x3DC7A45C),
-        danger = ClaudeDarkError,             // #f26464（压卡 4.51，#ef4444 深底仅 3.71）
-        dangerSoft = ClaudeDarkError50,       // error-50 (dark) #3a1f1f
-        favorite = Color(0xFFDA7E92),         // 浅色 #c0506a 在深底上提亮一档
-        favoriteSoft = Color(0x3DDA7E92),
-        // 头部渐变 —— 深色赤陶 → 亮赤陶
-        gradientStart = primary,
-        gradientEnd = ClaudeDarkBrand600,
-        // 底部导航 / 徽标 —— sidebar 语义色
-        navBarBg = Color(0xFF1F1E1D),         // sidebar (dark)
-        navSelectedBg = Color(0xFF0F0F0E),    // sidebar-accent (dark)
-        badgeBg = primary,
-        badgeFg = ClaudeIcon900,
-        // Snackbar —— 深色下同样保持深底浅字
-        snackbarBg = ClaudeDarkBg300,
-        snackbarFg = ClaudeDarkText800,
-        // 阴影 —— 深色下更重，靠层级区分
-        shadow = Color(0x66000000)
-    )
-}
+fun claudeDarkAppColorTokens(): AppColorTokens = AppColorTokens(
+    pageBg = ClaudeDarkBg100,
+    cardBg = ClaudeDarkBg200,
+    cardBgElevated = ClaudeDarkBg300,
+    inputBg = ClaudeDarkBg400,
+    divider = ClaudeDarkBorder300,
+    dividerSoft = Color(0x14F4ECE0),
+    outline = ClaudeDarkOutline,
+    outlineVariant = ClaudeDarkOutlineVariant,
+    textPrimary = ClaudeDarkText800,
+    textSecondary = ClaudeDarkText500,
+    textOnPrimary = ClaudeDarkOnPrimary,
+    primary = ClaudeDarkBrand500,
+    primarySoft = ClaudeDarkBrand50,
+    success = ClaudeDarkSuccess500,
+    successSoft = ClaudeDarkSuccess50,
+    info = ClaudeDarkSecondary,
+    infoSoft = ClaudeDarkSecondaryContainer,
+    warning = ClaudeDarkBrand600,
+    warningSoft = Color(0xFF382516),
+    amber = Color(0xFFDBC07C),
+    amberSoft = Color(0xFF332B16),
+    danger = ClaudeDarkError500,
+    dangerSoft = ClaudeDarkError50,
+    favorite = Color(0xFFDC93AB),
+    favoriteSoft = Color(0xFF361E27),
+    gradientStart = Color(0xFF4B211E),
+    gradientEnd = Color(0xFF2F3A40),
+    navBarBg = Color(0xF51E1814),
+    navSelectedBg = Color(0x29E4897B),
+    badgeBg = ClaudeDarkBrand500,
+    badgeFg = ClaudeDarkOnPrimary,
+    snackbarBg = ClaudeDarkBg300,
+    snackbarFg = ClaudeDarkText800,
+    shadow = Color(0x66000000)
+)
 
-/**
- * CLAUDE 形状 tokens：对齐设计系统 radius 阶梯
- * - card 16dp / heroCard 20dp（--radius 16 / --radius-xl 20）
- * - chip 12dp / chipSmall 8dp（--radius-md 12 / --radius-sm 8）
- * - menu 12dp、底部面板顶部 20dp
- * - 气泡沿用其它预设的非对称 6/18
- */
+/** 书卷形状 tokens：锐利藏书票书页阶梯（Hero 10dp / 抽屉 14dp / 卡片 8dp / 控件 6dp / 小标 4dp）。 */
 val claudeShapeTokens: AppShapeTokens = AppShapeTokens(
-    card = RoundedCornerShape(12.dp),
-    sheetTop = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-    chip = RoundedCornerShape(12.dp),
-    chipSmall = RoundedCornerShape(8.dp),
-    chipSmallRadius = 8.dp,
-    menu = RoundedCornerShape(12.dp),
+    card = RoundedCornerShape(8.dp),
+    sheetTop = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+    chip = RoundedCornerShape(6.dp),
+    chipSmall = RoundedCornerShape(4.dp),
+    chipSmallRadius = 4.dp,
+    menu = RoundedCornerShape(8.dp),
     capsule = RoundedCornerShape(50),
-    fab = RoundedCornerShape(50),
-    heroCard = RoundedCornerShape(18.dp),
-    // 同心：20 - 14（hero 内 padding）= 6dp
+    fab = RoundedCornerShape(14.dp),
+    heroCard = RoundedCornerShape(10.dp),
     heroCardInner = RoundedCornerShape(4.dp),
     bubble = RoundedCornerShape(
-        topStart = 6.dp,
-        topEnd = 18.dp,
-        bottomStart = 18.dp,
-        bottomEnd = 18.dp
+        topStart = 2.dp,
+        topEnd = 10.dp,
+        bottomStart = 10.dp,
+        bottomEnd = 10.dp
     )
 )
 
-/**
- * CLAUDE 间距 tokens。
- *
- * 全局 UI 优化批 1：三主题间距取值**统一** —— `cardGap` 12 → 16、`listGap` 20 → 24、
- * `settingsRowMinHeight` 48 → 52（书卷原本最紧，统一后与其他主题同呼吸节奏）。
- * 书卷的「宽松感」改由衬线字阶与大字号承担，不再靠压小间距实现。
- */
 val claudeSpacingTokens: AppSpacingTokens = AppSpacingTokens(
     pageHorizontal = 20.dp,
     cardGap = 16.dp,
     listGap = 24.dp,
     cardInner = 16.dp,
     rowMinHeight = 56.dp,
-    // A1/P2：设置列表行独立成 token —— 批 1 与通透 / 柔绘统一为 52dp
     settingsRowMinHeight = 52.dp,
     touchMin = 48.dp,
     chipIcon = 44.dp,
     fab = 56.dp,
     navBarHorizontal = 16.dp,
     navBarBottom = 4.dp,
-    // 留白节奏（批 1 新增）
     pageTop = 12.dp,
     sectionGap = 28.dp,
     sectionTitleGap = 10.dp,
     contentBottom = 32.dp
 )
 
-/**
- * CLAUDE 字阶 tokens：页面标题 28sp、行标题 18sp、正文 15sp、辅助 12–13sp。
- */
 val claudeTypeTokens: AppTypeTokens = AppTypeTokens(
     bigNumber = 28.sp,
-    hero = 34.sp,
-    sectionTitle = 18.sp,
+    hero = 36.sp,
+    sectionTitle = 17.sp,
     timeLabel = 12.sp,
     badge = 11.sp,
     pageTitle = 34.sp,
-    rowTitle = 18.sp,
-    // A1/P2：设置项行标题 15sp / Medium —— 此前是 SettingsScreen 里的 `if (isClaudePreset)` 分支，
-    // 现成为显式 token；书卷设置行比页面行标题更小更轻（Medium 而非 SemiBold）
+    rowTitle = 17.sp,
     settingsRowTitle = 15.sp,
     settingsRowTitleWeight = FontWeight.Medium,
     body = 15.sp,
     caption = 13.sp,
     hint = 12.sp,
     timeFeature = "tnum",
-    // 字重语义（批 1 新增）：标题 SemiBold（衬线标题需有分量）、正文 Normal、辅助 Medium
     titleWeight = FontWeight.SemiBold,
     bodyWeight = FontWeight.Normal,
     captionWeight = FontWeight.Medium,
-    // 强调字重：三主题同值 Bold（书卷衬线在 Bold 下仍有足够字面差异）
     emphasisWeight = FontWeight.Bold
 )
 
-/** 书卷图标尺寸 tokens（批 1 新增）：三档 16 / 20 / 24。 */
 val claudeIconTokens: AppIconTokens = AppIconTokens(
     small = 16.dp,
     medium = 20.dp,
     large = 24.dp
 )
 
-/** 书卷页头 tokens（批 1 新增）：28sp SemiBold 衬线大标题，字距归零（衬线不适用负字距）。 */
 val claudePageHeaderTokens: AppPageHeaderTokens = AppPageHeaderTokens(
     titleSize = 34.sp,
     titleWeight = FontWeight.SemiBold,
     titleLetterSpacing = 0.sp,
-    subtitleSize = 16.sp,
+    subtitleSize = 15.sp,
     bottomGap = 20.dp
 )
 
-// A1/V2（v3.69.0）：顶栏玻璃材质 —— **书卷不使用玻璃顶栏**（大标题由内容区
-// ClaudePageHeader 承担），此处仅为满足「每套主题显式赋值」的规范 R2 提供兜底值，
-// 与通透一致；改动不应影响书卷观感。
 val claudeNavBarTokens: AppNavBarTokens = AppNavBarTokens(
-    glassBlurRadius = 20.dp,
-    glassTintAlpha = 0.62f,
+    glassBlurRadius = 12.dp,
+    glassTintAlpha = 0.94f,
     titleFontWeight = FontWeight.SemiBold,
-    titleLetterSpacing = (-0.41).sp,
+    titleLetterSpacing = 0.sp,
     bottomEdge = NavBarBottomEdge.HAIRLINE
 )
 
-// ============================================================================
-// A1/V2 第二批（v3.69.0）：参数型主题分支的显式赋值（规范 R2）
-//
-// 全部取「原先 isClaude 为真 / 非柔绘为假时的分支」——即书卷自己那份取值，
-// 逐项与改前一致，观感零变化。
-// ============================================================================
-
-/** 分区标题：书卷 13sp SemiBold + 收口字距 -0.01em（设计系统 labelLarge 变体）。 */
 val claudeSectionHeaderTokens: AppSectionHeaderTokens = AppSectionHeaderTokens(
-    textSize = 13.sp,
+    textSize = 12.5.sp,
     textWeight = FontWeight.SemiBold,
-    letterSpacing = (-0.01).em
+    letterSpacing = 0.04.em
 )
 
-/** 底部毛玻璃面板：书卷走 M3 默认遮罩 + 20dp 模糊 / 0.12 噪点 / 0.86 涂色。 */
 val claudeBottomSheetTokens: AppBottomSheetTokens = AppBottomSheetTokens(
-    scrimAlpha = null,
-    blurRadius = 20.dp,
-    noiseFactor = 0.12f,
-    tintAlpha = 0.86f
+    scrimAlpha = 0.36f,
+    blurRadius = 10.dp,
+    noiseFactor = 0.0f,
+    tintAlpha = 0.96f
 )
 
-/** 开关：书卷用 success / inputBg 原色（系数 1），无外层装饰。 */
 val claudeSwitchTokens: AppSwitchTokens = AppSwitchTokens(
     trackAlpha = 1f,
     uncheckedAlpha = 1f,
     featherRim = false
 )
 
-/** 分段控件：书卷容器底全不透明 + 轻投影胶囊。 */
 val claudeSegmentedTokens: AppSegmentedTokens = AppSegmentedTokens(
     containerAlpha = 1f,
     pillStyle = SegmentedPillStyle.ELEVATED
 )
 
-/** 课表网格高亮：书卷 0.4 淡底、直角通栏、无内侧竖条、无羽化环。 */
 val claudeScheduleHighlightTokens: AppScheduleHighlightTokens = AppScheduleHighlightTokens(
-    todayColumnAlpha = 0.4f,
-    activeSectionAlpha = 0.4f,
+    todayColumnAlpha = 0.32f,
+    activeSectionAlpha = 0.32f,
     useRoundedHighlight = false,
     useInnerBar = false,
     featherRim = false
 )
 
-/** 悬浮胶囊：书卷不透明暖米分组底 + 0.5dp 实色描边；文字色回落语义色。 */
 val claudeFloatingTokens: AppFloatingTokens = AppFloatingTokens(
     surface = FloatingSurfaceStyle.OPAQUE_GROUPED,
     contentFallbackToSemantic = true
 )
 
-/** 分组卡：书卷暖米分组底 + 14dp 收口 + 1dp 极轻投影 + 0.5dp 实色描边。 */
 val claudeGroupCardTokens: AppGroupCardTokens = AppGroupCardTokens(
     style = GroupCardStyle.PAPER_GROUPED,
-    shadowElevation = 1.dp,
+    shadowElevation = 0.dp,
     highlightBorderWidth = 1.dp
 )
 
-/** 周次切换：书卷与通透同为斜向扫光（纸面语言亦接受镜面反光），时长 1×。 */
 val claudeWeekPagerTokens: AppWeekPagerTokens = AppWeekPagerTokens(
     sheen = WeekPagerSheen.DIRECTIONAL,
     durationScale = 1f,
     linearEasing = false
 )
 
-/** 课程块：书卷不加投影（靠材质与留白分层），元信息分隔线 1dp / 15%。 */
+/** 课程块：古典矿物实底 + 1dp 清晰刊物装订细框（无投影、无左侧粗条）。 */
 val claudeCourseBlockTokens: AppCourseBlockTokens = AppCourseBlockTokens(
     shadow = CourseBlockShadow.NONE,
     border = CourseBlockBorder.SOLID_ALLOWED,
     palette = CourseBlockPalette.SOLID,
     stripStartPadding = 0.dp,
     featherRim = false,
-    metaDividerThickness = 1.dp,
-    metaDividerAlpha = 0.15f
+    metaDividerThickness = 0.75.dp,
+    metaDividerAlpha = 0.28f
 )
-
-// ============================================================================
-// A1 / V3（v3.69.0）：设置页组件族合一后的书卷参数
-// 逐条取自原 ClaudeListItem / ClaudeInsetGroup / ClaudeGroupLabel / ClaudeUserRow。
-// ============================================================================
 
 internal val claudeSettingsRowTokens = AppSettingsRowTokens(
     dividerInset = 54.dp,
@@ -458,7 +350,7 @@ internal val claudeSettingsRowTokens = AppSettingsRowTokens(
     paddingHorizontal = 14.dp,
     paddingVertical = 0.dp,
     iconBoxSize = 28.dp,
-    iconBoxRadius = 8.dp,
+    iconBoxRadius = 5.dp,
     iconMaterial = SettingsIconMaterial.FLAT,
     iconGap = 12.dp,
     titleSize = 15.sp,
@@ -466,13 +358,13 @@ internal val claudeSettingsRowTokens = AppSettingsRowTokens(
     titleLetterSpacing = 0.sp,
     detailSize = 14.sp,
     chevronSize = 16.dp,
-    chevronAlpha = 0.7f,
+    chevronAlpha = 0.72f,
     trailingSlot = SettingsTrailingSlot.INLINE
 )
 
 internal val claudeSettingsGroupTokens = AppSettingsGroupTokens(
     material = SettingsSurfaceMaterial.PAPER,
-    cornerRadius = 12.dp,
+    cornerRadius = 8.dp,
     glassRim = false,
     texture = false,
     elevation = 0.dp
@@ -481,7 +373,7 @@ internal val claudeSettingsGroupTokens = AppSettingsGroupTokens(
 internal val claudeSettingsLabelTokens = AppSettingsLabelTokens(
     fontSize = 12.sp,
     fontWeight = FontWeight.SemiBold,
-    letterSpacing = 0.8.sp,
+    letterSpacing = 1.0.sp,
     uppercase = false,
     color = SettingsLabelColor.PRIMARY,
     startPadding = 2.dp
@@ -489,7 +381,7 @@ internal val claudeSettingsLabelTokens = AppSettingsLabelTokens(
 
 internal val claudeSettingsUserRowTokens = AppSettingsUserRowTokens(
     material = SettingsSurfaceMaterial.PAPER,
-    cornerRadius = 12.dp,
+    cornerRadius = 8.dp,
     elevation = 0.dp,
     paddingHorizontal = 16.dp,
     paddingVertical = 18.dp,
@@ -499,7 +391,7 @@ internal val claudeSettingsUserRowTokens = AppSettingsUserRowTokens(
     nameSize = 17.sp,
     nameWeight = FontWeight.SemiBold,
     chevronSize = 16.dp,
-    chevronAlpha = 0.7f
+    chevronAlpha = 0.72f
 )
 
 internal val claudeSettingsPageTokens = AppSettingsPageTokens(
@@ -507,39 +399,12 @@ internal val claudeSettingsPageTokens = AppSettingsPageTokens(
     centerContent = false
 )
 
-/**
- * 书卷主题分组卡底色：浅色暖米 #f3efe4、深色 #2f2e2c，对齐设计包 .group-card。
- */
 @Composable
-fun claudeGroupBg(): Color = if (LocalIsDarkTheme.current) Color(0xFF302923) else Color(0xFFFFFCF6)
+fun claudeGroupBg(): Color = if (LocalIsDarkTheme.current) ClaudeDarkBg200 else ClaudeBg200
 
-/**
- * 书卷主题分组卡描边：0.5dp 浅边框，对齐设计包 border-200。
- */
 @Composable
-fun claudeGroupBorder(): Color = if (LocalIsDarkTheme.current) Color(0xFF4A4036) else Color(0xFFE0D6C9)
+fun claudeGroupBorder(): Color = if (LocalIsDarkTheme.current) ClaudeDarkBorder300 else ClaudeBorder300
 
-/**
- * CLAUDE 专属 Material3 Typography。
- *
- * - 标题（displayLarge / displayMedium / displaySmall / headlineLarge）= Newsreader 衬线，
- *   对齐设计系统 display 28–34sp / 600
- * - UI（headlineMedium 以下）= Poppins，卡片标题 18sp/600、正文 14–15sp、辅助 12–13sp
- * - 阅读正文 bodyLarge = Lora 阅读衬线 16sp
- *
- * 字体文件已按本主题实际用到的字重做了子集化 + 变量轴固定（v3.71.0 体积优化）：
- * - Newsreader 原为 wght 200–800 / opsz 6–72 双轴变量字体，本主题只在 600 档使用，
- *   故固定实例为 wght=600 / opsz=18（即 fvar 默认光学尺寸），文件更名 Newsreader-SemiBold.ttf；
- * - Lora 原为 wght 400–700 变量字体，本主题只在 400 档使用，固定实例为 wght=400，
- *   更名 Lora-Regular.ttf；
- * - 全部字体按「拉丁 + 拉丁扩展 + 希腊 + 常用标点/箭头/数学/几何/圈号」区间取子集，
- *   中文仍走系统字体 fallback（原字体本身不含 CJK，子集化不影响中文渲染）；
- * - Geist Mono（等宽）本版未接入且无任何代码引用，已删除以免打包死重。
- * 固定实例的字重与 CMP 声明一致，避免「平台未应用 wght 轴则退化为默认字重」的观感漂移。
- */
-/**
- * UI 无衬线字族（Poppins 四档静态字重）——供 Claude 主题页面自定义排版直接复用。
- */
 @Composable
 fun claudeUiSans(): FontFamily = FontFamily(
     Font(Res.font.Poppins_Regular, FontWeight.Normal),
@@ -548,13 +413,11 @@ fun claudeUiSans(): FontFamily = FontFamily(
     Font(Res.font.Poppins_Bold, FontWeight.Bold)
 )
 
-/** 展示衬线字族（Newsreader 固定 600 档实例，标题统一 600）。 */
 @Composable
 fun claudeDisplaySerif(): FontFamily = FontFamily(
     Font(Res.font.Newsreader_SemiBold, FontWeight.SemiBold)
 )
 
-/** 阅读衬线字族（Lora 固定 400 档实例，正文 400）。 */
 @Composable
 fun claudeReadingSerif(): FontFamily = FontFamily(
     Font(Res.font.Lora_Regular, FontWeight.Normal)
@@ -567,113 +430,112 @@ fun claudeTypography(): Typography {
     val readingSerif = claudeReadingSerif()
 
     return remember(uiSans, displaySerif, readingSerif) {
-    Typography(
-        displayLarge = TextStyle(
-            fontFamily = displaySerif,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 34.sp,
-            lineHeight = 42.sp,
-            letterSpacing = 0.sp
-        ),
-        displayMedium = TextStyle(
-            fontFamily = displaySerif,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 30.sp,
-            lineHeight = 38.sp,
-            letterSpacing = 0.sp
-        ),
-        displaySmall = TextStyle(
-            fontFamily = displaySerif,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 28.sp,
-            lineHeight = 36.sp,
-            letterSpacing = 0.sp
-        ),
-        headlineLarge = TextStyle(
-            fontFamily = displaySerif,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 24.sp,
-            lineHeight = 32.sp,
-            letterSpacing = 0.sp
-        ),
-        headlineMedium = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 22.sp,
-            lineHeight = 30.sp,
-            letterSpacing = 0.sp
-        ),
-        // 弹窗标题槽（M3 AlertDialog 默认吃 headlineSmall）：20sp SemiBold，与基线观感一致
-        headlineSmall = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 20.sp,
-            lineHeight = 28.sp,
-            letterSpacing = 0.sp
-        ),
-        titleLarge = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 18.sp,
-            lineHeight = 26.sp,
-            letterSpacing = 0.sp
-        ),
-        titleMedium = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.Medium,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
-            letterSpacing = 0.sp
-        ),
-        titleSmall = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.Medium,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            letterSpacing = 0.sp
-        ),
-        bodyLarge = TextStyle(
-            fontFamily = readingSerif,
-            fontWeight = FontWeight.Normal,
-            fontSize = 16.sp,
-            lineHeight = 26.sp,
-            letterSpacing = 0.2.sp
-        ),
-        bodyMedium = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.Normal,
-            fontSize = 14.sp,
-            lineHeight = 22.sp,
-            letterSpacing = 0.1.sp
-        ),
-        bodySmall = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.Normal,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
-            letterSpacing = 0.1.sp
-        ),
-        labelLarge = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.Medium,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            letterSpacing = 0.sp
-        ),
-        labelMedium = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.1.sp
-        ),
-        labelSmall = TextStyle(
-            fontFamily = uiSans,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.1.sp
+        Typography(
+            displayLarge = TextStyle(
+                fontFamily = displaySerif,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 36.sp,
+                lineHeight = 44.sp,
+                letterSpacing = 0.sp
+            ),
+            displayMedium = TextStyle(
+                fontFamily = displaySerif,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
+                letterSpacing = 0.sp
+            ),
+            displaySmall = TextStyle(
+                fontFamily = displaySerif,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
+                letterSpacing = 0.sp
+            ),
+            headlineLarge = TextStyle(
+                fontFamily = displaySerif,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 24.sp,
+                lineHeight = 32.sp,
+                letterSpacing = 0.sp
+            ),
+            headlineMedium = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 22.sp,
+                lineHeight = 30.sp,
+                letterSpacing = 0.sp
+            ),
+            headlineSmall = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                lineHeight = 28.sp,
+                letterSpacing = 0.sp
+            ),
+            titleLarge = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp,
+                lineHeight = 26.sp,
+                letterSpacing = 0.sp
+            ),
+            titleMedium = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.Medium,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                letterSpacing = 0.sp
+            ),
+            titleSmall = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.sp
+            ),
+            bodyLarge = TextStyle(
+                fontFamily = readingSerif,
+                fontWeight = FontWeight.Normal,
+                fontSize = 16.sp,
+                lineHeight = 26.sp,
+                letterSpacing = 0.2.sp
+            ),
+            bodyMedium = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp,
+                lineHeight = 22.sp,
+                letterSpacing = 0.1.sp
+            ),
+            bodySmall = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.Normal,
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.1.sp
+            ),
+            labelLarge = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.sp
+            ),
+            labelMedium = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.15.sp
+            ),
+            labelSmall = TextStyle(
+                fontFamily = uiSans,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.15.sp
+            )
         )
-    )
     }
 }

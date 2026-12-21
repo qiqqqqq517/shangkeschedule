@@ -303,8 +303,8 @@ fun BackupScreen(
                         )
                     }
                 )
-                if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && state.snapshotSummary != null) {
-                    val summary = state.snapshotSummary!!
+                val summary = state.snapshotSummary
+                if (state.baseUrl.isNotBlank() && !state.legacyInsecureWarning && summary != null) {
                     val sizeMb = ((summary.totalBytes / (1024.0 * 1024.0)) * 10.0).toInt() / 10.0
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal),

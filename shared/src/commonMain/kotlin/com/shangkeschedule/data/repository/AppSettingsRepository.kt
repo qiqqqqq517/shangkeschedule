@@ -257,6 +257,7 @@ class AppSettingsRepository(
             prefs[AppSettingsModel.KEY_REFRESH_RATE_MODE] = newSettings.refreshRateMode.value
             prefs[AppSettingsModel.KEY_STAR_PROMPT_SHOWN] = newSettings.starPromptShown
         }
+        cacheStoredThemeMode(newSettings.themeMode)
     }
 
     // 普通设置仅更新目标键，不能用滞后的 UI 快照回写其他设置。
@@ -274,6 +275,7 @@ class AppSettingsRepository(
 
     suspend fun updateThemeMode(value: AppThemeMode) {
         dataStore.edit { it[AppSettingsModel.KEY_THEME_MODE] = value.value }
+        cacheStoredThemeMode(value)
     }
 
     suspend fun updateDeveloperModeEnabled(value: Boolean) {

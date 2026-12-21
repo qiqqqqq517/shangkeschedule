@@ -5,6 +5,7 @@ import com.shangkeschedule.data.model.AppThemePreset
 import com.shangkeschedule.data.model.ScheduleGridStyle
 import com.shangkeschedule.ui.schedule.components.resolveCourseBlockColors
 import com.shangkeschedule.ui.theme.appColorTokens
+import com.shangkeschedule.ui.theme.appCourseBlockTokens
 import java.io.File
 
 /**
@@ -200,7 +201,7 @@ fun main() {
             val ground = tokens.pageBg
             val rendered = palette.map { pair ->
                 val bg = resolveCourseBlockColors(
-                    themePreset = preset,
+                    palette = appCourseBlockTokens(preset).palette,
                     isDarkTheme = dark,
                     colorPair = pair,
                     blockAlpha = 1f,

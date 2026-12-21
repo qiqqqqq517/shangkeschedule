@@ -110,6 +110,8 @@ class AutoModeAlarmReceiver : BroadcastReceiver(), KoinComponent {
                 date = today,
                 time = now.time
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "判定是否仍在上课失败，按「已下课」处理以免用户被困静音", e)
             false

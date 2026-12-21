@@ -38,7 +38,7 @@ import com.shangkeschedule.ui.components.AppFab
 import com.shangkeschedule.ui.components.AppSelectableCard
 import com.shangkeschedule.ui.schedule.components.resolveCourseBlockColors
 import com.shangkeschedule.ui.theme.LocalIsDarkTheme
-import com.shangkeschedule.ui.theme.LocalThemePreset
+import com.shangkeschedule.ui.theme.appCourseBlock
 import com.shangkeschedule.ui.theme.appSpacing
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringArrayResource
@@ -245,7 +245,7 @@ fun CourseInstanceCard(
     val courseColorDual = colorMaps.getOrNull(course.colorInt)
         ?: colorMaps.firstOrNull()
     val courseColors = resolveCourseBlockColors(
-        themePreset = LocalThemePreset.current,
+        palette = appCourseBlock().palette,
         isDarkTheme = isDarkTheme,
         colorPair = courseColorDual,
         blockAlpha = blockAlpha,

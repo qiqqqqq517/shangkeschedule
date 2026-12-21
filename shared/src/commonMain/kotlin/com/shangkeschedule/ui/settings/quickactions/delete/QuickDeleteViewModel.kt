@@ -84,6 +84,8 @@ class QuickDeleteViewModel(
                     selectedCourseTable = selectedTable,
                     semesterStartDate = semesterStartDate
                 ) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 _uiState.update { it.copy(errorMessage = UiTextRes(Res.string.error_load_failed)) }
             }
@@ -228,6 +230,8 @@ class QuickDeleteViewModel(
                         endDate = null
                     )
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(

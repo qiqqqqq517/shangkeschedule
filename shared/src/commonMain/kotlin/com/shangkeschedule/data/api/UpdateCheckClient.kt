@@ -147,6 +147,8 @@ class UpdateCheckClient(
                 httpClient.get(url) {
                     header(HttpHeaders.Accept, "application/json")
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Throwable) {
                 return@withContext UpdateCheckResult.Failed(UpdateFailureKind.NETWORK)
             }
@@ -160,6 +162,8 @@ class UpdateCheckClient(
 
             val text = try {
                 readBounded(response)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Throwable) {
                 return@withContext UpdateCheckResult.Failed(UpdateFailureKind.NETWORK)
             }

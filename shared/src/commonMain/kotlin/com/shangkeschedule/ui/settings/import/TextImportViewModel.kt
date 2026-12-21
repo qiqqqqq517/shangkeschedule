@@ -283,6 +283,8 @@ class TextImportViewModel(
                 courseConversionRepository.importCourseTableFromJson(tableId, model)
                 _uiState.value = _uiState.value.copy(importSuccess = true)
                 onSuccess(tableId)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 onError(getString(Res.string.tivm_import_failed_fmt, e.message ?: ""))
             } finally {
@@ -313,6 +315,8 @@ class TextImportViewModel(
                 courseConversionRepository.importCourseTableFromJson(tableId, model)
                 _uiState.value = _uiState.value.copy(importSuccess = true)
                 onSuccess(tableId)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 onError(getString(Res.string.tivm_import_failed_fmt, e.message ?: ""))
             } finally {

@@ -38,6 +38,8 @@ class FullDataSyncWorker(
         try {
             widgetDataSynchronizer.syncNow()
             return Result.success()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             // FIX: 原先返回 Result.failure()，一次瞬时 IO/数据库抖动就会让本次同步彻底放弃，
             // 而该 Worker 是周期任务（返回 retry 会按退避策略重试，不会失控重排）。

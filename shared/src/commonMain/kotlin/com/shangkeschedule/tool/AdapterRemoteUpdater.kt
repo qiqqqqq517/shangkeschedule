@@ -170,6 +170,8 @@ class AdapterRemoteUpdater(
         val manifest = try {
             val bytes = fetchBytes("$baseUrl/$MANIFEST_PATH", appSecret)
             json.decodeFromString<AdapterManifest>(bytes.decodeToString())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             return AdapterSyncResult.Failed("manifest")
         }
@@ -204,6 +206,8 @@ class AdapterRemoteUpdater(
 
             val bytes = try {
                 fetchBytes("$baseUrl/${entry.path}", appSecret)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 failed++
                 continue

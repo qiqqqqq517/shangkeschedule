@@ -52,6 +52,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
+import shangkeschedule.shared.generated.resources.action_share
 import shangkeschedule.shared.generated.resources.arrow_back_24px
 import shangkeschedule.shared.generated.resources.check_circle_24px
 import shangkeschedule.shared.generated.resources.code_24px
@@ -109,6 +110,7 @@ fun CourseShareScreen(
     val copyFailedToast = stringResource(Res.string.share_copy_failed)
     val savedToast = stringResource(Res.string.share_file_saved)
     val shareSubject = stringResource(Res.string.title_course_share)
+    val shareChooserTitle = stringResource(Res.string.action_share)
 
     val fileManager = rememberFileManager(
         callbacks = FileManagerCallbacks(
@@ -155,7 +157,8 @@ fun CourseShareScreen(
                         subject = shareSubject,
                         text = code,
                         filePath = path,
-                        mimeType = SHARE_FILE_MIME
+                        mimeType = SHARE_FILE_MIME,
+                        chooserTitle = shareChooserTitle
                     )
                 }
             }

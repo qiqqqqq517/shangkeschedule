@@ -100,7 +100,7 @@ class EmptyWeeksImportTest {
 
     @Test
     fun `课表显示判据确实以周次为准（钉住本缺陷的前提）`() {
-        val vm = read("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/WeeklyScheduleViewModel.kt")
+        val vm = read("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/ScheduleCourseLayoutEngine.kt")
         assertTrue(
             vm.contains("it.weekNumber == currentWeek"),
             "课表显示判据不再是「按周次匹配」⇒ 本缺陷的前提已变，需重新评估上面几条判据是否仍成立",

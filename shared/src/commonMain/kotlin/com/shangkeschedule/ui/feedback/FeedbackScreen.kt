@@ -62,6 +62,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.qualifier.named
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
+import shangkeschedule.shared.generated.resources.action_share
 import shangkeschedule.shared.generated.resources.arrow_back_24px
 import shangkeschedule.shared.generated.resources.code_24px
 import shangkeschedule.shared.generated.resources.content_copy_24px
@@ -190,6 +191,7 @@ fun FeedbackScreen(
     val copyFailedText = stringResource(Res.string.feedback_copy_failed)
     val selectedTypeLabel = stringResource(type.labelRes)
     val subject = stringResource(Res.string.feedback_mail_subject_prefix) + " " + selectedTypeLabel
+    val shareChooserTitle = stringResource(Res.string.action_share)
     val contactEmpty = stringResource(Res.string.feedback_scaffold_contact_empty)
 
     // 排查信息：全部来自本机配置，取不到时显示「未知」（不能显示空值让作者猜）
@@ -454,7 +456,8 @@ fun FeedbackScreen(
                                     subject = subject,
                                     text = body,
                                     filePath = path,
-                                    mimeType = FEEDBACK_ATTACHMENT_MIME
+                                    mimeType = FEEDBACK_ATTACHMENT_MIME,
+                                    chooserTitle = shareChooserTitle
                                 )
                                 // 桌面端没有分享面板 → 提示保存路径，正文仍走 mailto
                                 else -> {

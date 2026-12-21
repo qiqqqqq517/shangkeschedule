@@ -72,6 +72,7 @@ class CourseNoteRepository(
             }
             target.toString()
         }.getOrElse { e ->
+            if (e is kotlinx.coroutines.CancellationException) throw e
             // N15（2026-10-07）：原实现是 `getOrNull()`，**静默吞掉**写盘失败（含磁盘满、目录不可写），
             // 而调用方仍提示「已保存」⇒ 用户以为图片已存下，实际丢失且无从察觉。
             // 返回语义保持 null 不变（调用方据此决定 UI 提示），但至少把真因写进日志。
@@ -132,6 +133,7 @@ class CourseNoteRepository(
                 }
                 target.toString()
             }.getOrElse { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 AppLog.w(TAG, "头像恢复写盘失败（${bytes.size} B）", e)
                 null
             }

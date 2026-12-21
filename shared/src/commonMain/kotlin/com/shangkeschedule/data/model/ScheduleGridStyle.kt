@@ -180,41 +180,36 @@ data class ScheduleGridStyle(
             backgroundImagePath = null
         )
 
-        // --- 通透（iOS 26）主题专属课表样式 ---
-        // 设计原则：Apple HIG 系统色 + 左侧 4dp 色条 + 隐藏网格线 + 文字左对齐。
-        // 颜色严格对应 iOS 系统色：Blue / Green / Orange / Purple / Red / Pink /
-        // Teal / Indigo / Yellow / Brown / Cyan / MintGray。
-        //
-        // 浅色档仅 0x1F（12%）alpha：这是「左侧色条 + 极淡同色底」的 iOS 卡片语言所需
-        // （实底会把卡片压成色块、盖掉层级）；深色档为实底系统色（深色下系统色本身就是亮色）。
+        // --- 通透（IOS）主题专属课表样式（视觉重构定稿） ---
+        // 低饱和高对比课程色板（前 7 组严格对应定稿规格：雾蓝/苔绿/陶橘/梅紫/琥珀/珊瑚/青灰，
+        // 后 5 组为同饱和度延展色，保持 12 色索引兼容）；整块柔和填充 + 0.5dp 同色系细描边。
         private val APPLE_COLOR_MAPS = listOf(
-            DualColor(light = Color(0xFF2165A6), dark = Color(0xFF8ABCED)),
-            DualColor(light = Color(0xFF2F715C), dark = Color(0xFF91C9AE)),
-            DualColor(light = Color(0xFF86561D), dark = Color(0xFFE0BB86)),
-            DualColor(light = Color(0xFF65578D), dark = Color(0xFFC0B1E1)),
-            DualColor(light = Color(0xFFAE4449), dark = Color(0xFFE6A0A5)),
-            DualColor(light = Color(0xFF945071), dark = Color(0xFFDBAAC2)),
-            DualColor(light = Color(0xFF276C87), dark = Color(0xFF9CCBDD)),
-            DualColor(light = Color(0xFF465C99), dark = Color(0xFFADBCE8)),
-            DualColor(light = Color(0xFF7C601F), dark = Color(0xFFD8C188)),
-            DualColor(light = Color(0xFF765438), dark = Color(0xFFD1AE91)),
-            DualColor(light = Color(0xFF28777C), dark = Color(0xFF90CED1)),
-            DualColor(light = Color(0xFF5C6772), dark = Color(0xFFB1BEC9)),
+            DualColor(light = Color(0xFFEBF1FA), dark = Color(0xFF1A2538)), // 0 雾蓝
+            DualColor(light = Color(0xFFEAF3EE), dark = Color(0xFF182921)), // 1 苔绿
+            DualColor(light = Color(0xFFFAF0E8), dark = Color(0xFF2E2017)), // 2 陶橘
+            DualColor(light = Color(0xFFF2EEF8), dark = Color(0xFF241D30)), // 3 梅紫
+            DualColor(light = Color(0xFFF9F3E1), dark = Color(0xFF2B2516)), // 4 琥珀
+            DualColor(light = Color(0xFFFAEEEE), dark = Color(0xFF2E1B1D)), // 5 珊瑚
+            DualColor(light = Color(0xFFE9F4F5), dark = Color(0xFF17292B)), // 6 青灰
+            DualColor(light = Color(0xFFEEF1FA), dark = Color(0xFF1C2236)), // 7 靛青
+            DualColor(light = Color(0xFFF9EEF3), dark = Color(0xFF2E1C25)), // 8 蔷薇
+            DualColor(light = Color(0xFFF1F4E8), dark = Color(0xFF21291A)), // 9 松橄
+            DualColor(light = Color(0xFFF6EFEA), dark = Color(0xFF2A211C)), // 10 栗褐
+            DualColor(light = Color(0xFFEEF1F5), dark = Color(0xFF1E242C)), // 11 岩灰
         )
 
-        private const val IOS_BLOCK_CORNER_RADIUS = 12f      // 课程块连续圆角（iOS 26 小半径形态）
+        private const val IOS_BLOCK_CORNER_RADIUS = 7f       // 课程块圆角（定稿 7dp）
         private const val IOS_SECTION_HEIGHT = 70f           // 节高
         private const val IOS_BLOCK_OUTER_PADDING = 1.5f     // 块间距
         private const val IOS_BLOCK_INNER_PADDING = 3f       // 块内边距
         private const val IOS_FONT_SCALE = 1.1f              // 字号缩放
 
         /**
-         * 通透（iOS 26）主题专属课表样式：
-         * - 左侧 4dp 色条 + 极淡同色底
-         * - 12dp 连续圆角课程块
-         * - 12 色 Apple 系统色系
-         * - 隐藏网格线（iOS 靠留白与卡片分层，不用线框）
-         * - 70dp 节高、文字左对齐
+         * 通透主题专属课表样式：
+         * - 整块低饱和柔和填充 + 0.5dp 同色系细描边（无左侧竖条）
+         * - 7dp 圆角课程块
+         * - 12 色低饱和高对比色板
+         * - 通栏细线网格、70dp 节高、文字左对齐
          */
         val IOS = ScheduleGridStyle(
             timeColumnWidthDp = 44f,
@@ -226,7 +221,7 @@ data class ScheduleGridStyle(
             courseBlockAlphaFloat = DEFAULT_BLOCK_ALPHA,
             courseColorMaps = APPLE_COLOR_MAPS,
             courseBlockFontScale = IOS_FONT_SCALE,
-            hideGridLines = true,
+            hideGridLines = false,
             hideSectionTime = false,
             hideDateUnderDay = false,
             showStartTime = false,
@@ -235,33 +230,32 @@ data class ScheduleGridStyle(
             removeLocationAt = false,
             textAlignCenterHorizontal = false,
             textAlignCenterVertical = false,
-            borderType = BorderTypeProto.BORDER_TYPE_NONE,
+            borderType = BorderTypeProto.BORDER_TYPE_SOLID,
             scheduleMode = ScheduleModeProto.SECTION_MODE,
             pageTextColorLong = null,
             courseTextColorLong = null,
             backgroundImagePath = null
         )
 
-        // --- 柔绘（SOFT）主题专属课表样式 ---
-        // 柔绘的课表不靠色条硬切，而是靠「低饱和同色晕染底 + 虚化圆角 + 软模糊投影」分层。
-        // 颜色取低饱和马卡龙档（与 SoftStyle.kt 的语义色同饱和度），浅色档给足 alpha（0x33）
-        // 让块本身成为一块「薄涂色」，深色档提亮一档保证暗底可读。
+        // --- 柔绘（SOFT · 晨雾青苔）主题专属课表样式 ---
+        // 12 色晨雾莫兰迪色板（浅色奶油雾感实底 / 深色夜林暗苔实底），
+        // 配对墨色与左侧 4dp 柔色条由 CourseBlockColorUtil.PRESET_FILL_TEXT_MAP 统一给出（对比度 ≥ 7.3:1）。
         private val SOFT_COLOR_MAPS = listOf(
-            DualColor(light = Color(0xFF73548F), dark = Color(0xFFD1B2E7)),
-            DualColor(light = Color(0xFF537460), dark = Color(0xFFA6C9B1)),
-            DualColor(light = Color(0xFF90643E), dark = Color(0xFFE0BB96)),
-            DualColor(light = Color(0xFF91566F), dark = Color(0xFFDBAAC0)),
-            DualColor(light = Color(0xFF4E7186), dark = Color(0xFFA6C9DA)),
-            DualColor(light = Color(0xFF6C5C82), dark = Color(0xFFC2B3D3)),
-            DualColor(light = Color(0xFF80662F), dark = Color(0xFFD8C28E)),
-            DualColor(light = Color(0xFF925353), dark = Color(0xFFE1AAAA)),
-            DualColor(light = Color(0xFF4E7369), dark = Color(0xFFA7C9BD)),
-            DualColor(light = Color(0xFF685185), dark = Color(0xFFC6B2DE)),
-            DualColor(light = Color(0xFF7E5E46), dark = Color(0xFFD6BFA8)),
-            DualColor(light = Color(0xFF4F6486), dark = Color(0xFFAEBFDC)),
+            DualColor(light = Color(0xFFDFEFE9), dark = Color(0xFF1E322B)), // 0 晨雾青苔
+            DualColor(light = Color(0xFFF5E6E1), dark = Color(0xFF33231F)), // 1 干花陶粉
+            DualColor(light = Color(0xFFE3EDF2), dark = Color(0xFF1E2D36)), // 2 雾海蓝灰
+            DualColor(light = Color(0xFFF5EFE0), dark = Color(0xFF2F291A)), // 3 燕麦麦金
+            DualColor(light = Color(0xFFEAE6F0), dark = Color(0xFF262230)), // 4 鼠尾紫灰
+            DualColor(light = Color(0xFFE8F0E2), dark = Color(0xFF222B1E)), // 5 嫩草鼠尾
+            DualColor(light = Color(0xFFF7EAE0), dark = Color(0xFF31241B)), // 6 暖杏奶陶
+            DualColor(light = Color(0xFFF4E5EB), dark = Color(0xFF312028)), // 7 浅玫茶花
+            DualColor(light = Color(0xFFE0F0EE), dark = Color(0xFF1A2D2B)), // 8 湖青薄荷
+            DualColor(light = Color(0xFFEFE7E1), dark = Color(0xFF2B221D)), // 9 栗木暖咖
+            DualColor(light = Color(0xFFE6ECDF), dark = Color(0xFF23281C)), // 10 苔榄绿
+            DualColor(light = Color(0xFFE4EBF2), dark = Color(0xFF1F2730)), // 11 石青云灰
         )
 
-        private const val SOFT_BLOCK_CORNER_RADIUS = 16f    // 虚化圆角：比通透的 12 更圆
+        private const val SOFT_BLOCK_CORNER_RADIUS = 18f    // 蓬松圆角：18dp 奶油雾卡
         private const val SOFT_SECTION_HEIGHT = 72f         // 节高略高，留白更干净
         private const val SOFT_BLOCK_OUTER_PADDING = 2f     // 块间距加大，避免晕染互相干扰
         private const val SOFT_BLOCK_INNER_PADDING = 3f

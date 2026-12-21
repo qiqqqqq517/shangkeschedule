@@ -46,10 +46,10 @@ private fun isPrivateOrLoopbackHost(rawHost: String): Boolean {
     if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host.endsWith(".local")) return true
     val parts = host.split('.')
     if (parts.size == 4) {
-        val nums = parts.map { it.toIntOrNull() }
-        if (nums.all { it != null && it in 0..255 }) {
-            val a = nums[0]!!
-            val b = nums[1]!!
+        val nums = parts.map { it.toIntOrNull() ?: return false }
+        if (nums.all { it in 0..255 }) {
+            val a = nums[0]
+            val b = nums[1]
             return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || a == 127
         }
     }
@@ -156,6 +156,8 @@ class WebDavClient(
                 if (!isSuccess) return false
             }
             return true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             return false
         }
@@ -185,6 +187,8 @@ class WebDavClient(
                 setBody(bytes)
             }
             response.status.isSuccess()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             false
         }
@@ -247,6 +251,8 @@ class WebDavClient(
             }
             success = true
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.e(TAG, "WebDAV 下载失败: $remoteFileName", e)
             false
@@ -276,6 +282,8 @@ class WebDavClient(
         return try {
             val response = client.delete(fullUrl)
             response.status.isSuccess() || response.status.value == 404
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.w(TAG, "删除远端文件失败: ${remoteFileName.substringAfterLast('/')}", e)
             false
@@ -298,6 +306,8 @@ class WebDavClient(
 
             // MOVE 后的 HEAD 无法证明目标在请求前不存在，失败时保留正式目标。
             false
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.w(
                 TAG,
@@ -328,6 +338,8 @@ class WebDavClient(
             if (response.status.value != 207 && !response.status.isSuccess()) return null
             val xml = response.bodyAsText()
             parsePropfindEntries(xml, expectedDirPath)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.w(TAG, "列举远端目录失败: ${dirPath.substringAfterLast('/')}", e)
             null
@@ -342,6 +354,8 @@ class WebDavClient(
         return try {
             val response = client.delete(fullUrl)
             response.status.isSuccess() || response.status.value == 404
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.w(TAG, "删除远端目录失败: ${clean.substringAfterLast('/')}", e)
             false
