@@ -186,7 +186,7 @@ class ProjectChecksTest(unittest.TestCase):
 
     def test_gate_infrastructure_change_does_not_require_unrelated_private_checkout(self):
         self.stage(".githooks/pre-commit", "#!/bin/sh\n")
-        for name in ("theme_leak", "a11y", "font_scale", "widget_contrast", "adapters", "version_sync"):
+        for name in ("theme_leak", "a11y", "font_scale", "widget_contrast", "adapters", "version_sync", "kotlin_hygiene"):
             self.write(f"scripts/check_{name}.py", "import sys\nraise SystemExit(9 if '--require-private' in sys.argv else 0)\n")
         result = self.run_checks("--staged")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
