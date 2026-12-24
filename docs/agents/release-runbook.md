@@ -3,184 +3,180 @@
 > 仅在正式版构建/发布任务加载。通用开发、版本迭代、授权与凭据故障见 [开发流程](workflow.md)。
 > 本文是发布细则的唯一维护位置；历史日志记录当时结果，不替代本流程。
 
-## 0. 完成标准与构建选择
+## 0. 完成标准、总控入口与构建选择
 
 仅请求构建时完成 §1–§3 与构建记录；用户要求发版时才执行下面的完整发布流程。
 
-完整发版必须完成：CHANGELOG → 发布提交双端同步 → 构建 → 三包校验 → GitHub Release → 官网单独提交并部署 → arm64 归档 → 夸克同步 → 日志与 IMA。失败或待授权的环节如实保留为未完成。
+完整发版必须完成：环境体检 → CHANGELOG 与发布前对表 → 发布提交双端同步 → 构建 → 三包校验 → GitHub Release → arm64 归档 → 百度/夸克网盘分发 → 官网单独提交并部署 → 双端收尾与日志/IMA。失败或待授权的环节如实保留为未完成。
 
-用户明确要求不部署官网时，本轮不执行官网部署，记录该环节未完成；百度网盘与本地官网配置可按授权继续同步。
-
-- **本地/CI 二选一**，两者均可用于正式发布，实际产物均须过同一套校验。`android-build.yml` 仅手动 `workflow_dispatch`，环境为 `Release-Signing`。
-- 对外发布用手动 `gh release create`；`android-release.yml` 保持 disabled，不启用自动发布链路。
-- 构建输入必须对应明确且已推送的发布提交；不混入其他会话改动，不重复 bump 已迭代版本。
-- CI 环境保护/secret 等远端状态在选择 CI 时现场核对，不沿用历史运行 ID 或审批等待时长。签名 secret 名为 `KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD`；不输出值。有 push 权限者修改 workflow 可读取仓库 secret，相关权限策略变更需用户授权。
-- 资源仓库克隆失败时 workflow 可回退内置索引/资源；确认回退完整再继续，不把历史字节数/目录数当校验依据。
-
-| 本机依赖 | 检查 |
-| --- | --- |
-| JBR | `C:\Program Files\Android\Android Studio\jbr`，每条 Gradle 命令前显式设置并确认存在 |
-| SDK 工具 | `D:\Android\SDK\build-tools\37.0.0\`，含 `aapt2.exe/apksigner.bat` |
-| 本地签名 | `androidApp/keystore.properties` + `androidApp/shangkeschedule-release.jks`，已忽略，不提交 |
-| GitHub | `gh auth status` 确认账号 `qiqqqqq517` 与仓库；令牌用 `gh auth token`，不回显 |
-
-## 1. 发布前对表
-
-按开发流程检查工作区、远端和当前版本，读取本次变更相关 IMA 口径。先查同名 tag/Release，避免版本冲突；已完成步骤优先核验并续做，不重建/重复发布。
-
-1. `CHANGELOG.md` 顶部必须已有 `### vX.Y.Z（YYYY-MM-DD）· 发布说明`；按功能/修复/外观/构建写实际内容，包含 versionCode、三个 ABI。**先写声明再发布**。
-2. 本批次尚未迭代时按 FIX/FEAT/破坏性变更 bump；已有已验证版本则沿用。
-3. 完成源码提交所需验证，提交并推送发布提交，记录 SHA；后续官网提交不改变这个取材 SHA。
-
-完成本节及适配对表后，用 `python scripts/project_checks.py --full` 执行一次静态预检，涉及适配则加 `--require-private`。可复用相同输入/环境的成功证据；不再逐项重复调用同一批子脚本。
+所有发版脚本均已入库 `scripts/`（跨 worktree 可用），统一入口为 `scripts/release.py`（全阶段幂等、可断点续跑、支持 `--dry-run`）：
 
 ```powershell
-rg -n 'versionCode|versionName' androidApp/build.gradle.kts
-$version='X.Y.Z'                 # 从当前源码取值
-$releaseSha=(git rev-parse HEAD).Trim()
-gh release view "v$version" --json tagName,isDraft,isPrerelease
-git ls-remote --tags origin "refs/tags/v$version*"
+$env:PYTHONUTF8=1
+python scripts/release.py doctor                     # 0. 发版前一次性体检（工具链、签名、gh、网盘、wrangler）
+python scripts/release.py preflight                  # 1. 对表（CHANGELOG、全量静态门禁、tag/Release 占用）
+python scripts/release.py build --mode local         # 2. 构建（或 --mode ci）
+python scripts/release.py verify                     # 3. 三包逐项校验 + 落盘 verify-report.json
+python scripts/release.py github                     # 4a. 建/续传 Draft Release + 草稿正文防乱码与三资产核验
+python scripts/release.py github --publish           # 4b. 复核无误后转正式
+python scripts/release.py archive                    # 5. arm64 归档到 releases/arm64/ + 复验 + 更新归档 README
+python scripts/release.py distribute                 # 6. 百度 + 夸克分发（渠道解耦，单渠道失败可重跑）
+python scripts/release.py website --commit --deploy  # 7. 官网同步（含 version.json/JSON-LD）、单独提交、部署与核验
+python scripts/release.py sync-git                   # 8. origin / gitee 双端同步 main 与发布 tag
+python scripts/release.py finalize --write-worklog   # 9. 终态回查并生成发布纪要/工作日志
 ```
 
-「尚无 Release」是预期可继续的情况，鉴权/网络失败不能当成未占用。不要因一次查询失败再次创建 Release。
+用户明确要求不部署官网时，本轮去掉 `--deploy` 并记录该环节未完成；网盘与本地官网配置可按授权继续同步。
+
+- **本地/CI 二选一**，两者均可用于正式发布，实际产物均须过同一套 `release.py verify` 校验。`android-build.yml` 仅手动 `workflow_dispatch`，环境为 `Release-Signing`，现已内置三包版本/单 ABI/V2 签名校验并附带 `SHA256SUMS.txt`。
+- 对外发布用手动 `release.py github` / `gh release create`；`android-release.yml` 保持 disabled，不启用自动发布链路。
+- 构建输入必须对应明确且已推送的发布提交；不混入其他会话改动，不重复 bump 已迭代版本。
+- CI 环境保护/secret 等远端状态在选择 CI 时现场核对，不沿用历史运行 ID 或审批等待时长。签名 secret 名为 `KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD`，官网云端部署 secret 名为 `CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID`；均不输出值。有 push 权限者修改 workflow 可读取仓库 secret，相关权限策略变更需用户授权。
+- 资源仓库克隆失败时 workflow 可回退内置索引/资源；确认回退完整再继续，不把历史字节数/目录数当校验依据。
+
+| 本机依赖 | 自动探测与检查（`python scripts/release.py doctor`） |
+| --- | --- |
+| JBR / JDK | 自动按 `SHANGKE_JAVA_HOME` → `JAVA_HOME` → Android Studio `jbr` → `../.build/jdk` 探测 |
+| SDK 工具 | 自动按 `ANDROID_HOME` / `local.properties` / `D:\Android\SDK` / `../.build/android-sdk` 探测最新 `build-tools` 中的 `aapt2` 与 `apksigner` |
+| 本地签名 | `androidApp/keystore.properties` + `androidApp/shangkeschedule-release.jks`，已忽略，不提交 |
+| 远程适配网关 | `adapter_secrets.properties` 或 `SHANGKE_ADAPTER_WORKER_URL` / `SHANGKE_ADAPTER_APP_SECRET` |
+| GitHub | `gh auth status` 确认账号 `qiqqqqq517` 与仓库；令牌用 `gh auth token`，不回显 |
+| 分发与官网 | `bdpan`（百度）、`~/.dsh/skills/quarkclouddrive/`（夸克）、本机 `wrangler`/`npx.cmd` 或云端 `website-deploy.yml` |
+
+## 1. 环境体检与发布前对表
+
+在改动或发版前先运行 `python scripts/release.py doctor`，一次性核实全部必需工具链以及百度/夸克/Wrangler 授权状态，避免 Release 发出后才发现网盘令牌过期或部署环境缺失。
+
+1. `CHANGELOG.md` 顶部必须已有 `### vX.Y.Z（YYYY-MM-DD）· 发布说明`；按功能/修复/外观/构建写实际内容，包含 `versionCode`、三个 ABI。**先写声明再发布**。
+2. 本批次尚未迭代时用 `python scripts/bump_version.py --bump <patch|minor|major> --bump-only` 递增一次；已有已验证版本则沿用。
+3. 完成源码提交所需验证，提交并推送发布提交，记录 SHA；后续官网提交不改变这个取材 SHA。
+4. 运行统一对表（内置 `project_checks.py --full`、CHANGELOG 段落核对、双端 tag 占用与 GitHub Release 状态查询；涉及适配时加 `--require-private`）：
+
+```powershell
+$env:PYTHONUTF8=1
+python scripts/release.py preflight
+# 涉及适配脚本/索引时：
+python scripts/release.py preflight --require-private
+```
+
+「尚无 Release」是预期可继续的情况，鉴权/网络失败不能当成未占用。不要因一次查询失败再次创建 Release；已有草稿或已发布版本时优先核验并续做，不重建/重复发布。
 
 ### 1.1 涉及适配脚本/索引时
 
 按 [适配 SOP](../adapter-sop.md) §6.4/§8.1 核对主/私双落点，私有 `.adapter_private` 必须已 commit+push、工作区干净且 `HEAD=origin/main`；再从线上核对本次脚本 sha256 与新增特征串。仅跑 `build_index.py` 不算同步，旧远端可能覆盖包内新脚本。
 
-适配体检由上述统一预检执行（包含真实 node 语法检查与危险 API 基线）；私有仓库缺失不能静默跳过。
-
-用已授权的适配网关认证读取线上索引/正文，不打印密钥。Worker 缓存未刷新时等待后复查，不重复推送。纯 UI/逻辑改动可跳过本小节。
+适配体检由上述统一预检执行（包含真实 node 语法检查与危险 API 基线）；私有仓库缺失不能静默跳过。纯 UI/逻辑改动可跳过本小节。
 
 ## 2. 构建（二选一）
 
 ### 2.A 本地
 
-并行会话用自己的干净 worktree，构建前复制本地配置/签名；本地工具按需复制，不入库。
+并行会话用自己的干净 worktree，构建前复制本地配置/签名（`local.properties`、`adapter_secrets.properties`、`androidApp/keystore.properties` + `.jks`），均不入库。
 
 ```powershell
-$env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
-.\gradlew.bat :androidApp:assembleRelease --console=plain -PrequireAdapterRemoteConfig=true
-$apkDir='androidApp/build/outputs/apk/release'
+python scripts/release.py build --mode local
+# 无法证明 UP-TO-DATE 产物包含本次变更时才追加 --rerun-tasks：
+python scripts/release.py build --mode local --rerun-tasks
 ```
 
-`-PrequireAdapterRemoteConfig=true` 是**发布必带**的门禁：缺 `adapter_secrets.properties`（或 `SHANGKE_ADAPTER_WORKER_URL` / `SHANGKE_ADAPTER_APP_SECRET` 环境变量）时构建立即失败，而不是静默产出「更多 → 自动同步教务系统」提示「远程同步未启用」的包（该提示的唯一成因就是注入值为空，2026-10-26 排查确认）。贡献者/无密钥环境不要加此参数（保持可编译）。
-
-`validateSigningRelease`、R8/lint 等构建检查必须成功。整体 `UP-TO-DATE` 时确认 APK mtime 晚于发布提交时间；无法证明包含本次变更才加 `--rerun-tasks`，不要默认全量重打。
+`release.py build --mode local` 自动注入探测到的 `JAVA_HOME` 并强制携带 `-PrequireAdapterRemoteConfig=true`（缺远程适配配置时构建立即失败，防止产出「远程同步未启用」的包），构建后检查 APK mtime 是否晚于 `HEAD` 提交时间。
 
 ### 2.B CI
 
 ```powershell
-gh workflow view android-build.yml
-gh workflow run android-build.yml --ref main
-gh run list --workflow android-build.yml --limit 5 --json databaseId,headSha,status,conclusion
-# 选 headSha 等于 $releaseSha 的本次运行，不盲取最新一条
-gh run watch <run-id> --exit-status
-$apkDir='build_qa/release-X.Y.Z/ci-apks'
-gh run download <run-id> -n app-release-apk -D $apkDir
+python scripts/release.py build --mode ci --ref main
+# 或接管已有指定 run_id（必须确认 headSha 等于发布提交 SHA）：
+python scripts/release.py build --mode ci --run-id <run-id>
 ```
 
-仅本次运行 `success` 后取产物。下载后按实际目录取三个 APK，不直接发布未经本机校验的 artifact。
+命令按 `headSha == HEAD` 精确定位本次运行（不盲取最新一条），等待 `success` 后下载 `app-release-apk` 到 `build_qa/release-X.Y.Z/ci-apks`。CI 内置校验不能替代本机下载后的 `release.py verify`。
 
 ## 3. 三包逐项校验（任一失败停止发布）
 
-实际待上传文件必须恰好是 `shangke-vX.Y.Z-<abi>-release.apk` 三包，ABI 为 `arm64-v8a/armeabi-v7a/x86_64`，无额外混包。
+实际待上传文件必须恰好是 `shangke-vX.Y.Z-<abi>-release.apk` 三包，ABI 为 `arm64-v8a/armeabi-v7a/x86_64`，无额外混包：
 
 ```powershell
-$apks=@(Get-ChildItem -LiteralPath $apkDir -Filter "shangke-v$version-*-release.apk")
-if ($apks.Count -ne 3) { throw '正式包数量不是 3' }
-foreach ($apk in $apks) {
-    $badging = & 'D:\Android\SDK\build-tools\37.0.0\aapt2.exe' dump badging $apk.FullName
-    if ($LASTEXITCODE -ne 0) { throw "badging 失败：$($apk.Name)" }
-    $badging | Select-String '^package:|^native-code:'
-    $certs = & 'D:\Android\SDK\build-tools\37.0.0\apksigner.bat' verify --verbose --print-certs $apk.FullName
-    if ($LASTEXITCODE -ne 0) { throw "签名验证失败：$($apk.Name)" }
-    $certs | Select-String 'Verified using v2|SHA-256 digest'
-}
+python scripts/release.py verify
 ```
 
-逐包核对并留存原始结果：
+脚本自动完成并落盘 `build_qa/release-X.Y.Z/verify-report.json`：
 
-1. `versionCode/versionName` 等于本次源码版本。
-2. `native-code` 每包仅一项，且与文件名对应，三包覆盖三个不同 ABI。
-3. V2 验证成功，证书 SHA-256 三包均为 `4ae49d8c97d881c7c249115b833f932c70f9b429624e88e68807e8fc2232475f`。
-
-记录体积与 `Get-FileHash -Algorithm SHA256`；后续上传、下载核验均使用这同一份文件。不能绕过校验在网页手工上传。
+1. 三包数量恰好为 3、覆盖 3 个不同 ABI，且无同版本混包。
+2. `aapt2 dump badging` 的 `versionCode`/`versionName` 等于源码版本，`native-code` 每包仅一项且与文件名一致。
+3. `apksigner verify --verbose --print-certs` 通过 V2 签名校验，三包证书 SHA-256 均为 `4ae49d8c97d881c7c249115b833f932c70f9b429624e88e68807e8fc2232475f`。
+4. 记录每包字节数与 SHA-256；后续上传、归档与核验均使用这同一份文件。不能绕过校验在网页手工上传。
 
 ## 4. GitHub Release
 
-默认用 gh；确实不可用才读取 [REST 备用流程](release-rest-fallback.md)。PowerShell 读 CHANGELOG 必须显式 UTF-8，正文为空立即停止。
+默认用 `release.py github`（底层调 `gh`）；确实不可用才读取 [REST 备用流程](release-rest-fallback.md)。
 
 ```powershell
-$cl=Get-Content CHANGELOG.md -Raw -Encoding utf8
-$pattern='(?ms)^### v'+[regex]::Escape($version)+'[（(].*?(?=^### |\z)'
-$body=[regex]::Match($cl,$pattern).Value.TrimEnd()
-if (-not $body) { throw '未找到本版本发布说明' }
-$notesPath=Join-Path $PWD 'build_qa/release-notes.md'
-New-Item -ItemType Directory -Path (Split-Path $notesPath) -Force | Out-Null
-[System.IO.File]::WriteAllText($notesPath,$body,[System.Text.UTF8Encoding]::new($false))
-$apkPaths=@($apks.FullName)
-gh release create "v$version" --draft --target $releaseSha --title "v$version · 发布说明" --notes-file $notesPath $apkPaths
+# 第一步：创建或续传 Draft Release，自动跑 UTF-8 正文门禁与三资产 SHA-256 核验（默认停在草稿）
+python scripts/release.py github
+# 第二步：确认草稿、正文与三资产全部无误后转正式
+python scripts/release.py github --publish
 ```
 
-建草稿/上传成功后才能继续；远端草稿存在时核验并续传，不能重复创建。
+说明：
+- 脚本文本抽取严格采用 UTF-8 无 BOM 写入 `build_qa/release-X.Y.Z/release-notes.md`，杜绝 PowerShell GBK 乱码。
+- `scripts/check_release_body.py vX.Y.Z` 现优先调用 `gh release view`（并带 REST 草稿列表回退），**在草稿阶段即可直接核验正文逐字一致**。
+- 远端草稿已存在时仅补传缺失或体积不符的资产并刷新正文，绝不重复创建。
+- 转正式已与百度网盘上传解耦（单网盘令牌过期不再卡死 GitHub Release 转正式）；如需使用旧的一体化脚本，也可运行 `scripts/release_baidu_sync.py --version X.Y.Z --apk <arm64> [--skip-baidu|--baidu-only]`。
+
+## 5. arm64 本地归档与网盘分发
+
+### 5.1 arm64 本地归档
 
 ```powershell
-$env:PYTHONUTF8=1
-python scripts/check_release_body.py "v$version"
-# 上条门禁通过且三资产名称/体积/哈希均正确后才转正式
-gh release view "v$version" --json isDraft,isPrerelease,assets
-$arm64Apk=@($apks | Where-Object { $_.Name -eq "shangke-v$version-arm64-v8a-release.apk" })
-if ($arm64Apk.Count -ne 1) { throw '未找到唯一的 arm64 正式包' }
-python scripts/release_baidu_sync.py --version $version --apk $($arm64Apk[0].FullName)
-if ($LASTEXITCODE -ne 0) { throw '正式发布或百度同步失败；先检查结果并修复后重试' }
-git ls-remote --tags origin "refs/tags/v$version*"
+python scripts/release.py archive
 ```
 
-收尾核对 `draft=false/prerelease=false`、三资产名称/体积/SHA-256 与已校验本地文件一致、正文与 CHANGELOG 一致、tag 指向 `$releaseSha`（annotated tag 看解引用提交），同步 gitee 的该 tag。
+自动将已校验的当版 arm64 包复制到仓库外规范目录 `../releases/arm64/`（如 `D:\01项目\01课程表\releases\arm64\`；支持 `SHANGKE_RELEASE_ARCHIVE_DIR` 覆盖，并兼容旧目录 `正式版-arm64`），复制后逐字节比对 SHA-256 并再次执行 `aapt2` + `apksigner` 复验，随后幂等更新归档目录 `README.md`。一版一包，不入库、不提交。
 
-`release_baidu_sync.py` 在转正式前核对百度授权、官网版本、现有分享链接格式及 arm64 资产 SHA-256；转正式成功后立即同步安装包到百度网盘，保留用户指定的分享链接和官网配置，不执行官网部署。如果百度同步失败，Release 可能已经发布：保留现场，修复授权或网络后重新执行同一命令；已转正式的 Release 不会再次转正式。通过其他途径直接发布 Release 不会触发此本地脚本。
+### 5.2 百度与夸克网盘分发
 
-## 5. 官网：同步、单独提交、部署、线上核验
-
-百度网盘同步已由 §4 的发布命令触发。需要先安装并授权百度官方 `bdpan` CLI，并在其授权目录创建「上课」文件夹；令牌留在本机，不写进仓库。脚本上传到「上课」，不覆盖同名文件，并保留现有百度分享地址；仅当上述步骤成功后继续后续官网处理。
-
-上传元数据校验不等于逐字节下载校验；应检查现有分享是否可访问、提取码可用，并确认新版本确实出现在访客可见的分享中。现有分享对后续新增文件是否自动更新尚未验证，不能仅凭上传成功就宣称访客可下载新版本。失败时保留实际结果并停止官网部署。百度 CLI 安装与授权见[官方项目](https://github.com/baidu-netdisk/bdpan-storage)。
+**先完成网盘分发，再推送官网 `website/version.json` 与线上部署**，避免 App 内「发现新版本」弹窗早于网盘安装包就绪。
 
 ```powershell
-python tools/update_website.py --no-deploy
-python scripts/check_version_sync.py
+# 预演检查（不上传）
+python scripts/release.py distribute --dry-run
+# 依次同步百度与夸克（单渠道失败不阻断另一渠道，记录到 state.json）
+python scripts/release.py distribute
+# 修复单个渠道授权后单独重跑该渠道：
+python scripts/release.py distribute --channels baidu
+python scripts/release.py distribute --channels quark
 ```
 
-这一步只生成文件，不代表部署完成。检查 diff 包含时间线、`SITE.version/versionCode`、sitemap lastmod、`index/features/changelog.html` 中 `data-version/data-version-code/data-asset-name` 的静态兜底文本。`website/version.json` 必须指向最新**已发布** tag；脚本未更新的内容按事实补齐。
+说明：
+- 百度网盘使用官方 `bdpan` CLI 上传至「上课」目录，不覆盖同名文件并保留 `SITE.baidu` 现有分享链接；上传后仍需人工核验访客可见性与提取码可用。
+- 夸克网盘使用 `~/.dsh/skills/quarkclouddrive/` 将当版 arm64 上传至「上课-课程表」，并把其余旧 `.apk` 移入「旧版本在此」。默认发版闸要求 GitHub Release 已正式发布（草稿和未发布均拦截，禁止为了通过而加 `--allow-unreleased`）。
 
-显式列出本次实际变更的官网文件，单独提交 `docs(website): 同步 vX.Y.Z 更新日志 vX.Y.Z`，双端推送。至少核对 `website/changelog.html`、`website/assets/js/site.js`、`website/sitemap.xml`、`website/index.html`、`website/features.html`、`website/version.json`，不要照抄固定三文件的旧暂存清单。
+## 6. 官网：同步、单独提交、部署与线上核验
 
 ```powershell
-npx wrangler pages deploy website --project-name shangkeschedule --branch main
-curl.exe -s https://shangke.asia/ | Select-String 'data-version'
-curl.exe -s https://shangke.asia/version.json
+# 1) 仅同步本地官网文件并跑完整门禁（含 site.js、changelog.html、sitemap.xml、HTML 兜底文本、JSON-LD softwareVersion、version.json）
+python scripts/release.py website
+# 2) 确认 diff 后单独提交并部署到 Cloudflare Pages + 线上核验：
+python scripts/release.py website --commit --deploy --verify-live
+# 若本机无可用 wrangler，可改用云端 GitHub Actions 部署（先确保官网提交已推送）：
+python scripts/release.py website --deploy --deploy-mode ci
 ```
 
-线上版本必须与本次正式版一致。缓存未生效时间隔数分钟复查，不重复部署；记录部署结果/URL。若使用 `update_website.py` 不带 `--no-deploy` 自动部署，则不再执行第二次 deploy。
+安全约束：
+- `release.py website --deploy` 默认检查 `build_qa/release-X.Y.Z/state.json` 中至少一个网盘分发渠道已成功；若网盘暂未就绪而用户明确要求先行部署官网，须显式传 `--allow-partial-dist` 并记录待办。
+- `website/version.json` 必须指向最新**已发布** tag，由 `check_version_sync.py` 强制校核（同时校核 JSON-LD `softwareVersion`、`changelog.html` 标题层级 `<h2 class="tl-h">` 与零空壳条目）。
+- 官网变动必须单独提交 `docs(website): 同步 vX.Y.Z 更新日志 vX.Y.Z`（精准暂存变更文件，禁止 `git add .`）。
+- 线上核验使用 `curl.exe -sSL` 跟随 308 重定向；若 CDN 缓存延迟或命中 Cloudflare 挑战，等待数分钟后复查或查 `pages.dev` 预览链接，不重复部署。
 
-## 6. arm64 本地归档与夸克
-
-1. 将已校验的当版 arm64 包复制到仓库外 `D:\01课程表\正式版-arm64\`，按该目录 `README.md` 再核对版本/单 ABI/V2 证书。一版一包，不入库、不提交。
-2. 夸克已安装并授权 `~/.dsh/skills/quarkclouddrive/` 后，先预览再同步：
+## 7. 双端同步与收尾记录
 
 ```powershell
-python scripts/quark_publish_apk.py --dry-run
-python scripts/quark_publish_apk.py
+# 同步 main 与发布 tag vX.Y.Z 到 origin 与 gitee（自动处理 schannel 重试与 wincred 凭据回退）
+python scripts/release.py sync-git
+# 终态回查并生成 build_qa/release-X.Y.Z/summary.md（加 --write-worklog 可直接追加工作日志）
+python scripts/release.py finalize --write-worklog
 ```
 
-脚本先找 release 输出，缺失回退仓库外归档；CI 产物需先完成上述归档。目录 ID 按名称解析；同名包跳过，分发目录其余所有 APK 移至「旧版本在此」。
-
-默认发版闸要求 GitHub 已有正式 Release；不能为了通过而加 `--allow-unreleased`，仅在用户明确要求分发未发布包时使用。授权失败按 Skill 提示保留待办，不反复登录或宣告完成。回查「上课-课程表」仅一个当版 arm64，体积与 Release 相同，旧包已归档。
-
-## 7. 收尾记录
-
-- 双端核对 main 与发布 tag；推送失败按开发流程有界处理，不清代理/切 SSL 后端。仅清理本次创建的临时工作区。
-- 工作日志用统一 append 工具追加 BUILD：构建取材/命令/结果、三包体积、版本/ABI/V2 与资产哈希结论、Release id/URL、tag 指向、官网提交/部署/线上核验、夸克、归档、origin/gitee 状态、是否装机。
-- IMA 写入对应发布记录，进度留摘要；未完成步骤明确待办，不把同一全文复制到多个条目。
-- 自动依赖提交等远端设置故障只在遇到时排查：GitHub 托管的 `dynamic/dependency-graph/auto-submission` 与仓库的手动 `dependency-submission.yml` 是两条路径；不要为修前者删除后者，远端配置改动须有用户授权。
+- 仅清理本次创建的临时工作区，不覆盖或清理其他会话的在途改动。
+- IMA 写入「上课-共享」对应发布记录，进度留摘要；未完成步骤明确待办，不把同一全文复制到多个条目。
+- 自动依赖提交等远端设置故障只在遇到时排查：`dynamic/dependency-graph/auto-submission` 与 `dependency-submission.yml` 是两条路径；不要为修前者删除后者，远端配置改动须有用户授权。

@@ -67,9 +67,9 @@ const SITE = {
 > 换网盘链接时只改 `SITE.quark` / `SITE.quarkCode` 两个值即可，页面无需改动。
 > `_redirects` 里的 `/download` 短链也要同步改（它不走 JS）。
 
-> 百度网盘入口在 `SITE.baidu` 为空时关闭。按发版手册运行 `scripts/release_baidu_sync.py` 转正式版时，将自动调用百度网盘 CLI 上传当版 arm64 包到「上课」文件夹，并保留用户指定的 `SITE.baidu` 分享地址；该命令不部署官网。现有分享能否向访客显示后续新增文件需在发版时核验。提取码从地址的 `pwd` 参数读取，下载区可单独复制提取码或复制基于用户提供样式的 App 分享内容；复制文本使用同一个地址，避免版本不一致。
+> 百度网盘入口在 `SITE.baidu` 为空时关闭。按发版手册运行 `python scripts/release.py distribute`（或 `scripts/release_baidu_sync.py`）可将当版 arm64 包同步至百度「上课」文件夹并保留用户指定的 `SITE.baidu` 分享地址；网盘同步与官网部署解耦。现有分享能否向访客显示后续新增文件需在发版时核验。提取码从地址的 `pwd` 参数读取，下载区可单独复制提取码或复制基于用户提供样式的 App 分享内容；复制文本使用同一个地址，避免版本不一致。
 
-> 每次发版后同步更新 `changelog.html`（顶部新增一条 `tl-item`）与 `sitemap.xml` 的 `lastmod`。
+> 每次发版后运行 `python scripts/sync_website.py --no-deploy --update-version-json`（或统一入口 `python scripts/release.py website`），自动同步 `site.js`、`changelog.html`（规范 `<h2 class="tl-h">`）、`sitemap.xml`、HTML 静态兜底文本、JSON-LD `softwareVersion` 与 `version.json`。
 
 ---
 
@@ -83,13 +83,15 @@ python -m http.server 8080 --directory website
 
 ## 部署到 Cloudflare Pages
 
+支持本机 Wrangler 与 GitHub Actions（`.github/workflows/website-deploy.yml`，需在 `Website-Deploy` 环境配置 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`）两种方式：
+
 ```powershell
-cd D:\01课程表\shangkeschedule
+# 推荐：经统一发版脚本部署并核验
+python scripts/release.py website --deploy --verify-live
+# 若本机无可用 wrangler，可触发云端工作流：
+python scripts/release.py website --deploy --deploy-mode ci
 
-# 首次：创建 Pages 项目
-npx wrangler pages project create shangkeschedule --production-branch main
-
-# 每次发布：直接上传本目录（无需构建）
+# 或直接手动部署本目录（无需构建）
 npx wrangler pages deploy website --project-name shangkeschedule --branch main
 ```
 

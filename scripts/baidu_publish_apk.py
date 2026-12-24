@@ -13,9 +13,12 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "website/assets/js/site.js"
-ARCHIVE = ROOT.parent / "正式版-arm64"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_common as rc
+
+ROOT = rc.REPO_ROOT
+SITE = rc.SITE_JS
+ARCHIVE = rc.resolve_archive_dir(ROOT)
 FOLDER = "上课"
 
 
@@ -120,7 +123,12 @@ class Drive:
                                  "--session-input", self.session_input, "--session-id", self.session_id],
                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         if result.returncode:
-            raise PublishError(f"百度网盘 {command} 失败（退出码 {result.returncode}）；检查授权和服务状态")
+            detail = (result.stderr or result.stdout or "").strip().splitlines()
+            hint = detail[-1][:160] if detail else ""
+            if any(k in hint.lower() for k in ("token", "secret", "cookie", "password")):
+                hint = "认证信息无效或已过期"
+            suffix = f"（{hint}）" if hint else ""
+            raise PublishError(f"百度网盘 {command} 失败（退出码 {result.returncode}）{suffix}；检查授权和服务状态")
         try:
             return json.loads(result.stdout)
         except ValueError as exc:
@@ -134,9 +142,10 @@ class Drive:
 
 
 def main():
+    rc.configure_utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", required=True, help="已发布版本，例如 4.81.3")
-    parser.add_argument("--apk", type=Path, help="正式 arm64 APK；默认从仓库外归档读取")
+    parser.add_argument("--apk", type=Path, help="正式 arm64 APK；默认从仓库外归档（releases/arm64）读取")
     parser.add_argument("--dry-run", action="store_true", help="只检查本地包及 GitHub Release")
     parser.add_argument("--keep-share", action="store_true", help="保留现有分享链接，仅同步文件")
     parser.add_argument("--session-input", default="优化网页端布局，接入百度网盘发布")

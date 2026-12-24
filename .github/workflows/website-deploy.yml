@@ -1,0 +1,79 @@
+name: Website Deploy (Cloudflare Pages)
+
+on:
+  workflow_dispatch:
+    inputs:
+      verify_live:
+        description: '部署后自动核验线上 https://shangke.asia/ 与 version.json'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: 校验并部署官网到 Cloudflare Pages
+    runs-on: ubuntu-latest
+    environment: Website-Deploy
+
+    steps:
+      - name: 检出代码（含完整标签用于版本核验）
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 部署前门禁：校验官网版本、JSON-LD 与更新日志结构
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python3 scripts/check_version_sync.py
+
+      - name: 检查 Cloudflare 部署密钥配置
+        env:
+          CF_TOKEN_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          CF_ACCOUNT_SET: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          if [ "$CF_TOKEN_SET" != "true" ] || [ "$CF_ACCOUNT_SET" != "true" ]; then
+            echo "::error::缺少 Website-Deploy 环境密钥 CLOUDFLARE_API_TOKEN 或 CLOUDFLARE_ACCOUNT_ID，已中止部署。"
+            exit 1
+          fi
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 部署 website/ 到 Cloudflare Pages
+        id: pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4 pages deploy website \
+            --project-name shangkeschedule \
+            --branch main 2>&1 | tee deploy.log
+          PREVIEW_URL=$(grep -Eo 'https://[a-z0-9-]+\.shangkeschedule\.pages\.dev' deploy.log | tail -n 1 || true)
+          echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Cloudflare Pages 官网部署摘要"
+            echo ""
+            echo "- 分支：\`${{ github.ref_name }}\`"
+            echo "- 提交：\`${{ github.sha }}\`"
+            if [ -n "$PREVIEW_URL" ]; then
+              echo "- 预览地址：$PREVIEW_URL"
+            fi
+            echo "- 生产域名：https://shangke.asia"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 线上版本核验（可选）
+        if: ${{ inputs.verify_live }}
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          sleep 10
+          python3 scripts/sync_website.py --no-deploy --verify-live || {
+            echo "::warning::线上核验尚未立即一致（CDN 缓存刷新或 Cloudflare 挑战可能延迟，请数分钟后人工复查，勿重复部署）"
+          }

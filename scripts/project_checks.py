@@ -61,7 +61,17 @@ def affected(path):
         result.add("widget")
     if path.startswith(("shared/assets/offline_repo/", "adapter-worker/")):
         result.add("adapters")
-    if path in {"androidApp/build.gradle.kts", "website/assets/js/site.js", "website/version.json", "README.md", "CHANGELOG.md", "scripts/sync_web_version_fallbacks.py"} or re.fullmatch(r"website/[^/]+\.html", path):
+    if path in {
+        "androidApp/build.gradle.kts",
+        "website/assets/js/site.js",
+        "website/version.json",
+        "README.md",
+        "CHANGELOG.md",
+        "scripts/sync_web_version_fallbacks.py",
+        "scripts/sync_website.py",
+        "scripts/bump_version.py",
+        "scripts/release_common.py",
+    } or re.fullmatch(r"website/[^/]+\.html", path):
         result.add("version")
     return result
 

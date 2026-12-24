@@ -153,9 +153,20 @@ jobs:
           echo "Gradle 构建连续 3 次失败"
           exit 1
 
+      - name: 校验三包版本、单 ABI、V2 签名并生成 SHA256SUMS (Verify Release APKs)
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python3 scripts/release.py verify \
+            --apk-dir androidApp/build/outputs/apk/release \
+            --write-sha256sums androidApp/build/outputs/apk/release/SHA256SUMS.txt \
+            --github-summary
+
       - name: 上传构建产物到仓库 (Upload Artifact)
         uses: actions/upload-artifact@v7
         with:
           name: app-release-apk
-          path: androidApp/build/outputs/apk/release/*.apk
+          path: |
+            androidApp/build/outputs/apk/release/*.apk
+            androidApp/build/outputs/apk/release/SHA256SUMS.txt
           retention-days: 7

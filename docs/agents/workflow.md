@@ -72,15 +72,15 @@ $env:JAVA_HOME='C:\Program Files\Android\Android Studio\jbr'
 
 ## 4. 一次迭代与日志
 
-验证通过后执行一次（禁止只为查看帮助而调用发布脚本）：
+验证通过后执行一次（脚本位于 `scripts/`，跨 worktree 可用；支持 `--dry-run` 预演）：
 
 ```powershell
-python tools/publish_new_version.py --bump <patch|minor|major> --bump-only
+python scripts/bump_version.py --bump <patch|minor|major> --bump-only
 ```
 
 `FIX → patch`，`FEAT/新增学校 → minor`，破坏性改动 `→ major`，`versionCode` 无条件 +1。纯 DOCS 不迭代。同一批次多个修复合并迭代一次，后续构建/发布使用该版本。
 
-脚本可能更新官网文件；执行后检查 diff、同步 README 徽章并用统一入口验证本次版本文件。官网 `version.json` 仍指向最新已发布版本，不将未发布的代码版本冒充线上版本。
+脚本会自动联动更新 `androidApp/build.gradle.kts`、`README.md` 版本徽章以及官网本地展示文件（`site.js`、`changelog.html`、`sitemap.xml`、HTML 兜底文本与 JSON-LD `softwareVersion`），并运行 `scripts/check_version_sync.py` 复核。官网 `version.json` 保持指向最新已发布版本，不将未发布的代码版本冒充线上版本。
 
 每次改动结束用统一工具追加到工作日志顶部：
 
@@ -105,7 +105,7 @@ python tools/worklog/worklog.py append --date YYYY-MM-DD --version X.Y.Z --code 
 | 现象 | 有界处理 |
 | --- | --- |
 | `schannel: failed to receive handshake` | 等约 20 秒，`git ls-remote --heads origin main` 探活后原样重推；不清空代理、不切 `openssl` |
-| `could not read Password` 等凭据故障 | `python scripts/push_via_wincred.py`；保留已成功的本地提交，令牌只在进程内使用 |
+| `could not read Password` 等凭据故障 | `python scripts/push_via_wincred.py`（发版推标签可加 `--tag vX.Y.Z`）；保留已成功的本地提交，令牌只在进程内使用 |
 | 确认当前代理不可用 | 先核对故障原因；备用脚本支持 `--direct`，普通握手失败不据此直连 |
 
 同一故障最多尝试 3 次；仍失败保留现场并报告。需要 GitHub API 令牌时用 `gh auth token`，不打印、不落盘，不依赖 `git credential fill`。

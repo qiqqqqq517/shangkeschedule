@@ -83,4 +83,30 @@ class ReleaseSyncTest(unittest.TestCase):
                 rs.main()
         command.assert_not_called()
 
+    def test_skip_baidu_promotes_release_without_requiring_bdpan(self):
+        site = Path(self.temp.name) / 'site.js'
+        site.write_text("const SITE = {\n  version: '1.2.3',\n  baidu: '',\n};\n", encoding='utf-8')
+        def command(args, description):
+            self.events.append(args)
+            if 'view' in args: return json.dumps(self.release)
+            return ''
+        argv = ['release_baidu_sync.py', '--version', '1.2.3', '--apk', str(self.apk), '--skip-baidu']
+        with patch.object(sys, 'argv', argv), patch.object(rs.baidu, 'SITE', site), patch.object(rs.baidu, 'find_bdpan', return_value=None), patch.object(rs.shutil, 'which', return_value='gh'), patch.object(rs, 'run_checked', side_effect=command):
+            rs.main()
+        self.assertEqual(len(self.events), 2)
+        self.assertIn('edit', self.events[1])
+
+    def test_baidu_only_rejects_draft_release(self):
+        site = Path(self.temp.name) / 'site.js'
+        site.write_text("const SITE = {\n  version: '1.2.3',\n  baidu: 'https://pan.baidu.com/s/existing?pwd=a1b2',\n};\n", encoding='utf-8')
+        def command(args, description):
+            self.events.append(args)
+            if 'whoami' in args: return json.dumps({'authenticated': True, 'has_valid_token': True})
+            if 'view' in args: return json.dumps(self.release)
+            return ''
+        argv = ['release_baidu_sync.py', '--version', '1.2.3', '--apk', str(self.apk), '--baidu-only']
+        with patch.object(sys, 'argv', argv), patch.object(rs.baidu, 'SITE', site), patch.object(rs.baidu, 'find_bdpan', return_value='bdpan'), patch.object(rs.shutil, 'which', return_value='gh'), patch.object(rs, 'run_checked', side_effect=command):
+            with self.assertRaisesRegex(rs.SyncError, '尚未转正式'):
+                rs.main()
+
 if __name__ == '__main__': unittest.main()

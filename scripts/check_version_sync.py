@@ -2,15 +2,16 @@
 """
 版本号一致性门禁：`androidApp/build.gradle.kts` ↔ `website/assets/js/site.js` ↔ `README.md`。
 
-背景：发版时版本号被写进多个地方，而它们都靠人工或被 gitignore 的
-`tools/update_website.py` 同步：
+背景：发版时版本号被写进多个地方，由入库脚本 `scripts/bump_version.py` 与
+`scripts/sync_website.py` 统一联动同步，本门禁负责最终兜底把关：
 
   1. `androidApp/build.gradle.kts` → `versionCode` / `versionName`（决定 APK 真实版本）
   2. `website/assets/js/site.js` → `SITE.version` / `SITE.versionCode`
      （运行时覆写官网页上所有 `data-version` / `data-version-code` 占位符）
-  3. `CHANGELOG.md` 顶部条目 → 由 `tools/update_website.py` 自动追补进
-     `website/changelog.html` 时间轴（该链路已自动化，故此处不断言）
-  4. `README.md` 顶部版本徽章 → **无任何脚本同步**，只能人工改
+  3. `website/*.html` 的静态兜底文本与 JSON-LD `softwareVersion`
+  4. `website/changelog.html` 标题层级（`<h2 class="tl-h">`）与非空正文
+  5. `README.md` 顶部版本徽章
+  6. `website/version.json` 形制、区间与最新已发布 tag 对齐
 
 历史状态：`.githooks/` 曾长期没有任何版本检查，`dco.yml` / `check-pr-source.yml`
 都不看版本号（这两个文件已于 2026-10-06 合并进 `pr-guard.yml`），`tools/` 整目录被 gitignore（AGENTS.md 明文红线：新 worktree 里根本
@@ -226,6 +227,65 @@ def html_fallback_issues(g_code, g_name):
     return issues
 
 
+def jsonld_version_issues(g_name):
+    """校验 website/*.html 中 SoftwareApplication JSON-LD 的 softwareVersion。"""
+    import json
+
+    issues = []
+    scanned = 0
+    block_re = re.compile(r'<script\s+type="application/ld\+json"\s*>\s*(.*?)\s*</script>', re.S | re.I)
+    for fn in sorted(os.listdir(WEB_DIR)):
+        if not fn.endswith(".html"):
+            continue
+        p = os.path.join(WEB_DIR, fn)
+        if not os.path.exists(p):
+            continue
+        txt = read(p)
+        for idx, raw in enumerate(block_re.findall(txt)):
+            try:
+                obj = json.loads(raw)
+            except Exception as exc:  # noqa: BLE001
+                issues.append(f"{fn} JSON-LD #{idx} 非合法 JSON：{exc}")
+                continue
+            if not isinstance(obj, dict) or obj.get("@type") != "SoftwareApplication":
+                continue
+            scanned += 1
+            got = str(obj.get("softwareVersion") or "").strip()
+            if got != g_name:
+                issues.append(f"{fn} JSON-LD softwareVersion = {got!r}，应为 {g_name!r}")
+    if scanned == 0:
+        issues.append("website/*.html 未扫到任何 SoftwareApplication JSON-LD 块 —— 页面结构可能已变")
+    return issues
+
+
+def changelog_html_issues():
+    """校验 website/changelog.html 无空壳条目且版本标题统一使用 <h2 class="tl-h">。"""
+    p = os.path.join(WEB_DIR, "changelog.html")
+    if not os.path.exists(p):
+        return []
+    txt = read(p)
+    item_re = re.compile(
+        r'<div class="tl-item[^"]*" id="[^"]+">\s*'
+        r'(<div[^>]*>|<h2[^>]*>)<span class="tl-ver">(v\d+\.\d+\.\d+)</span>'
+        r'<span class="tl-date">[^<]+</span>(?:</div>|</h2>)\s*'
+        r'<div class="tl-body">(.*?)</div>\s*</div>',
+        re.S,
+    )
+    items = item_re.findall(txt)
+    if not items:
+        return ["website/changelog.html 未扫到任何 tl-item 版本块 —— 页面结构可能已变"]
+    div_vers = [ver for hdr, ver, _ in items if hdr.startswith("<div")]
+    empty_vers = [ver for _, ver, body in items if not body.strip()]
+    issues = []
+    if div_vers:
+        sample = ", ".join(div_vers[:6]) + (" 等" if len(div_vers) > 6 else "")
+        issues.append(f"changelog.html 有 {len(div_vers)} 个版本标题退化为 <div>（应为 <h2 class=\"tl-h\">）：{sample}")
+    if empty_vers:
+        sample = ", ".join(empty_vers[:6]) + (" 等" if len(empty_vers) > 6 else "")
+        issues.append(f"changelog.html 有 {len(empty_vers)} 个空壳版本条目（tl-body 为空）：{sample}")
+    return issues
+
+
 def version_json_latest_release_issues(vj):
     """校验 `version.json` 是否指向**最新的已发布版本**（需要 git tag）。
 
@@ -332,6 +392,10 @@ def main():
     # website/*.html 里被 site.js 覆写的兜底文本（P1-9）
     html_issues = html_fallback_issues(g_code, g_name)
 
+    # website/*.html JSON-LD softwareVersion 与 changelog.html 结构健康检查
+    jsonld_issues = jsonld_version_issues(g_name)
+    cl_html_issues = changelog_html_issues()
+
     # version.json 是否指向最新已发布版本（P1-34 的另一半，需 git tag）
     vj_release_issues, vj_skips = version_json_latest_release_issues(version_json_manifest())
 
@@ -343,6 +407,14 @@ def main():
             print(f"  [FAIL] website/*.html 兜底版本：{len(html_issues)} 处与真值不符")
         else:
             print("  [OK  ] website/*.html 兜底版本与真值一致")
+        if jsonld_issues:
+            print(f"  [FAIL] website/*.html JSON-LD softwareVersion：{len(jsonld_issues)} 处不符")
+        else:
+            print("  [OK  ] website/*.html JSON-LD softwareVersion 与真值一致")
+        if cl_html_issues:
+            print(f"  [FAIL] website/changelog.html 结构检查：{len(cl_html_issues)} 项异常")
+        else:
+            print("  [OK  ] website/changelog.html 标题层级与正文完整")
         for it in vj_skips:
             print(f"  [INFO] {it}")
         _m = version_json_manifest()
@@ -387,7 +459,21 @@ def main():
         print("  影响：禁用 JS、爬虫、查看源码时看到的是**写死的**旧版本号，")
         print("        与站点其它位置（site.js 覆写后）自相矛盾。")
         print("  修法：把这些元素标签内的静态文本改成与真值一致；")
-        print("        `tools/update_website.py` 已一并同步这三类兜底文本。")
+        print("        运行 `python scripts/sync_website.py --no-deploy` 可一键同步。")
+
+    if jsonld_issues:
+        print()
+        print("[version-sync] 未通过：website/*.html 的 JSON-LD softwareVersion 与真值不一致")
+        for it in jsonld_issues:
+            print(f"  - {it}")
+        print("  修法：运行 `python scripts/sync_website.py --no-deploy` 同步 JSON-LD 版本。")
+
+    if cl_html_issues:
+        print()
+        print("[version-sync] 未通过：website/changelog.html 存在标题层级退化或空壳条目")
+        for it in cl_html_issues:
+            print(f"  - {it}")
+        print("  修法：运行 `python scripts/sync_website.py --no-deploy --repair-changelog` 修复。")
 
     if vj_release_issues:
         print()
@@ -395,7 +481,7 @@ def main():
         for it in vj_release_issues:
             print("  - " + it)
 
-    if failed or vj_issues or html_issues or vj_release_issues:
+    if failed or vj_issues or html_issues or jsonld_issues or cl_html_issues or vj_release_issues:
         return 1
 
     _m = version_json_manifest()

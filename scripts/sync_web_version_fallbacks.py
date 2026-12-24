@@ -84,7 +84,7 @@ def main():
         if not fn.endswith(".html"):
             continue
         p = os.path.join(WEB_DIR, fn)
-        txt = io.open(p, encoding="utf-8").read()
+        txt = io.open(p, encoding="utf-8", newline="").read()
         new, edits = transform(txt, name, code)
         total += len(edits)
         if edits:

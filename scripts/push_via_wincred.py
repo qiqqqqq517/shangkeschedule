@@ -11,10 +11,11 @@
 全程不依赖 git 的 helper 配置。
 
 用法：
-  python scripts/push_via_wincred.py                 # 推当前分支到 origin（默认走 git 配置的代理）
-  python scripts/push_via_wincred.py --remote gitee   # 指定远端
-  python scripts/push_via_wincred.py --dry-run        # 只验证凭据可取，不推送
-  python scripts/push_via_wincred.py --direct         # 绕过代理直连（代理故障时备用）
+  python scripts/push_via_wincred.py                       # 推当前分支到 origin（默认走 git 配置的代理）
+  python scripts/push_via_wincred.py --remote gitee        # 指定远端
+  python scripts/push_via_wincred.py --remote gitee --tag v4.84.0  # 推送发布 tag 并独立核验
+  python scripts/push_via_wincred.py --dry-run             # 只验证凭据可取，不推送
+  python scripts/push_via_wincred.py --direct              # 绕过代理直连（代理故障时备用）
 
 推送后请用 `git ls-remote --heads <remote> <branch>` 独立核验 ——
 远端是否真的收到提交，只有它能确认（本项目曾出现「push 看似执行、远端未动」）。
@@ -73,7 +74,9 @@ def get_credential(helper, host="github.com"):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--remote", default="origin")
-    ap.add_argument("--branch", default=None)
+    target = ap.add_mutually_exclusive_group()
+    target.add_argument("--branch", default=None, help="待推送分支（默认当前分支）")
+    target.add_argument("--tag", default=None, help="待推送发布 tag，例如 v4.84.0")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--direct", action="store_true",
                     help="绕过代理直连（默认走 git 配置的代理：2026-09-29 实测代理通、直连 Connection was reset）")
@@ -107,7 +110,19 @@ def main():
         print("[push] --dry-run：凭据可取，未执行推送")
         return 0
 
-    branch = args.branch or run(["git", "rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
+    if args.tag:
+        ref_spec = f"refs/tags/{args.tag}"
+        local_r = run(["git", "rev-parse", f"{ref_spec}^{{commit}}"])
+        if local_r.returncode != 0:
+            print(f"[push] ❌ 本地不存在 tag {args.tag}")
+            return 1
+        local = local_r.stdout.strip()
+        push_ref = ref_spec
+    else:
+        branch = args.branch or run(["git", "rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
+        local = run(["git", "rev-parse", "HEAD"]).stdout.strip()
+        push_ref = branch
+
     push_url = f"https://{user}:{tok}@{host}/{path}.git"
     git_args = ["git"]
     if args.direct:
@@ -115,7 +130,7 @@ def main():
         # 代理（127.0.0.1:7897）通，清空代理直连反而报 Connection was reset。
         # 本机网络会漂移，故默认跟随 git 配置（走代理），仅代理故障时手动 --direct 一试。
         git_args += ["-c", "http.proxy=", "-c", "https.proxy="]
-    git_args += ["push", push_url, branch]
+    git_args += ["push", push_url, push_ref]
     r = run(git_args)
     out = (r.stdout + r.stderr).replace(tok, "***")
     for line in out.splitlines():
@@ -124,12 +139,28 @@ def main():
     if r.returncode != 0:
         return r.returncode
 
-    verify = run(["git", "ls-remote", "--heads", args.remote, branch]).stdout.strip()
-    local = run(["git", "rev-parse", "HEAD"]).stdout.strip()
-    print(f"[push] 远端 {args.remote}/{branch} = {verify.split()[0] if verify else '(空)'}")
+    if args.tag:
+        ls = run(["git", "ls-remote", "--tags", args.remote, f"refs/tags/{args.tag}", f"refs/tags/{args.tag}^{{}}"]).stdout
+        lines = [ln.strip() for ln in ls.splitlines() if ln.strip()]
+        remote_sha = ""
+        for ln in lines:
+            if ln.endswith("^{}"):
+                remote_sha = ln.split()[0]
+                break
+        if not remote_sha and lines:
+            remote_sha = lines[0].split()[0]
+        print(f"[push] 远端 {args.remote} tag {args.tag} = {remote_sha or '(空)'}")
+        print(f"[push] 本地 tag commit = {local}")
+        ok = remote_sha == local
+        print("[push] ✅ 一致" if ok else "[push] ⚠️ 远端与本地不一致，请检查")
+        return 0 if ok else 1
+
+    verify = run(["git", "ls-remote", "--heads", args.remote, push_ref]).stdout.strip()
+    print(f"[push] 远端 {args.remote}/{push_ref} = {verify.split()[0] if verify else '(空)'}")
     print(f"[push] 本地 HEAD = {local}")
-    print("[push] ✅ 一致" if verify.startswith(local) else "[push] ⚠️ 远端与本地不一致，请检查")
-    return 0
+    ok = verify.startswith(local)
+    print("[push] ✅ 一致" if ok else "[push] ⚠️ 远端与本地不一致，请检查")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

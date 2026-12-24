@@ -39,7 +39,7 @@
   "url": "https://shangke.asia/",
   "downloadUrl": "https://pan.quark.cn/s/02947cbc1d4e",
   "installUrl": "https://pan.quark.cn/s/02947cbc1d4e",
-  "softwareVersion": "4.78.12",
+  "softwareVersion": "4.84.0",
   "softwareHelp": "https://shangke.asia/features",
   "releaseNotes": "https://shangke.asia/changelog",
   "inLanguage": "zh-CN",
@@ -337,7 +337,7 @@
     <div class="timeline doc-body" style="max-width:none">
 
       <div class="tl-item reveal" id="v4840">
-        <div><span class="tl-ver">v4.84.0</span><span class="tl-date">2026-12-21</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.84.0</span><span class="tl-date">2026-12-21</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-feat">功能</span>WebDAV 备份快照管理</h3>
           <ul>
@@ -365,7 +365,7 @@
       </div>
 
       <div class="tl-item reveal" id="v4834">
-        <div><span class="tl-ver">v4.83.4</span><span class="tl-date">2026-11-22</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.83.4</span><span class="tl-date">2026-11-22</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">修复</span></h3>
           <ul>
@@ -386,28 +386,42 @@
       </div>
 
       <div class="tl-item reveal" id="v4833">
-        <div><span class="tl-ver">v4.83.3</span><span class="tl-date">2026-11-12</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.83.3</span><span class="tl-date">2026-11-12</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">优化</span>桌面小组件</h3>
+          <ul>
+            <li>跨天刷新改为「先同步数据、再重绘组件」：零点触发后先把组件数据窗口滑到新的一天，桌面第一帧就是今天的课表。</li>
+            <li>此前零点这次重绘跑在后台同步之前，只要手机多日没打开应用、系统时间被调整过，或夜间后台任务被系统推迟，跨天后桌面会先显示「暂无课程」，要等后台任务跑起来才恢复。</li>
+            <li>数据同步失败或超时仍退回后台任务兜底；跨天闹钟的自续顺序不变，明天照常触发。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4832">
-        <div><span class="tl-ver">v4.83.2</span><span class="tl-date">2026-11-10</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.83.2</span><span class="tl-date">2026-11-10</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">优化</span>早八闹钟</h3>
+          <ul>
+            <li>关闭早八闹钟后，撤下应用内的核对和写入状态通知，停止旧的应用内兜底提醒；重新开启时仍保留必要的核对保护。</li>
+            <li>已写入系统时钟的闹钟需要在系统时钟中手动关闭或删除。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4831">
-        <div><span class="tl-ver">v4.83.1</span><span class="tl-date">2026-11-10</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.83.1</span><span class="tl-date">2026-11-10</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">优化</span>桌面小组件</h3>
+          <ul>
+            <li>改善跨天刷新：跨天闹钟触发后，在安排完整同步的同时先尝试用已有快照刷新桌面。</li>
+            <li>修复课表同步通知和并发渲染可能丢失必要刷新，改善上下课边界和课表变更后的更新。</li>
+            <li>系统限制或未授予精确闹钟权限时，后台刷新仍可能延迟。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4830">
-        <div><span class="tl-ver">v4.83.0</span><span class="tl-date">2026-11-07</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.83.0</span><span class="tl-date">2026-11-07</span></h2>
         <div class="tl-body">
           <h4>桌面小组件</h4>
           <ul>
@@ -422,7 +436,7 @@
       </div>
 
       <div class="tl-item reveal" id="v4823">
-        <div><span class="tl-ver">v4.82.3</span><span class="tl-date">2026-11-07</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.82.3</span><span class="tl-date">2026-11-07</span></h2>
         <div class="tl-body">
           <h4>桌面小组件</h4>
           <ul>
@@ -436,21 +450,36 @@
       </div>
 
       <div class="tl-item reveal" id="v4822">
-        <div><span class="tl-ver">v4.82.2</span><span class="tl-date">2026-11-07</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.82.2</span><span class="tl-date">2026-11-07</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">优化</span>早八闹钟</h3>
+          <ul>
+            <li><b>回到应用时同样会补排应用内提醒</b>：在系统没有可用时钟应用的设备上，此前回到前台这条补写路径只标记状态、不排应用内闹钟；现在两条路径行为一致。</li>
+            <li><b>减少无意义的后台重试</b>：排程期间设置恰好发生变化时不再计为失败、不再触发重试；只有真正读不到设置时才重试。</li>
+            <li><b>周闹钟核对勾选更贴近课表</b>：勾选某个星期时，默认时刻按该星期课表与提前量推算，而不是固定 07:15。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">改进</span></h3>
+          <ul>
+            <li>早八闹钟写入链整体重构：登记簿存储、系统时钟交互、写入决策各自独立成类，删除不可达的差分分支；设置页交互与文案不变。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4821">
-        <div><span class="tl-ver">v4.82.1</span><span class="tl-date">2026-11-02</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.82.1</span><span class="tl-date">2026-11-02</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">优化</span>早八闹钟</h3>
+          <ul>
+            <li><b>按课表检查每周闹钟</b>：结合已知的剩余学期、单双周、停课日期和作息时间，提示有风险的星期使用逐日单次闹钟。</li>
+            <li><b>及时提示需要处理的闹钟</b>：课表变化、旧闹钟阻挡或系统暂时无法设入时提示核对；系统中已有的重复和单次闹钟仍需手动管理。</li>
+            <li><b>保留防重复保护</b>：核对期间暂停写入，确认处理旧闹钟后再恢复排程，减少闹钟堆积与遗漏。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4820">
-        <div><span class="tl-ver">v4.82.0</span><span class="tl-date">2026-10-31</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.82.0</span><span class="tl-date">2026-10-31</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">修复</span>修复同步到系统日历失败</h3>
           <ul>
@@ -460,7 +489,7 @@
       </div>
 
       <div class="tl-item reveal" id="v4813">
-        <div><span class="tl-ver">v4.81.3</span><span class="tl-date">2026-10-29</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.81.3</span><span class="tl-date">2026-10-29</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">修复</span>优化桌面小组件刷新</h3>
           <ul>
@@ -471,28 +500,46 @@
       </div>
 
       <div class="tl-item reveal" id="v4812">
-        <div><span class="tl-ver">v4.81.2</span><span class="tl-date">2026-10-28</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.81.2</span><span class="tl-date">2026-10-28</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">优化</span>小组件</h3>
+          <ul>
+            <li><b>修复桌面小组件跨天不自动更新</b>：零点后组件此前只能靠两条不保证及时的后台路径刷新——15 分钟轮询（系统省电下会被推迟）、每日 00:05 的自愈任务（同样是不精确调度，夜间静止且未充电时可能推迟数小时），而系统「日期变更」广播在 Android 8 以上根本不会投递到应用。于是从零点到当天首节课开始前（早八时为 07:45）之间没有任何刷新点，桌面会一直停留在昨天的课表，直到用户手动打开应用。 现在改为每天 00:00:20 由一个精确闹钟主动触发：重新同步课表数据（把「今天起 7 天」的窗口滑到新的一天），再重绘全部组件。同时在系统时区变更、系统时间变更、应用升级后都会自动重挂该闹钟，避免链条中断后不再自愈。</li>
+            <li><b>修复跨天刷新可能「隔天失效」</b>：上一版把「同步数据 + 重绘组件」都放在广播回调里顺序执行，而系统只给广播约 10 秒预算，慢机上极易被中途回收；一旦被回收，第二天零点的闹钟也不会再排上，表现为「修好后隔一天又不刷新」。现在广播回调只做两件轻量的事——先把明天的闹钟排好，再把同步任务交给后台任务队列执行（后台任务有 10 分钟预算）。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4811">
-        <div><span class="tl-ver">v4.81.1</span><span class="tl-date">2026-10-28</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.81.1</span><span class="tl-date">2026-10-28</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">适配</span>修复湖北师范大学课表导入失败</h3>
+          <ul>
+            <li>教务接口里个别课程行没有周次（实践环节、军训、重修等）时，原先会整份课表拒绝导入并提示「部分课表数据的星期、节次或周次不完整」。现在照常导入其余课程，并弹窗列出被跳过的课程名，便于手动补录；学期下拉框为空时也会回落到按日期推断的学年学期。</li>
+            <li><b>修复常州信息职业技术学院提示「failed to fetch」</b>：教务域名在校园网外不可达时，原先会把浏览器原生的英文错误直接弹给用户。现在提示「无法连接教务系统，请确认已连接校园网或学校 VPN，并关闭代理、加速器后重试」；门户跳转改为跟随当前页协议，避免 https 页面跳 http 被 WebView 拦截。</li>
+            <li><b>全局错误提示归一</b>：适配脚本在网络断开、代理拦截时抛出的浏览器原生英文错误（如 <code>Failed to fetch</code>）统一替换为可执行的中文提示，覆盖 123 个缺少网络错误兜底的脚本；脚本自己给出的中文提示保持不变。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>其他</h3>
+          <ul>
+            <li>新增 12 条适配回归测试（CZIT 4 条 / HBNU 8 条），并补充适配脚本缺陷模式的全量静态普查工具。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4810">
-        <div><span class="tl-ver">v4.81.0</span><span class="tl-date">2026-10-26</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.81.0</span><span class="tl-date">2026-10-26</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">适配</span>新增常州信息职业技术学院</h3>
+          <ul>
+            <li>支持统一认证（authserver.ccit.js.cn）一键登录，自动经「阳光院务」服务大厅进入正方教务系统，导入课表、查询成绩与空教室。登录后无需手动寻找教务入口，课表含周次、节次、教师、教室与教学班信息。</li>
+            <li>修复该校此前可能被同名缩写学校（长春工程学院）的适配脚本误匹配的问题；新增学校改为专用适配通道。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4803">
-        <div><span class="tl-ver">v4.80.3</span><span class="tl-date">2026-10-24</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.80.3</span><span class="tl-date">2026-10-24</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">保存与草稿保护</span>作息保存后仍提示未保存</h3>
           <ul>
@@ -517,7 +564,7 @@
       </div>
 
       <div class="tl-item reveal" id="v4801">
-        <div><span class="tl-ver">v4.80.1</span><span class="tl-date">2026-10-18</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.80.1</span><span class="tl-date">2026-10-18</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">修复</span>「另存为新课表」导入后不生效</h3>
           <ul>
@@ -528,14 +575,26 @@
       </div>
 
       <div class="tl-item reveal" id="v4800">
-        <div><span class="tl-ver">v4.80.0</span><span class="tl-date">2026-10-18</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.80.0</span><span class="tl-date">2026-10-18</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">优化</span>导入</h3>
+          <ul>
+            <li><b>导入课表合并为一页</b>：原先「文件导入」与「文本粘贴导入」是两条并行链路，各自再按格式分成 Excel、JSON、ICS、CSV、文本文件、WakeUp、纯文本等 9 个三级页面，最深要点四层才到输入框。现在合并为「导入课表」一页，页内用分段选择器切换「粘贴文本 / 选择文件」，格式由解析器自动识别。</li>
+            <li><b>格式无需自选</b>：选文件时一次接收 xlsx/xls/json/csv/ics/html/txt，交给自动嗅探与失败回退链；仍先给预览、可逐条改错，再决定另存新课表还是覆盖已有课表。</li>
+            <li><b>JSON 保持高保真</b>：本 App 导出的 JSON 优先严格解码，继续保留时间段、学期配置与作息方案；其余 JSON 回退通用解析。</li>
+            <li><b>AI 识别导入合并</b>：「用自己的 AI（复制固定提示词，不联网、无需配置）」成为默认路线，「应用代发识别（自填接口、默认关闭、明示外发）」收在同一页的分段里，不再需要先判断该进哪个页面。</li>
+            <li><b>覆盖统一确认</b>：文件与粘贴两条来源的「覆盖已有课表」都走同一次二次确认，不会再出现某条路径直接清空目标课表。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>兼容</h3>
+          <ul>
+            <li>升级后由系统恢复的旧返回栈中若还停在被合并的导入页，会自动落到新的「导入课表」页对应来源，不会崩溃。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4792">
-        <div><span class="tl-ver">v4.79.2</span><span class="tl-date">2026-10-16</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.79.2</span><span class="tl-date">2026-10-16</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-ui">外观</span>状态提示</h3>
           <ul>
@@ -547,7 +606,7 @@
       </div>
 
       <div class="tl-item reveal" id="v4791">
-        <div><span class="tl-ver">v4.79.1</span><span class="tl-date">2026-10-16</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.79.1</span><span class="tl-date">2026-10-16</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">修复</span>系统日历账户图标</h3>
           <ul>
@@ -559,7 +618,7 @@
       </div>
 
       <div class="tl-item reveal" id="v4790">
-        <div><span class="tl-ver">v4.79.0</span><span class="tl-date">2026-10-16</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.79.0</span><span class="tl-date">2026-10-16</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-feat">适配</span>芜湖职业技术大学</h3>
           <ul>
@@ -573,7 +632,7 @@
       </div>
 
       <div class="tl-item reveal" id="v47815">
-        <div><span class="tl-ver">v4.78.15</span><span class="tl-date">2026-10-16</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.78.15</span><span class="tl-date">2026-10-16</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">修复</span>多平台工程配置</h3>
           <ul>
@@ -590,7 +649,7 @@
       </div>
 
       <div class="tl-item reveal" id="v47814">
-        <div><span class="tl-ver">v4.78.14</span><span class="tl-date">2026-10-14</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.78.14</span><span class="tl-date">2026-10-14</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">修复</span>WebDAV 备份与恢复</h3>
           <ul>
@@ -606,7 +665,7 @@
       </div>
 
       <div class="tl-item reveal" id="v47813">
-        <div><span class="tl-ver">v4.78.13</span><span class="tl-date">2026-10-14</span></div>
+        <h2 class="tl-h"><span class="tl-ver">v4.78.13</span><span class="tl-date">2026-10-14</span></h2>
         <div class="tl-body">
           <h3><span class="tl-tag tag-fix">修复</span>同步到系统日历后，那条「上课」日历的图标/颜色仍是旧的</h3>
           <ul>
@@ -800,28 +859,60 @@
       <div class="tl-item reveal" id="v4780">
         <h2 class="tl-h"><span class="tl-ver">v4.78.0</span><span class="tl-date">2026-10-12</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-feat">功能</span></h3>
+          <ul>
+            <li>课表导入新增一条<b>不用配置任何接口</b>的路子，适合手里只有一张课表截图、不想填 API 地址与 Key 的用户。</li>
+            <li>在「课表导入与导出 → 教务导入」里多了一条<b>AI 图片导入</b>，三步走完：</li>
+            <li><b>复制提示词</b> —— 页面直接给出写好的固定提示词，一点即复制（这份提示词与「AI 识别导入」用的是同一份，所以两条路产出的格式完全一致）。</li>
+            <li><b>在自己的 AI 里识别</b> —— 打开你平时用的任意对话 AI（DeepSeek、ChatGPT、Kimi、豆包……），把刚复制的提示词和课表图片一起发过去。它会按固定格式一行一门课地输出，看不清的地方写「待定」而不是编造。</li>
+            <li><b>粘回上课</b> —— 复制 AI 的输出，回上课点「去粘贴 AI 输出」，按纯文本解析、预览核对无误再导入，或导入为新课表 / 覆盖已有课表。</li>
+            <li>这一页<b>不联网、不保存任何配置</b>，图片始终在你自己的 AI 那边。已经在用「AI 识别导入」（应用内直接调接口）的用户不受影响，两条路并存。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>繁体中文界面的格式说明写的是「週一」，但解析器此前只认简体的「周一」——繁体课表（含 AI 按繁体输出的内容）会被<b>整门课静默丢掉</b>，预览里直接少课且没有任何报错。现在「週一」与「周一」都能正确识别。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4774">
         <h2 class="tl-h"><span class="tl-ver">v4.77.4</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>上一版做到了"导学业时顺带导成绩"，但反方向还没有：<b>先导成绩的话，学业情况那边仍是空的</b>。现在两个方向都通了——无论你先导哪一个，另一样都会自动跟着导，不用再跑两趟、登录两次。</li>
+            <li>同时修正了上一版的一个顺序问题：<b>顺带导入必须在离开教务页之前发起</b>。上一版把顺带扫描写在了跳转之后，而页面一旦跳走、网页本身就被销毁了，那条扫描根本发不出去（症状正是"学业导完了，成绩还是空的"）。现在改为<b>先扫完、再跳转</b>。</li>
+            <li>顺带导入失败时<b>不会打扰用户</b>（毕竟他本意只是导另一样），也不会让界面卡住——失败或超时都会照常完成跳转。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4773">
         <h2 class="tl-h"><span class="tl-ver">v4.77.3</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>学业情况页的「已获学分 / 已修门数」是拿本机成绩算出来的，而导入学业时只带回了培养方案要求与课程清单——<b>所以单独导入学业，页面上所有数字都是 0</b>，必须再单独导入一次成绩才正常。更麻烦的是：学业与成绩本来就在<b>同一个教务系统页面</b>里，却要登录两遍、跑两趟。</li>
+            <li>现在导入学业时会<b>自动把成绩也一并导入</b>：成绩读取走的是教务接口、不依赖当前停在哪个页面，所以在学业页同样可用。一次导入即可看到完整的培养方案进度。</li>
+            <li>若成绩读取失败或为空，只提示一句、不影响已导入的培养方案（不会因为成绩问题回滚）。成绩导入本身是<b>按「学期 + 课程名」更新</b>的，重复导入不会产生重复记录。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4772">
         <h2 class="tl-h"><span class="tl-ver">v4.77.2</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-ui">外观</span></h3>
+          <ul>
+            <li>学业情况页原先有四个各占一整行的录入入口（从教务导入 / 添加培养方案课程 / 粘贴导入 / 清空课程清单），把「按课程类别」「未修课程」这些正文内容挤到了屏幕下方。现已收进<b>右上角的「更多」菜单</b>，与成绩页保持一致。</li>
+            <li><b>「清空培养方案课程」仍只在已导入过清单时出现</b>——避免空数据用户点到一个无事发生的危险项。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>页面提示文案同步指明了新位置（"点右上角「⋮」从教务导入或粘贴"），不再出现"文案指向已不存在的入口"的情况。</li>
+          </ul>
         </div>
       </div>
 
@@ -841,42 +932,85 @@
       <div class="tl-item reveal" id="v4770">
         <h2 class="tl-h"><span class="tl-ver">v4.77.0</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-feat">功能</span></h3>
+          <ul>
+            <li><b>课表设了背景图时，侧边栏的节次时间会自动换成看得清的颜色</b>。此前时间文字固定跟随主题：浅色模式配一张深色照片，深色字压在深色图上读不出来；深色模式配浅色照片同样看不清。现在会先采样背景图的整体明暗——<b>深色图配白字、浅色图配黑字</b>，两种情况都能一眼读清。</li>
+            <li>只取黑 / 白两色，不引入第三种颜色，保证与任意照片都有最大对比度。</li>
+            <li>采样在后台完成，<b>不阻塞课表显示</b>；采样失败或尚未完成时维持原来的主题色，界面不会因采样出问题而变差。</li>
+            <li>本版先只作用于侧边时间栏（含其下方的节次副标题）；其余浅色元素的范围扩展见 v4.77.1。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>已知边界</h3>
+          <ul>
+            <li>手动在「配色」里设过页面文字色时，<b>以手动设置为准</b>，不会被自动切换覆盖。</li>
+            <li>当前 Android 已实现像素采样；Desktop / iOS 暂走「亮度未知」兜底（维持主题色），后续可补。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47623">
         <h2 class="tl-h"><span class="tl-ver">v4.76.23</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>上一版把"从教务导入 / 粘贴导入"收进了右上角菜单，但页面上的提示文字没有跟着改，仍写着"支持手动录入、粘贴…"，用户看完不知道该去哪里点。现已改为直接指明位置：</li>
+            <li>&gt; 点右下角「添加成绩」手动录入，或点右上角「⋮」从教务导入 / 粘贴成绩页文本</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47622">
         <h2 class="tl-h"><span class="tl-ver">v4.76.22</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-ui">外观</span></h3>
+          <ul>
+            <li>成绩页原先在页面中部放了一张占满整宽的三行卡片（从教务导入 / 粘贴导入 / 清空成绩），把成绩列表挤到了下面。现已收进<b>右上角的「更多」菜单</b>：首屏直接看到成绩汇总与成绩明细，需要导入时点右上角即可。</li>
+            <li>功能与位置完全一致，只是收起了占位；"清空成绩"仍只在已有成绩时出现。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47621">
         <h2 class="tl-h"><span class="tl-ver">v4.76.21</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>学业情况页原本<b>没有任何通往成绩页的路径</b>：那个入口被写在"还没有成绩数据"的条件里，只在<b>完全没有成绩</b>时才出现——一旦导入过成绩，它就消失了。已改为<b>始终显示</b>：没有成绩时是"去录入成绩"，有成绩时是"查看成绩与绩点"。</li>
+            <li>这与上一版修的问题正好是一对：成绩页的入口只在有数据时显示，学业页的入口只在没数据时显示，两边都恰好把需要它的人挡在外面。现在两个方向都是常驻入口。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47620">
         <h2 class="tl-h"><span class="tl-ver">v4.76.20</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>正考不及格、<b>补考通过</b>的课程仍被显示为不及格。上一版尝试修复时，采用的是"逐个列举补考字段名"的做法——各校教务系统的字段命名并不统一，列举必然有遗漏，漏掉时又会静默退回原来的取值方式，结果就是"改了却没生效"。</li>
+            <li>现在改为按字段名特征自动识别（成绩类字段 + 补考/最大成绩语义），不再依赖具体名字，学校用哪种命名都能正确取到；同时确保"平时分、期末分"这类单项分数和课程代码字段不会被误当成总评。</li>
+            <li>以实测数据验证（10 组用例全部通过）：</li>
+            <li>| 课程 | 正考 | 补考 | 取值 | 判定 |</li>
+            <li>| --- | --- | --- | --- | --- |</li>
+            <li>| 大学物理A（一） | 43 | 60 | 60 | ✅ 及格 |</li>
+            <li>| 线性代数A | 50 | 48 | 50 | ❌ 不及格（与学校一致） |</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>说明</h3>
+          <ul>
+            <li>本次只改<b>适配脚本</b>（<code>NTU/ntu.js</code>）。</li>
+            <li><b>需要重新导入成绩</b>才会按新口径重算，已有成绩记录不会自动更新。</li>
+            <li>内置离线资源包已重新打包，应用启动时会自动重新解压。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47619">
         <h2 class="tl-h"><span class="tl-ver">v4.76.19</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>上一版新增的「成绩页 → 学业情况页」入口<b>只在已经设置过培养方案要求时才出现</b>——结果恰恰是还没设置过、最需要这个入口的用户看不到它。现已改为<b>始终显示</b>：没有数据时提示"还没设置培养方案要求 · 点这里导入或填写"，引导用户进入学业情况页。</li>
+          </ul>
         </div>
       </div>
 
@@ -893,14 +1027,41 @@
       <div class="tl-item reveal" id="v47617">
         <h2 class="tl-h"><span class="tl-ver">v4.76.17</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>正考不及格、<b>补考通过</b>的课程，此前会被当成挂科：成绩取的是教务系统里"百分制成绩"（正考分），而没有看补考分。于是这类课在「成绩与绩点」里显示为不及格、在「学业情况」里也不计入已获学分，导致"不及格门数"偏多、学分偏少。</li>
+            <li>现在按学校的实际口径计算——取<b>正考与补考中的较高分</b>，与教务页面上的"最大成绩"一致。</li>
+            <li>以实测为例（南通大学）：</li>
+            <li>| 课程 | 正考 | 补考 | 教务"最大成绩" | 修复前 | 修复后 |</li>
+            <li>| --- | --- | --- | --- | --- | --- |</li>
+            <li>| 大学物理A（一） | 43 | 60 | 60（及格） | ❌ 判为不及格 | ✅ 及格 |</li>
+            <li>| 线性代数A | 50 | 48 | 50（仍不及格） | ❌ 不及格 | ❌ 不及格（正确） |</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>说明</h3>
+          <ul>
+            <li>本次只改<b>适配脚本</b>（<code>NTU/ntu.js</code>）；补考字段名各校版本不一，脚本会按常见命名依次探测，取不到则保持原行为。</li>
+            <li>需要<b>重新导入成绩</b>才能看到修正后的结果（已有成绩记录不会自动重算）。</li>
+            <li>内置离线资源包已重新打包，应用启动时会自动重新解压，无需手动清数据。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47616">
         <h2 class="tl-h"><span class="tl-ver">v4.76.16</span><span class="tl-date">2026-10-10</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>导入培养方案后，学业情况页出现<b>自相矛盾</b>：顶部统计「已获 18.5 学分」，但下面每个课程类别的已获学分<b>都是 0</b>，同时"已修门数"却是对的（如"已修 2 门 / 已获 0 学分"并存）。</li>
+            <li>原因是成绩与培养方案两侧的<b>类别命名不一致</b>：成绩侧用教务系统里的短名（如"必修"），培养方案侧用学校完整名称（如"学科基础课程平台/必修"）。统计门数时按课程名匹配所以正确，统计学分时按类别名分组，两者对不上，学分就全部落空。</li>
+            <li>现已统一：成绩会先归位到培养方案所用的类别名下，再统计学分，"已获学分"与"已修门数"使用同一套口径。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>说明</h3>
+          <ul>
+            <li>本次只改 App 侧统计逻辑，适配脚本无改动；无需重新导入，打开学业情况页即是正确数字。</li>
+            <li>已用南通大学的真实命名差异（"必修" vs "学科基础课程平台/必修"）补了单测，防止回归。</li>
+          </ul>
         </div>
       </div>
 
@@ -930,35 +1091,88 @@
       <div class="tl-item reveal" id="v47613">
         <h2 class="tl-h"><span class="tl-ver">v4.76.13</span><span class="tl-date">2026-10-09</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">改进</span></h3>
+          <ul>
+            <li>&gt; ⚠️ <b>本版尝试的修复方向有误，已回退。</b> 当时判断为「适配脚本缺少导入入口」并给 <code>NTU/ntu.js</code> 补了一行声明，但实测<b>并未解决问题</b>；真正原因与最终修复见上方 v4.76.14。该脚本改动已随 v4.76.14 一并撤回，脚本恢复原样。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>南通大学导入课表时，点「执行导入」后会一直等到 30 秒并报「导入无响应：适配脚本未在限定时间内启动」，课程始终拉不到。现已修复。</li>
+            <li>原因是该校的适配脚本虽然<b>已经写好了完整的课表导入逻辑</b>，却漏了最后一步「把导入入口暴露给应用」——脚本内部定义了导入函数，但没有挂到全局对象上，导致应用按约定去查找时找不到入口，整个导入流程无法被启动。现已补上这一声明。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>说明</h3>
+          <ul>
+            <li>此次改动的是<b>适配脚本</b>（<code>NTU/ntu.js</code>），不是 Kotlin 代码。</li>
+            <li>内置离线资源包已随之重新打包（体积 695850 → 696320 字节），应用启动时会因版本标记不一致而<b>自动重新解压</b>，无需手动清数据。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47612">
         <h2 class="tl-h"><span class="tl-ver">v4.76.12</span><span class="tl-date">2026-10-09</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>此前手指<b>按在滑块上</b>时无法上下滚动页面，只有按在空白处才能滚。原因是滑块组件自身在按下时会消费掉触摸事件，外层滚动容器收不到、无法启动滚动。</li>
+            <li>现在由滑块在判定为「竖直滑动」时<b>代为滚动页面</b>：按在滑块上照样能顺畅上下滚，同时滑块数值不会被误改；而左右拖动滑块的手感与全屏预览不受任何影响。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>验证方式</h3>
+          <ul>
+            <li>模拟器实测（含 logcat 佐证）：</li>
+            <li>| 操作 | 结果 |</li>
+            <li>| --- | --- |</li>
+            <li>| 按在滑块上竖直滑动 | 页面滚动约 492px，滑块值保持不变 |</li>
+            <li>| 按在滑块上左右拖动 | 正常进入全屏预览，只保留当前滑块并实时生效 |</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47610">
         <h2 class="tl-h"><span class="tl-ver">v4.76.10</span><span class="tl-date">2026-10-09</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>上一版只按「水平位移累计量」判定是否进入全屏，忽略了竖直方向的位移同样会被累计进来。结果是<b>手指本意是滚动页面，只要带一点左右偏摆，累计值就会超阈值而误进全屏</b>（即「按滑块上下移动时还是会显示全屏」），并伴随视觉上的上下跳动。</li>
+            <li>现在改为比较<b>两个方向的累计量</b>：只有水平累计明显超过竖直累计（1.4 倍以上）、且本身已越过阈值，才认定为在调滑块。斜向滑动因此不再误触发。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>验证方式</h3>
+          <ul>
+            <li>模拟器实测三种手势：</li>
+            <li>| 手势 | 结果 |</li>
+            <li>| --- | --- |</li>
+            <li>| 纯竖直滑动 | 不进全屏，页面正常滚动 |</li>
+            <li>| 45° 斜向滑动 | 不进全屏，纯滚动、滑块值不变 |</li>
+            <li>| 纯水平拖动 | 进入全屏，只保留当前滑块并实时生效 |</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4769">
         <h2 class="tl-h"><span class="tl-ver">v4.76.9</span><span class="tl-date">2026-10-09</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>此前只要<b>按住</b>滑块就会立刻进入全屏预览，导致平时想上下滚动页面时被反复打断。现在进入时机改为<b>检测到左右移动</b>之后：单纯按住或上下滑动都不会进入全屏，只有真的在调这个滑块时才进入。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4768">
         <h2 class="tl-h"><span class="tl-ver">v4.76.8</span><span class="tl-date">2026-10-09</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li>按住滑块拖动时，只要手指带一点竖直分量，整个页面就会跟着一起上下窜。现在改为<b>按方向分流</b>：竖直方向的位移被拦下（页面不会滚），水平方向的位移完全放行给滑块本身，拖动手感不受任何影响。两种方向各自顺畅。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>其它</h3>
+          <ul>
+            <li>本轮同时移除了调试日志，滑块相关代码不再输出运行日志。</li>
+          </ul>
         </div>
       </div>
 
@@ -1044,175 +1258,396 @@
       <div class="tl-item reveal" id="v4756">
         <h2 class="tl-h"><span class="tl-ver">v4.75.6</span><span class="tl-date">2026-10-08</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-ui">外观</span></h3>
+          <ul>
+            <li><b>滑轨两端不再露出空白</b>。上一版把轨道向外扩宽以容纳滑块，但刻度点仍只画在原来的窄范围内，于是滑轨左右两端各多出一截没有刻度的空轨道。现在刻度点均匀铺满整条可见轨道，两端不再突兀。</li>
+            <li><b>可选数值很多时，刻度点不再挤成一片</b>。此前「格子高度 / 侧边栏宽度 / 顶部表头高度」这类取值范围大的滑轨（步长 1、跨度几十）会画出上百个点，糊成一条实线。现在刻度点总数<b>封顶 13 个</b>并均匀分布，无论可选值多少都是清爽的疏密。</li>
+            <li>这两条一并作用于全部共用该组件的滑轨（外观与样式页、以及复用同一滑块的玻璃模糊页）。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">改进</span></h3>
+          <ul>
+            <li>弃用 Material3 自带的轨道绘制，改为<b>自绘整条滑轨</b>：底色整条轨道 + 已选段 + 稀疏刻度点。滑块仍与轨道等高，滑到两端时整枚落在轨道内。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">修复</span>联网更新节假日信息此前完全不可用</h3>
+          <ul>
+            <li>请求地址少了年份段，线上实测不可达；且失败被静默吞掉，点完只转一圈没有任何提示。现在正常拉取，并给出「已导入 N 个节假日」或失败提示。</li>
+            <li><b>云端备份可能永久删除你唯一的一份备份</b>：上传新备份时若某个模块移动失败，旧模块已被提前删掉。现在改为「移动成功才算覆盖」，失败时旧备份原样保留。</li>
+            <li><b>导入作息会抹掉你的冬夏令时方案</b>：此前按课表整表清空作息，现在只替换本次数据涉及的方案。</li>
+            <li><b>手动改了分数，绩点却还是旧的</b>：把 92 分改成 59 分后仍显示「绩点 3.9 · 教务」，还会把不及格课计入已修学分。现在分数一变就按新分数重算。</li>
+            <li><b>关闭「上课自动勿扰」后，手机一直停在勿扰/静音</b>：现在关闭时会主动还原。</li>
+            <li><b>成绩 / 空教室识别超时后按钮永久变灰</b>：现在超时会退出运行态并给出提示，可以直接重试。</li>
+            <li><b>课前提醒设为「正点提醒」后通知划不掉、长期挂在状态栏</b>：现在会按时回收。</li>
+            <li><b>删除最后一个课表时提示「已删除」，但表其实还在</b>：现在如实提示「不能删除最后一个课表」。</li>
+            <li><b>点「识别本页成绩」会弹出课表导入对话框</b>（部分学校）：能力钩子探测不再触发脚本的课表导入流程。</li>
+            <li><b>成绩页新增「不及格 N 门」提示</b>，不用再逐行滚动去找；「已出分门数」不再把留空成绩的课程算进去。</li>
+            <li><b>「课表微调」的周次与课表页/小组件对不上</b>（学期从周五~周日开始时整体差一周）：已统一到同一套周次算法。</li>
+            <li><b>导出的日历文件在整秒时刻格式非法</b>（<code>DTSTAMP</code> 出现两个 Z），严格校验的日历客户端会拒收：已修正。</li>
+            <li><b>一条日期格式损坏的考试记录会让全部考试倒计时提醒消失</b>：现在只跳过那条坏记录。</li>
+            <li><b>已过期的考试在小组件里显示成「今天」</b>：现在显示「已结束」。</li>
+            <li><b>课堂笔记的「节次」栏没有长度上限</b>，误粘贴长文本会把列表项撑得很高：已加上限（输入、保存、渲染、备份恢复四处一致）。</li>
+            <li><b>恢复旧备份会把已关闭的动画分组全部重新打开</b>：现在保留你的设备现值。</li>
+            <li><b>桌面端学业识别在页面就绪判定上与手机不一致</b>：已对齐。</li>
+            <li>修复若干异常被静默吞掉、失败无法重试、提示文案缺失的问题（通知重排失败自愈、页面自身脚本报错不再被误判为识别失败等）。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">适配</span></h3>
+          <ul>
+            <li>湖医药（HBMU）：成绩识别现在会带回<b>本校绩点</b>，与学校口径一致。</li>
+            <li>桂医（GLMU）：课表分页达到单次上限时不再静默少导，改为明确提示。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4755">
         <h2 class="tl-h"><span class="tl-ver">v4.75.5</span><span class="tl-date">2026-10-08</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>滑块滑到最右端会探出轨道</b>。此前所有滑轨的圆形滑块都「盖不住」滑轨，拖到最右端时整枚滑块会<b>越过轨道右端悬在外面</b>。这不是某些品牌手机的显示问题 —— 它是确定性的布局计算缺陷，<b>所有机型、所有分辨率都会复现</b>。</li>
+            <li><b>两处滑轨实现一并修好</b>（都在共用代码里，改一处即覆盖全部相关页面）：</li>
+            <li><b>外观与样式页</b>（文字缩放比例 / 圆角半径 / 内部填充 / 外部间距 / 不透明度，以及节次高度 / 时间列宽 / 日期头高，另有玻璃模糊页复用同一组件）：滑块尺寸改为与轨道等高，并让可见轨道向两端各外扩半个滑块，使滑块行程两端与轨道端点齐平。</li>
+            <li><b>取色器</b>（色相 / 饱和度 / 明度 / 透明度四条渐变滑轨）：滑块圆心改为在「轨道两端各内缩一个滑块半径」的区间内移动，不再停在轨道边缘上。</li>
+            <li>根因：Material3 1.9 的 Slider 采用 Expressive 布局 —— 轨道被压缩测量、摆放时两端各让出半个滑块，滑块压在轨道两端之上；而旧代码传了 <code>thumbTrackGapSize = 0.dp</code>，使绘制轨道时的端点内缩被跳过，可见轨道因此比滑块行程短了半个滑块宽。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4754">
         <h2 class="tl-h"><span class="tl-ver">v4.75.4</span><span class="tl-date">2026-10-08</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>已经站在「学业情况」页时点读取，不会再自己跳走</b>。此前即使页面已经正确，仍会再点一次菜单入口，把你从正确页面拽走、重新加载一轮 —— 表现为「读着读着页面自己动了 / 一直转」。现在先判断是不是已经在目标页：是就直接读，不再做任何点击。</li>
+            <li>这是 v4.75.3 自动跳转后的收尾缺陷：跳转本身没问题，但<b>跳转完成后没有停止</b>。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4753">
         <h2 class="tl-h"><span class="tl-ver">v4.75.3</span><span class="tl-date">2026-10-08</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>导入学业情况不再「读不出任何东西」</b>。App 打开教务用的是学校配置的<b>首页</b>地址，而培养方案数据在「学业情况」这个<b>子页面</b>里 —— 实测首页里一个「要求学分」都没有，子页面里有 14 行、可解析出 7 条要求。所以此前在首页点「读取」，无论点多少次都只会得到「未读取到」。现在会<b>先自己走到学业情况页，等页面加载完再读</b>（此前只有课表与空教室有这一步，学业是唯一漏掉的）。</li>
+            <li><b>菜单藏在折叠里的学校也能找到入口</b>。部分教务系统的菜单默认收起，此时菜单项在页面上「看不见」，自动定位会一个候选都找不到。现在会先把收起的菜单展开再找。</li>
+            <li><b>找不到入口时明确告诉你去哪儿点</b>，不再毫无反应，也不会假装读到了。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4752">
         <h2 class="tl-h"><span class="tl-ver">v4.75.2</span><span class="tl-date">2026-10-08</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>「正在读取…」不再永远转下去</b>。导入成绩、空教室、培养方案（学业情况）时，如果适配脚本没跑起来——没登录、页面还没加载出内容、脚本注入失败、或学校页面结构变了——界面会一直停在进度状态、按钮一直按不动，既不成功也不报错，只能退回页面重来。现在统一加了 15 秒兜底：超时后自动结束等待并给出可读的提示，让你能判断是「再等等」还是「换个页面」。</li>
+            <li><b>超时与「读到了但是空的」分开提示</b>。此前两者共用一句话「未读取到培养方案学分要求」，会把「页面还没加载完」说成「这页没有培养方案信息」，容易让人白折腾。现在超时单独提示：请确认已登录教务、且当前页面已加载出培养方案内容后再试。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4751">
         <h2 class="tl-h"><span class="tl-ver">v4.75.1</span><span class="tl-date">2026-10-07</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">改进</span></h3>
+          <ul>
+            <li>&gt; 本次版本号由原计划的 v4.75.0 调整为 <b>v4.75.1 / versionCode 505</b>：并行开发中远端已发布 v4.74.23（versionCode 504），</li>
+            <li>&gt; 两者撞号会导致后装的包无法覆盖前者，故顺延一位。内容与原计划的 v4.75.0 一致。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-feat">功能</span></h3>
+          <ul>
+            <li><b>加权绩点改用教务系统给出的本校绩点</b>。此前「加权绩点」完全由本机按内置的 4.0 / 5.0 换算表从分数算出来，而各校的绩点档位、是否含重修、等级制怎么折算都不一样，算出来和学校对不上是必然的 —— 更关键的是，教务成绩表里<b>本来就有学校算好的绩点</b>，抓取时被整列丢弃了。现在教务导入（含正方教务通用适配）会把本校绩点一并带回，汇总与列表优先用它；只有教务没给绩点的课程（手动录入、老数据）才回落到按所选制式换算。页面上会明确标注口径：「全部取自教务系统（N 门）」/「教务 N 门 + 本机换算 M 门」/「本机按所选制式换算（N 门）」，每一条取的还是换算的，行尾带「教务」角标，一眼能分清哪些数字可以直接拿去和学校对账。</li>
+            <li><b>学业情况页新增「应修 / 已修 / 未修」门数</b>。此前这一页只有「已出分门数」——它其实是<b>已经有成绩的课程条数</b>，与培养方案要求无关，容易被当成「应修门数」。现在类别行给出「应修 N 门 · 已修 M 门 · 未修 K 门」，类别要求弹窗新增「应修门数」输入，正方教务的学业情况页还能自动读出应修门数（页面上的「共（N）门 通过（M）门」里取 N；已修门数一律由本机成绩现算，不采信学校页面的「已通过 M 门」，两套口径混用必然打架）。</li>
+            <li><b>新增「培养方案课程清单」，能看出到底还差哪些课</b>。这是本次最实质的补全：此前学业情况只由「成绩 + 类别学分要求」两块数据组成，<b>还没修、还没出成绩的课程在结构上根本不存在</b>，所以它只能回答「考过了几门」，回答不了「培养方案一共要上哪些课」。现在多了一张课程清单（手填 / 粘贴教务的培养方案或学业情况页文本自动解析 / 适配脚本抓取三种来源），与成绩按课程名匹配后得出「已修 / 未修」，页面新增「未修课程」区按类别列出还差哪些课。「已出分门数」与「应修门数」在文案上彻底分开，不再共用一个含糊的「课程门数」。</li>
+            <li><b>新增「线性 5.0 制」绩点制式，本机算出来的绩点可与学校完全一致</b>。此前内置的两张换算表都是<b>阶梯档</b>（逐段取常数），而部分学校用的是<b>线性</b>规则（每 10 分匀涨 1.0）——两条曲线的形状不同，同一门课会一高一低地错：实测同一批 10 门课，阶梯档算出的加权平均绩点比学校低 0.11，且高低分段方向相反，所以看起来「数字挺正常」但就是和学校对不上。现在新增线性档，用<b>南通大学真实成绩逐门对拍验证（10/10 精确吻合、零误差）</b>，规则为「绩点 =（分数 − 80）÷ 10 + 3.0」，不及格 0、满分 5.0。旧的两张阶梯表<b>完整保留</b>，在「绩点制式」里三选一即可。等级制课程走<b>同一条曲线</b>（优秀/良好按该校实测的代表分数代入），不会出现等级课和分数课两套口径；没有实测依据的等级（如「中等」）<b>不会替你猜一个数</b>，而是标注未换算。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>不再把「绩点」列当成「成绩」导入</b>。通用成绩抓取脚本的成绩列表头匹配规则里包含「绩点」，而它取的是<b>第一个命中列</b>；正方教务的成绩表恰好把「绩点」排在「成绩」之前，于是这类学校的成绩会被存成 <code>3.7</code> 这样的数字，再被当成百分制成绩换算一次 —— 绩点与平均分全错，而且很难查。现在「成绩」与「绩点」两列分开识别，各归其位（识别到绩点列就按本校绩点收下，不再拿去换算）；逐行兜底识别也改为两趟：先只认「整数或 ≥50」的分数以避开行末的绩点列，都没命中才放宽，避免把真实的 48.5 分丢掉。</li>
+            <li><b>粘贴导入不再把课程性质丢掉</b>。粘贴导入此前完全不解析「课程性质」，导入的成绩 <b>100% 落进「未分类」</b>，学业情况页因此只剩一行「未分类」和一堆门数 —— 这就是「只统计总门数、不统计具体分类」的直接原因。现在会从「课程名 性质 学分 成绩」这类文本里认出性质（按整词匹配，不会把「专业英语」的「专业」误当性质），并在导入预览的可编辑草稿里加了一列「性质」，认错可以就地改。抓取侧的表头识别也从 4 种（性质 / 类别 / 修读方式 / 课程类型）扩到 10 种，覆盖「课程属性 / 课程归属 / 修读性质 / 课程分组」等常见写法。</li>
+            <li><b>本校绩点不会被一次重新导入抹掉</b>。重新导入成绩时，若这次教务没给绩点（例如换了抓取入口），会保留上次拿到的本校绩点，而不是覆盖成空。</li>
+            <li><b>培养方案课程清单纳入备份与恢复</b>（用户数据备份 v4）。此前它只在换机时丢失；与成绩表一样，老备份缺该字段时<b>不动本机清单</b>，不会用旧备份把课程清单静默清空。</li>
+            <li><b>南通大学的成绩导入此前一直取不到数据</b>。该校教务的成绩查询实际在菜单模块 N305005（<code>cjcx_cxDgXscj.html</code>），而适配脚本里写的是另一个按惯例推测的地址——该地址实测返回 404，且因为脚本照抄的是一份<b>自相矛盾的取证文档</b>（同一份文档的菜单表写对了、接口示例写错了），这个错误一直没被发现。现在已按实测修正路径与分页参数；作为通用适配器的「正方教务」脚本<b>未做同样修改</b>（各校菜单模块号可能不同，仅凭一所学校判它错并不成立），改为在代码里标注「该路径未经任何学校实测」并写明正确的取证方法。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47423">
         <h2 class="tl-h"><span class="tl-ver">v4.74.23</span><span class="tl-date">2026-10-07</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>「学期进度」不再显示成「已过 45%%」</b>。这一行末尾的字面百分号此前被写成了两个，而应用的资源文本渲染只做一次「占位符 → 数值」替换、并不会把两个百分号还原成一个，于是多出来的那个百分号被原样显示了出来。现已改为单个百分号，简体中文 / 繁体中文 / 英文三种语言同步修正。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47422">
         <h2 class="tl-h"><span class="tl-ver">v4.74.22</span><span class="tl-date">2026-10-07</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>重修课程的成绩重新计入绩点与平均分</b>。标记为「重修」的成绩行会被排除在 GPA / 平均分之外 —— 这是设计意图。但导入成绩时，若同一学期同名课程已存在，更新那行时<b>漏了把「重修」标记写进去</b>，导致这门课既没有被标成重修、又命中了排除规则，于是<b>永久不计入绩点</b>，而你在界面上看到的只是一门「有成绩但没算进去」的课。现在更新时会正确继承并写入重修标记。</li>
+            <li><b>笔记配图不再「提示已保存、实际没存下」</b>。保存笔记图片时，写盘失败（磁盘满、目录不可写等）会被<b>静默吞掉</b>，界面仍提示「已保存」—— 你以为图片存好了，实际已经丢失。现在失败会写入日志，便于定位；返回语义不变，仍由界面决定提示。</li>
+            <li><b>内置离线库重建不再有「装到一半」的风险</b>。离线适配库升级时，此前是「先整体删除旧库、再就地解压」，两步之间如果进程被系统杀掉或断电，会留下一个<b>残缺的库</b>，结果是<b>所有学校的导入功能一起失效</b>、App 事实上不可用。现在改为「先解压到临时目录、完整后再整体换入」，中途失败会保留<b>完整可用的旧库</b>。</li>
+            <li><b>适配器作者文档不再指向不存在的文件</b>。<code>ADAPTER_GUIDE.md</code> 教新学校适配时让人编辑 <code>schools.json</code>，但该文件<b>从未存在</b>，字段名也全都不对 —— 照着做必然失败。现已更正为真实数据文件 <code>timetable_schools.json</code> 及其真实字段。</li>
+            <li><b>适配脚本不再把教务会话凭据写进报错信息</b>。某个学校的适配脚本在获取登录令牌失败时，会把令牌的<b>明文片段</b>连同<b>完整页面地址</b>（可能带凭据参数）拼进错误文案并回传。现已改为只报告「是否取到、长度、来源」，不回显任何令牌内容与完整 URL。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-ui">外观</span></h3>
+          <ul>
+            <li><b>README「最近优化」表格不再落后近十个版本</b>。首页这张表此前停在 v4.66.0，现已补齐至当前版本并加入 v4.74.19~v4.74.22 的要点。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47421">
         <h2 class="tl-h"><span class="tl-ver">v4.74.21</span><span class="tl-date">2026-10-07</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>课程提醒不再「一节课出错、整天都没提醒」</b>。给每节课挂提醒时，此前不做任何单条保护：只要有一条因系统限制挂载失败，<b>当天剩下的所有课程都会没有提醒</b>，而且连「清理已失效提醒」这一步也会被跳过，导致已删除课程的旧通知继续留在状态栏。现在每条独立处理，单条失败只记日志并继续，其余课程照常提醒，清理也一定会执行。</li>
+            <li><b>通知不再永久赖在状态栏</b>。过渡期的上课提醒在非兼容模式下是「不可划掉」的通知，却没有任何自动消失时间，一旦出现就<b>划不掉也永不消失</b>。现在补上自动失效时间，提醒在合适的时候自动撤下。</li>
+            <li><b>导入课表不再丢掉最后几周</b>。当学校教务系统没有返回周次信息时，程序会按默认周次补全。但解析器里写死的默认值是 <b>16 周</b>，而应用其余各处（学期设置、小组件）默认都是 <b>20 周</b> —— 结果是这类课程只被写进第 1~16 周，<b>第 17~20 周凭空少课</b>。现在统一到 20 周。</li>
+            <li><b>删课表不再可能把课表删空</b>。删除课表前会先检查「删完是否还剩下至少一张」，但这个检查和真正的删除之间存在时间差：两个删除操作几乎同时发生时，双方都以为「还有 2 张」，结果把课表全部删光，当前课表指针也就悬空了。现在「检查 + 删除」在同一事务内完成，判定与变更不会再被插队。</li>
+            <li><b>设置数据损坏不再导致打不开设置页</b>。四个本地设置存储都没有配置损坏兜底，一旦文件损坏，读取时会直接抛异常且调用方无法接住 —— 表现为设置页崩溃或某些值永远读不出来。现在统一改为「丢弃损坏文件、回退默认值继续运行」，你只会丢失那一份损坏的本地偏好，而不是整个 App 的可用性。</li>
+            <li><b>新建 / 重命名课表不再假报成功</b>。此前是先提示「已添加 / 已更新」，再在后台写库；写库失败时用户仍看到成功提示，且失败没有任何反馈。现在改为<b>先真正写入、再按结果提示</b>，失败会明确告诉你「请重试」。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>安全</h3>
+          <ul>
+            <li>**<code>window.open</code> 打开的新窗口不再绕过安全设置**。门户页面用 <code>window.open</code> / <code>target=_blank</code> 打开业务系统时，程序会用一个代理窗口承接地址。该代理此前<b>只开启了 JavaScript</b>，其余安全收紧项（禁止访问本地文件、禁止访问 content:// 等）<b>全部没有生效</b> —— 而它正是要打开第三方页面的那个入口。现在代理窗口套用与主窗口相同的安全设置。</li>
+            <li><b>代理窗口不再泄漏</b>。上述代理窗口每次用完都不销毁，反复打开会不断累积。现在转发完成后立即释放。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-ui">外观</span></h3>
+          <ul>
+            <li><b>桌面端语言设置不再失效</b>。「跟随系统」选项此前执行的是一次<b>自我赋值</b>（把当前语言再设成当前语言），实际什么也没做。现在会正确还原系统默认语言。</li>
+            <li><b>隐私政策页版本号不再停在旧版</b>。官网隐私政策页头写死的「适用于：Android 版 v3.56.5」多年未随版本更新，且该页的自动同步机制覆盖不到这一行。现在纳入统一同步。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47420">
         <h2 class="tl-h"><span class="tl-ver">v4.74.20</span><span class="tl-date">2026-10-06</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span>恢复设置不再半途而废**。恢复应用设置时，主设置一次写完，但随后要补写的那些项（个人信息、早八闹钟、学业要求、绩点制、常驻通知开关）此前是**一项一次单独保存**，中途任何一步失败就会留下一套「一半新一半旧」的设置 —— 个人信息换了、闹钟没换、绩点制还是旧的，而你只看到一个笼统的「恢复失败」。现在这批项合并为**一次保存</h3>
+          <ul>
+            <li>要么全部生效，要么全部不生效。</li>
+            <li><b>备份恢复的顺序不再由备份文件决定</b>。课堂笔记依附于课程存在，所以「先恢复课表、笔记必须随后补回」是硬性顺序；设置里的「当前课表」也应在课表就位后再写。此前恢复流程按备份文件里列出的顺序执行 —— 任何一端改变这个顺序（新增模块、按字典序排列、手工编辑备份），都会<b>静默丢光课堂笔记</b>且不报错。现在顺序由代码固定，保证按「课表 → 样式 → 笔记等数据 → 设置」执行。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>影响范围</h3>
+          <ul>
+            <li>涉及设置恢复与整体备份恢复两条链路（本地 zip 与 WebDAV 云端共用同一恢复入口）。</li>
+            <li>单项设置的正常修改逻辑不变（改一项只写一项，避免覆盖你同时做的其它修改）；只有「整体恢复」改为一次写完。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47419">
         <h2 class="tl-h"><span class="tl-ver">v4.74.19</span><span class="tl-date">2026-10-06</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>云端备份改成「先暂存、后提交」</b>。此前上传顺序是「先写清单文件，再逐个覆盖数据文件」，中途失败就留下一套<b>新旧拼凑</b>的备份 —— 清单已经宣称是新备份，部分数据却还是旧的，恢复出来是一份拼接数据，而你完全看不出来。现在先把数据写进暂存目录，全部成功后才写清单并搬入正式位置：<b>清单出现就代表这份备份完整落地</b>。</li>
+            <li><b>云端不再残留你已不再备份的旧数据</b>。本次备份不包含的模块，旧文件会一直留在云端，将来可能被误当成有效数据取用。现在会在提交完成后清掉它们。</li>
+            <li><b>恢复与自动备份不再同时进行</b>。此前只有「上传」加了锁，「恢复」没加 ⇒ 恢复到一半（课表已换、设置还没换）时自动备份会把这份<b>半恢复状态</b>传上云端，覆盖掉你唯一的完整备份。现在两者严格互斥。</li>
+            <li><b>样式备份的版本校验不再只拦一半</b>。此前只拒绝「比当前更新的版本」，更低甚至损坏的版本号会直接放行；而迁移逻辑是一句长期未实现的 TODO —— 一旦样式格式升级，旧备份会被原样塞进新版解析器，不报错、样式直接错乱。现在改为显式分派：版本过高、非法（0 或负数）、未知版本一律拒绝，只有明确支持的版本才放行。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>影响范围</h3>
+          <ul>
+            <li>涉及 WebDAV 云端备份与恢复、样式恢复两条链路（本地 zip 备份不受影响）。</li>
+            <li>WebDAV 客户端新增「删除文件」与「移动文件」两个能力，其中移动前会先删目标，以兼容不覆盖的服务端实现。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47418">
         <h2 class="tl-h"><span class="tl-ver">v4.74.18</span><span class="tl-date">2026-10-06</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>空课表不再从备份里消失</b>。刚建好、还没加任何课程的空课表，此前每次备份都会被<b>静默跳过</b> —— 本地数据一旦丢失，恢复回来时这张课表根本不存在，且全程没有任何提示。现在空课表会以「空内容」形式一并写入备份。</li>
+            <li><b>恢复失败时，回滚不会再第一步就崩掉</b>。此前回滚逻辑会无条件重新插入课表，但失败点多半就发生在数据库事务里、而事务失败本身已经完整回滚 —— 于是重新插入必然撞主键冲突、回滚在第一步就中断、后面的课表和设置全都没恢复，而且这个二次异常还被整个吞掉，看起来像「已经回滚好了」。现在会先判断课表是否还在（还在就只补子表数据），并把回滚失败如实上报。</li>
+            <li><b>课堂笔记若没救回来，你会知道</b>。课堂笔记依附于课程存在，恢复课表时会连带删除、再由用户数据补回。此前补回失败会被静默忽略 —— 结果就是笔记真的没了，而界面只显示一个笼统的「恢复失败」。现在逐步记录回滚成败，任何一步失败都会随原始错误一并报出。</li>
+            <li>另修复一处同类问题：<b>回滚快照此前也会漏掉空课表</b>，导致恢复失败时那张空课表无从还原，等于被这次恢复顺手删掉。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>影响范围</h3>
+          <ul>
+            <li>三条都在备份 / 恢复链路上（本地备份、WebDAV 云端备份共用同一条恢复路径）。</li>
+            <li>本版未改动任何适配脚本，学校索引内容与仓库一致。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47417">
         <h2 class="tl-h"><span class="tl-ver">v4.74.17</span><span class="tl-date">2026-10-06</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>导入课表配置不再重置作息方案</b>。此前每次从教务系统导入课表配置，App 会把你当前使用的作息方案（夏令时 / 冬令时 / 自定义节次）无声改回「默认」，并把「冬夏作息自动切换」这个开关无声关掉，而且<b>没有任何提示</b>。现在导入只更新学期起止、单节课时长、每周起始日这些教务确实提供的字段；作息方案<b>原样保留</b>。</li>
+            <li><b>导入备份文件时，作息方案不再丢失</b>。备份格式本身就带作息方案与冬夏切换开关，但此前导入时被整体忽略 —— 换机恢复或导入他人分享的备份后，作息会变回默认。现在备份里明确带过来的设置会被正确采纳；只有旧格式备份或教务系统不提供该信息时，才保留你现有的设置。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>影响范围</h3>
+          <ul>
+            <li>触发路径为教务导入页的适配脚本（也可由手动导入触发），凡是从教务系统导入课表配置的用户都可能遇到。已核对全部 16 处课表配置构造点，确认只有这一处会覆盖已有配置，其余均为新建或取默认值，无需改动。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47416">
         <h2 class="tl-h"><span class="tl-ver">v4.74.16</span><span class="tl-date">2026-10-06</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>构建学校索引时，校验通过前不再写文件</b>。此前脚本先把新索引写进 <code>school_index.pb</code>，再做完整性校验；一旦校验判定失败并以非 0 退出，<b>文件已经被改掉了</b>——自动化流程看到红色退出码以为「已中止」，实际产物已被污染，且上一个可用版本被覆盖、无法回退。现在先在内存里完成全部校验，只有通过后才落盘。</li>
+            <li>**<code>--strict</code> 现在也会拦「适配脚本文件缺失」**。此前严格模式只拦「写好却没接线的适配脚本」，而「学校指向了一个不存在的适配脚本」（用户侧症状正是「点击导入无反应」）只是打印一行警告、不影响退出码，现已纳入拦截范围，两类问题都会导致不写文件并报错退出。</li>
+            <li><b>非严格模式的既有行为保持不变</b>（校验有警告时仍照常写出），不影响现有使用方式。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>复核</h3>
+          <ul>
+            <li>逐例复核「学校被配到别的学校的适配脚本」这一历史问题：源文件已内置白名单机制，现用清单点名的四组域名实测（含两所曾被错配的学校），结果全部正确；本次补上可重复执行的回归夹具，防止该问题复发。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47415">
         <h2 class="tl-h"><span class="tl-ver">v4.74.15</span><span class="tl-date">2026-10-06</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">修复</span></h3>
+          <ul>
+            <li><b>教务导入页的桥接加了来源校验</b>。此前只要在导入页里打开了任何页面（误点的外链、页面里嵌的第三方内容），它都能调用 App 的原生功能：弹提示框、弹对话框，<b>甚至直接写入你的课表、上课时间与作息方案</b>。现在只有与本次导入同一所学校的页面才能调用；来源判断不出来时一律拒绝（而不是默认放行）。</li>
+            <li><b>导入日志不再记录你的数据</b>。此前每条桥接消息（含课表内容、提示原文、报错与网址）都被整条写进系统日志。现只保留「做了什么、多长」这类元信息，排查导入问题时仍然够用，但看不到你的课程内容。</li>
+            <li><b>修正了一处不实的代码注释</b>。原文写着「风险已由桥接来源校验对冲」，但全仓搜索显示<b>该校验根本不存在</b> —— 注释比实际防护乐观得多，这类注释会让后来的人误以为已经安全。现改为如实描述现状，并明确写出<b>仍未覆盖的缺口</b>。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>说明（未关闭的残余风险）</h3>
+          <ul>
+            <li>教务页内嵌的<b>第三方 iframe</b> 仍可调用桥接。彻底关闭需要把桥接换成由系统按「调用方真实来源」强制校验的实现方式，这会改动 197 个适配脚本，需与应用版本协商升级窗口，故本次未做，已列入待裁决。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47414">
         <h2 class="tl-h"><span class="tl-ver">v4.74.14</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>官网版本源新增自动体检</h3>
+          <ul>
+            <li>官网用于「检查更新」的 <code>version.json</code>，此前只有一条<b>只检查字段格式</b>（版本号是正数、链接非空）的测试 —— 意味着这个文件可以<b>停在任意旧版本而测试照样通过</b>（历史上曾停在 4.66.0 长达 63 次版本迭代，导致老用户被告知一个早就不存在的新版本号、新用户永远显示「已是最新」）。现在补上了版本比对：该文件指向的版本<b>必须是真实发布过的版本</b>，且<b>不得高于</b>当前构建版本；同时发版前的版本一致性检查会<b>核对它是否与仓库最新的已发布 tag 一致</b>。</li>
+            <li><b>官网其实一直没上线</b>：<code>index.html</code> 里的版本号写死在 HTML 里，正常浏览时被脚本覆盖，所以表面看不出问题；但线上抓取到的静态文本仍是 <code>v3.71.2</code>／<code>290</code>（落后约 100 个版本），说明<b>改动只同步到了本地、从未部署</b>。本次已部署并逐项核验线上：<code>shangke.asia</code> 现在返回 <code>v4.74.13</code>／<code>494</code>，与仓库一致。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47413">
         <h2 class="tl-h"><span class="tl-ver">v4.74.13</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>官网「禁用脚本时看到的版本号」从落后近百个版本校正为当前版本</h3>
+          <ul>
+            <li>官网的下载区、特性页等处，此前把版本号<b>写死在 HTML 里</b>（<code>v3.71.2</code>／<code>versionCode 290</code>，而当时已是 v4.74.12／493）。正常浏览时脚本会把这些位置覆盖成正确的值，但<b>禁用 JavaScript、搜索引擎抓取、查看网页源码</b>时看到的仍是那个陈旧版本，与站点其它位置自相矛盾。现在这些写死的值已全部校正，且<b>发版流程会自动同步它们</b>，不会再漂移。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47412">
         <h2 class="tl-h"><span class="tl-ver">v4.74.12</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>同时触发多次适配更新不再可能写坏脚本</h3>
+          <ul>
+            <li>更新适配脚本时有多个入口（启动、回到前台、手动点击）可能<b>同时</b>发起，而原先既没有串行控制、临时文件名又是固定的 —— 两次更新会写到<b>同一个临时文件</b>上，可能交错出半截内容再被搬成正式脚本，导致该校教务导入直接失效。现在更新被串行化，且每次使用<b>独立的临时文件名</b>。</li>
+            <li><b>一个文件失败不再让整轮更新全部作废</b>：此前只要清单里有<b>一个</b>文件下载失败或校验不过，整轮就会中止 —— 其后的所有合法更新<b>永远不会生效</b>，用户会一直停在旧版本。现在改为逐文件记录失败并继续，最后如实汇报「更新了几个、失败几个」。</li>
+            <li><b>替换文件时不再出现「文件短暂消失」的瞬间</b>：此前更新一个脚本时会先删除旧文件、再搬入新文件，两步之间该文件<b>完全不存在</b>；如果此时页面正在读取它，就会显示「本校暂未适配」。现在直接做原子替换（底层本就支持覆盖），不存在这个空窗。</li>
+            <li><b>极端情况下不再退化为「直接覆盖写」</b>：原子替换失败时的兜底路径此前会<b>直接写入正式文件</b>（非原子），中途失败会留下半截脚本。现在兜底也走「删除 + 搬入」，再失败就如实报告失败，而不是假装成功。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47411">
         <h2 class="tl-h"><span class="tl-ver">v4.74.11</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>英文 / 繁体界面下，导入课表的错误提示与「识别到的格式」不再显示简体中文</h3>
+          <ul>
+            <li>解析课表失败时的提示（如「无法识别内容格式」）以及识别结果里的格式名（如「ICS日历」「Excel 网格课表」），此前是<b>写死在代码里的简体中文</b>，只把界面语言切成英文或繁体也依然是简体中文。现在这些文案全部走应用的多语言资源，<b>简体 / 英文 / 繁体三个语言档都已补齐</b>（新增 28 条 × 3 档）。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v47410">
         <h2 class="tl-h"><span class="tl-ver">v4.74.10</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>日历（.ics）文件被折行的字段不再丢失</h3>
+          <ul>
+            <li>日历格式规定单行不得超过 75 字节，超长内容会拆成多行、续行以一个空格开头。此前程序把续行当成独立的一行，导致被折行的<b>课程名 / 地点 / 备注只保留第一段</b>，而且没有任何提示。中文字符占 3 字节，较长的课程名很容易触发折行。现在会正确地把续行并回上一行。</li>
+            <li><b>反斜杠后跟字母 n 不再被误解码成换行</b>：日历文本里的 <code>\\n</code> 按规范表示「一个字面反斜杠，紧跟一个字母 n」。此前的还原顺序有误，会把它当成换行，导致课程名等字段出现意外的换行。</li>
+            <li><b>课程名不再因含空格而被截断</b>：此前按空格 / 连字符切分课程名，<code>高等数学 A 张三</code> 会只剩「高等数学」（且教师被误取为「A」）。现在课程名完整保留，教师仍会从地点与备注中正确提取。</li>
+            <li><b>导入失败时不再把内部错误细节显示给用户</b>：此前解析失败会把形如 <code>NumberFormatException: For input string: "abc"</code> 的<b>程序内部异常文本直接显示在导入界面</b>上。现在界面只显示一类通用提示，详细原因记入日志，反馈问题时仍可定位。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4749">
         <h2 class="tl-h"><span class="tl-ver">v4.74.9</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>备份下载可能被静默截断却报告成功</h3>
+          <ul>
+            <li>从 WebDAV 下载备份文件时，程序把「本次读到 0 字节」误当成了「文件读完了」。这两个含义并不相同——「读到 0」只表示此刻暂时没有更多数据、连接仍然正常，真正的结束标记是「读到 -1」。原写法会在网络中途卡顿时<b>静默截断</b>文件，却仍然返回成功，随后用半截备份去恢复。现改为只认真正的结束标记，并在服务端提供长度信息时<b>逐一核对实际收到的字节数</b>；一旦不符即判失败。失败时<b>删除半截文件</b>（此前「半截文件会留在磁盘上且不删除」）。</li>
+            <li><b>单文件下载加上限</b>：此前对下载长度不设上限，异常的服务器可以无限传输。现设单文件上限（128 MB，远高于任何真实备份模块），超限即中止并清理。</li>
+            <li><b>长传输不再必然超时</b>：请求超时原为 30 秒，而整个备份包可达数十 MB，慢速网络下<b>必然超时</b>，表现为用户反复失败但服务器其实正常。连接超时保持 15 秒（与数据量无关），请求超时放宽到 <b>5 分钟</b>。</li>
+            <li><b>明文连接下的凭据传输不再无痕</b>：使用 <code>http://</code>（而非 <code>https://</code>）的 WebDAV 时，账号凭据会以明文形式传输。此前这一风险<b>完全没有记录</b>。现会记录一条警告（只记<b>主机名</b>，不记完整地址）。<b>未改变行为</b> —— 自建 NAS / 局域网 WebDAV 是合法用法，直接拒绝会打断既有用户。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4748">
         <h2 class="tl-h"><span class="tl-ver">v4.74.8</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>云备份的临时明文副本不再残留</h3>
+          <ul>
+            <li>向 WebDAV 上传备份、以及从 WebDAV 恢复时，程序会先把<b>未加密的备份内容</b>（元数据与各模块数据）写到系统临时目录。此前这些文件<b>从不被删除</b>，会一直留在临时目录里；而同一份代码在处理「导入本地压缩包」时<b>早已有删除纪律</b>（且注释明确写了「无论成功、失败还是中途抛异常，都必须删除」）。现已按同一纪律补齐：临时文件在流程结束时一律删除，单个删除失败只记日志、不影响其余文件，也不改变原有成功/失败的返回结果。</li>
+            <li><b>云备份失败的真正原因不再被吞掉</b>：备份上传与云端恢复的异常处理此前是<b>静默</b>的（一处连异常对象都没接收），用户只看到「上传失败 / 恢复失败」，日志里没有任何线索，用户反馈时无法定位。现两处均记录异常与堆栈（不改变任何用户可见的结果措辞）。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4747">
         <h2 class="tl-h"><span class="tl-ver">v4.74.7</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>网关配置错误不再伪装成「文件不存在」</h3>
+          <ul>
+            <li>适配中转网关的 GitHub 仓库配置（属主 / 仓库名 / 访问令牌）任一缺失时，此前会把上游地址拼成含 <code>undefined</code> 的无效地址，GitHub 回 404，网关便把它当成「适配脚本真的不存在」转给 App —— 表现为「本校暂未适配」，与真正的缺失完全无法区分，排查会被引向错误方向。现在配置缺失时返回<b>明确的 503</b>，并在 Worker 日志里只记录<b>缺失的变量名</b>（不记录任何取值）。</li>
+            <li><b>限流不再被「填满表」绕过</b>：网关的单 IP 限流表写满（10 000 个不同 IP）时，此前会<b>清空全部计数</b>——包括攻击者自己的。也就是说，攻击者只要在一分钟内制造 1 万个不同 IP，就能免费重置全局限流。现在表满时只清理<b>已过时间窗</b>的记录；若仍然满，则对新出现的请求直接按超限处理，<b>既有客户端的计数绝不被清空</b>。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4746">
         <h2 class="tl-h"><span class="tl-ver">v4.74.6</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>门禁未触发时不再沉默</h3>
+          <ul>
+            <li>提交前的两道条件门禁（教务适配脚本体检、版本号一致性）只在本次提交确实碰到相应文件时才运行。此前它们<b>不运行时什么都不打印</b>，导致提交输出里「门禁通过」和「门禁根本没跑」长得一模一样，看日志的人会把「没校验」读成「校验通过」。现在未触发时会明确打印「未触发：…（<b>非通过，是没跑</b>）」。</li>
+            <li><b>触发条件里清掉一个永远不可能命中的分支</b>：适配脚本门禁的触发路径中列了私有适配仓库目录，但该目录<b>不在本仓库版本控制内</b>（已被忽略），永远不可能出现在待提交文件里。这个死分支会让人误以为「私有仓改动也被该门禁覆盖」，实际并不会。现已移除，并在原处写明私有仓一致性由<b>发版流程</b>与门禁的「缺少私有仓工作副本即拦截」规则共同保证。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v4745">
         <h2 class="tl-h"><span class="tl-ver">v4.74.5</span><span class="tl-date">2026-10-05</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">修复</span>编码损坏被静默掩盖</h3>
+          <ul>
+            <li>教务适配脚本门禁读取文件时，原先会把无法解码的字节<b>直接替换成占位符</b>再检查。若某适配脚本因编码损坏而含非法字节，其语法校验与危险 API 扫描都会在「已被修改过的文本」上进行，损坏点被完全掩盖、门禁照样通过。现改为<b>先严格解码</b>，确有损坏即登记并判为<b>硬错误</b>，门禁不再放过（后续检查仍会跑完，便于一次性看到全部问题）。</li>
+            <li><b>注释内容被当成真实命中</b>：危险 API 扫描原先直接匹配<b>原始文本</b>，于是注释里写到的示例（如「此处不要再写 <code>el.innerHTML =</code>」）会被算成真实命中，导致计数虚高、甚至把一条纯注释顶过棘轮基线。现在扫描前会先剥除<b>行注释与块注释</b>（保留换行与行长），只在真实代码上判定。</li>
+          </ul>
         </div>
       </div>
 
@@ -1756,42 +2191,142 @@
       <div class="tl-item reveal" id="v3701">
         <h2 class="tl-h"><span class="tl-ver">v3.70.1</span><span class="tl-date">2026-09-26</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 导入结果提示</h3>
+          <ul>
+            <li>一次成功的导入会连发好几条结果提示，而提示控件是「新消息直接覆盖旧消息」的语义、不排队 —— 后到的把先到的顶掉，用户看到的哪一条取决于时序，等于<b>随机</b>。195 个适配脚本里有 <b>65 个自己也弹</b>「导入成功：N 条课程安排」，实测它们后到，把 App 那条带准确门数的提示顶掉了。</li>
+            <li>现在把结果提示的话语权统一收到 App：注入运行时代码里对适配脚本的提示做中心化过滤，导入会话内「成功」「保存 / 同步 / 设置成功」「正在… / 请稍候 / 加载中」三类<b>不再重复转发</b>；<b>错误类一律原样放行</b>（脚本的报错，例如「HTML 中未找到课表表格 #timetable。」，比通用文案有信息量得多，静默掉反而让用户无从排查）。一处改动覆盖全部适配脚本，无需逐个改脚本，也不必等待适配热更新。</li>
+            <li><b>门数改为会话内累计</b>：有 8 个适配脚本会分多批提交课程，此前只显示最后一批的数字；现在显示总数，并加了 1 秒防抖，连续多批只提示一次。收尾导航前会把尚未发出的那条结果提示补发出来，避免被页面切换吞掉。</li>
+            <li>同一次导入的<b>失败提示只保留一条</b>：此前 App 侧的失败提示、注入运行时的错误上报、脚本自身的 catch 提示可能同时出现。</li>
+            <li>删掉「正在执行导入脚本…」的同屏重复 —— 底部常驻状态条已经是同一文案，浮动提示不再重复弹。</li>
+            <li><code>saveCourseConfig</code> / <code>savePresetTimeSlots</code> 成功时不再单独提示：它们与课程落库属于同一次导入的三个步骤，连发只会互相覆盖，统一由课程落库那条代表整次结果。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3700">
         <h2 class="tl-h"><span class="tl-ver">v3.70.0</span><span class="tl-date">2026-09-26</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-feat">功能</span>新增 · 适配脚本运行时兜底</h3>
+          <ul>
+            <li>适配脚本跑在应用内嵌 WebView 里，脚本自身没接住的失败此前在 App 侧<b>完全不可见</b>：<code>fetch</code>/XHR 抛错、Promise 拒绝、语法错误都只表现为「点了执行导入没反应」或「导入 0 门课」，日志里也查不到原因（195 个适配脚本中有 130 个含网络请求却全文没有 <code>.catch</code>）。现在注入的运行时代码会统一兜底：全局 <code>error</code> 与 <code>unhandledrejection</code> 监听把失败原因（含堆栈）回传原生；<b>导入进行中</b>直接以提示呈现并结束本次导入状态，用户只是浏览教务页面时仅记日志、不打扰。</li>
+            <li>提示文案按类型区分：脚本执行出错给出具体原因，「未找到导入入口」给出可操作建议（确认已打开课表页、或改用文本导入）。同一次会话内重复的错误会去重（上限 5 条），避免页面自身反复报错刷屏。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-feat">功能</span>新增 · 原生弹窗接管</h3>
+          <ul>
+            <li>适配脚本与部分教务站点会直接调用浏览器的原生 <code>alert</code> / <code>confirm</code> / <code>prompt</code>。此前 App 侧没有接管，会弹出系统风格的阻塞对话框（期间 WebView 的 JS 线程完全停住）。现在三者统一改为应用内风格：<code>alert</code> 走轻提示，<code>confirm</code> / <code>prompt</code> 走应用内弹窗并把用户的选择回填给脚本，脚本侧行为与在浏览器里一致。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-feat">功能</span>新增 · 适配脚本体检工具</h3>
+          <ul>
+            <li>新增 <code>scripts/check_adapters.py</code>，一条命令完成适配脚本静态体检：<code>node --check</code> 语法、导入入口契约、有网络请求却无 <code>.catch</code>、未被 bridge 分支保护的裸 <code>alert</code>/<code>confirm</code>/<code>prompt</code>、危险 API（<code>eval</code> / <code>new Function</code> / <code>document.write</code> / <code>innerHTML=</code>）、未被内置索引引用的孤儿脚本，以及主仓库与私有适配仓库的双落点一致性核对。</li>
+            <li>双落点核对改为<b>按 LF 归一化后的 sha256</b> 比较，而不是原始字节：两处工作副本的行尾习惯不同（历史案例 <code>DLUT/dlut.js</code>：493 行 CRLF 22681 B ↔ 493 行 LF 22188 B，归一化后内容完全相同），逐字节比较会把同一份文件误报成不一致。该口径与私有仓库 <code>school_index.pb</code> 的 <code>version_id</code> 一致。</li>
+            <li>《教务系统适配标准流程 SOP》§4.4 同步更新：从「人工纪律、无工具兜底」改为记录校验命令与比较口径。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 东北大学适配</h3>
+          <ul>
+            <li><code>NEU/neu.js</code> 在「学期年份输入非法」时改用 bridge 轻提示，仅在 bridge 不可用时才回退原生 <code>alert</code> —— 原来的写法会在 App 内弹出阻塞式系统对话框，卡住 WebView 的 JS 线程。修复已同步私有适配仓库并重建索引，热更新即可生效。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3696">
         <h2 class="tl-h"><span class="tl-ver">v3.69.6</span><span class="tl-date">2026-09-26</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">优化</span>安全 · 教务导入</h3>
+          <ul>
+            <li>电脑模式 WebView 拦截器此前的「超大响应保护」只信任响应头 <code>Content-Length</code>：教务系统导出接口常用的分块传输（<code>Transfer-Encoding: chunked</code>）不带该头，声明值与实际不符时同样不作数，此时仍会把整包无上限读入堆，服务端返回超大响应即可撑爆客户端内存（OOM）。现改为<b>读取时逐块计数</b>，累计超过 4MB 立即放弃并交还 WebView 原生网络栈流式处理（原生栈本就支持流式下载与断点，正常下载附件的行为与体验不变）。</li>
+            <li>新增可复用的带上限读取工具 <code>shared/src/androidMain/kotlin/com/shangkeschedule/tool/BoundedStreamReader.kt</code>（<code>InputStream.readAtMostBytes</code>），并补 5 条单元测试，锁定「不超限完整读出、恰好等于上限成功、超限一律返回 null、空流返回空数组」契约。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>安全 · 远程适配同步</h3>
+          <ul>
+            <li>适配脚本远程同步（<code>AdapterRemoteUpdater</code>）不再整包读入远端响应：单文件上限 8MB，先按声明长度快速拒绝、再在读取时逐块计数兜底，超限即放弃本轮同步并静默回退内置适配资源（课表抓取与解析不受影响）。</li>
+            <li>单轮同步的清单条目数加上限（5000 条），防止清单被替换后塞入海量条目让后台空转下载；本地已存在文件超过上限时直接判定为「不匹配」触发重下，避免读取被撑大的本地文件时 OOM。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 文件导入</h3>
+          <ul>
+            <li>从系统文件选择器导入课表文件时改为带上限读取（32MB）：误选视频、安装包等超大文件不再整包读入堆导致崩溃，而是与「未选择文件」同样走失败提示，并额外记录一条日志便于定位。</li>
+            <li>收紧远程同步目标路径的沙箱判定：改为必须带路径分隔符比对，避免 <code>repo</code> 与 <code>repo_x</code> 这类同前缀目录被误判为「在沙箱内」（当前所有调用点已由相对路径校验拦下，属纵深防御一致性修正）。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-feat">功能</span>新增 · 首启引导</h3>
+          <ul>
+            <li>课表为空时给出「三步添加课表」引导（选择学校 › 登录教务 › 完成导入），主入口直达教务系统导入，文件导入与手动添加收在「其他添加方式」里 —— 此前四条导入路径平铺在首屏，用户反而不知道该点哪个。引导在「课表为空」时出现、添加课表后自然消失，之后想再看仍能触达（不依赖「首次启动」，对老用户无干扰）。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 教务导入页误报「加载失败」</h3>
+          <ul>
+            <li>此前进入教务系统导入后，页面加载稍慢（30 秒内未到 100%）就会弹出「加载失败 + 重试」，而页面其实仍在正常加载 —— 教务系统首页跳转多、校园网慢时这几乎是必然发生。现已移除该超时判定：加载慢时安静等待，不再误报。</li>
+            <li>同时移除了应用内的加载失败提示页与「重试」按钮，加载异常交由 WebView 自身呈现（页面依旧可正常返回）。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3695">
         <h2 class="tl-h"><span class="tl-ver">v3.69.5</span><span class="tl-date">2026-09-26</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">优化</span>安全 · 桌面端</h3>
+          <ul>
+            <li>桌面端（Windows / macOS / Linux）密钥库口令不再硬编码于源码：改为存放于系统凭据保护的口令文件，旧数据可自动平滑迁移；迁移任一步失败保留旧口令以保证存量密文仍可解密。</li>
+            <li>密钥库文件从「当前工作目录下的 <code>data/</code>」迁移到系统标准应用数据目录，不再随启动路径变化而找不到密钥；检测到旧路径密钥库时自动搬迁。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 日志</h3>
+          <ul>
+            <li>全应用 19 处直接向 stderr 打印异常堆栈（<code>printStackTrace</code>）改为统一日志组件 <code>AppLog</code>：Android 走 <code>Logcat</code>，桌面端走标准错误，并按标签归类，便于排查线上问题。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>重构 · 代码质量</h3>
+          <ul>
+            <li>四种尺寸小组件（迷你 / 紧凑 / 今日明日双栏 / 垂直列表）此前逐字重复的「课程行内容（老师可见性 + 色条取色）」「课程行插入 + 行间分隔线」「周次假期判定」「今日空态文案」四段逻辑收敛到共用实现 <code>WidgetCourseRows</code>；四个接收器中重复的「首个添加排期 / 最后一个移除取消排期」上移到基类。组件外观与交互完全不变。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3694">
         <h2 class="tl-h"><span class="tl-ver">v3.69.4</span><span class="tl-date">2026-09-26</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-fix">优化</span>重构 · 代码质量</h3>
+          <ul>
+            <li>将「日程时间选择器」「日程条目状态判定」「自定义时间区间选择弹窗」三处各自实现的时间字符串解析统一收敛到 <code>tool/TimeTextUtils</code>，消除重复实现导致的口径不一致：三处此前对非法/越界时间（如 <code>8:aa</code>、<code>99:99</code>）的处理各不相同，现统一为「按数字解析 + 范围校验，失败即回落各自默认值」，界面表现与原先对合法时间完全一致。</li>
+            <li>无用户可见行为变更，纯内部收敛；三处默认回落值（12:00 / 08:00）保持不变。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3693">
         <h2 class="tl-h"><span class="tl-ver">v3.69.3</span><span class="tl-date">2026-09-26</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 崩溃与卡死</h3>
+          <ul>
+            <li>修复课表数据中存在非法时间时<b>整周课表停止刷新</b>的问题：课程时间字段此前直接做整数转换，遇到空值、空格或非数字字符（如 <code>:</code>、<code>8:aa</code>）会抛异常并终止界面数据流，表现为课表页「怎么切都不变」。现改为统一的容错解析，非法时间只跳过对应节次，并补 4 条单元测试覆盖。</li>
+            <li>修复切换主题时的一处崩溃隐患：窗口对象此前由视图上下文直接强转 <code>Activity</code>，宿主不是 Activity 时（弹窗、服务内 ComposeView 等）即崩溃；现改为沿 Context 链查找 Activity，找不到就跳过（正常场景行为不变）。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 提醒与权限</h3>
+          <ul>
+            <li>修复「精确闹钟」权限被系统回收后<b>课程提醒静默失效</b>：现在会收到一条可点击通知直达系统设置，同时提醒降级为非精确闹钟（仍会响，时间可能有几分钟偏差），不再无声丢失。</li>
+            <li>「勿扰权限」被回收时同样发出可点击通知引导授权（原先只写日志）；权限恢复后通知自动消失。</li>
+            <li>修复未授予勿扰权限时「上课自动静音」完全失效的问题：静音只依赖铃声模式，本就不需要勿扰权限，现在未授权也能生效。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 备份与同步</h3>
+          <ul>
+            <li>修复本地备份导入失败时临时压缩包残留的问题（异常路径未清理）。</li>
+            <li>备份导入增加解压体积上限（单条目 32MB / 合计 128MB），避免超大或损坏的备份占满内存。</li>
+            <li>修复桌面端密钥库口令硬编码在源码中的问题：支持用环境变量 <code>SHANGKE_KEYSTORE_PASSWORD</code> 指定口令，未配置时回退旧口令以兼容存量数据。</li>
+            <li>WebDAV 凭据改为收到服务器 401 挑战后再发送，避免首个请求就预置账号密码（被 3xx 跳转到其他主机时可能带出凭据）。</li>
+            <li>云端自动备份与设备间迁移排除 WebDAV 凭据文件（服务器地址与用户名不再上云），课程数据仍正常参与备份与换机恢复。</li>
+            <li>修复小组件全量同步失败后不重试的问题，改为按退避策略重试。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 性能</h3>
+          <ul>
+            <li>为课程表网格的样式对象补上稳定性标记，避免任意父级重组时整块大网格重建。</li>
+          </ul>
         </div>
       </div>
 
@@ -1972,35 +2507,90 @@
       <div class="tl-item reveal" id="v3654">
         <h2 class="tl-h"><span class="tl-ver">v3.65.4</span><span class="tl-date">2026-09-22</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-ui">外观</span>修复 · 外观</h3>
+          <ul>
+            <li>设置自定义课表背景后，课程色彩块不再透出背景图：壁纸模式改走「书卷深色模式」口径——色板深色档强调色作<b>实色底</b>、文字按底色亮度自适应黑 / 白，任意照片底上都能保持稳定对比度。</li>
+            <li>周课表网格与列表视图采用同一口径，不再出现两套透明度；未设置背景图时各主题观感完全不变。</li>
+            <li>「课程块不透明度」在壁纸模式下恢复可用：拉满（默认）为实色块，下调则壁纸按比例透出。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3652">
         <h2 class="tl-h"><span class="tl-ver">v3.65.2</span><span class="tl-date">2026-09-22</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-ui">外观</span>修复 · 外观</h3>
+          <ul>
+            <li>课程实例卡片改用统一课程块取色器，背景色和文字色跟随「自定义课表页 → 不透明度」设置。</li>
+            <li>桌面小组件维持原有色板渲染，明确不接入该不透明度设置。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3651">
         <h2 class="tl-h"><span class="tl-ver">v3.65.1</span><span class="tl-date">2026-09-22</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-ui">外观</span>修复 · 外观</h3>
+          <ul>
+            <li>周课表网格、周课表列表和今日页明日预览改用统一课程块取色器，避免同一主题、同一色板和同一不透明度设置在不同页面渲染出不同透明度。</li>
+            <li>通透/柔绘继续保留“左侧色条 + 淡底”语言；书卷保留浅/深色板取色逻辑；色板自带透明度只参与乘算，不再被设置覆盖。</li>
+            <li>设置项「课程块不透明度」维持 0.5–1.0，默认 1.0，历史低值继续自动夹取。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3650">
         <h2 class="tl-h"><span class="tl-ver">v3.65.0</span><span class="tl-date">2026-09-22</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-feat">功能</span>功能 · 教务适配</h3>
+          <ul>
+            <li>新增广西生态工程职业技术学院（u_18842e61）专用适配器，替换原通用正方适配器。该校教务系统为定制综合教务平台（jwgl.gxstzy.cn），非标准正方，通过 CAS 统一身份认证单点登录后使用 REST API /admin/api/getXskb 获取课表 JSON。</li>
+            <li>适配器自动从页面读取加密 userId、学期参数，调用接口获取课程列表（kckbData），按课程合并连续节次，周次从 zcstr 字段解析，节次时间动态读取学校作息配置。支持多学期选择。</li>
+          </ul>
         </div>
       </div>
 
       <div class="tl-item reveal" id="v3648">
         <h2 class="tl-h"><span class="tl-ver">v3.64.8</span><span class="tl-date">2026-09-20</span></h2>
         <div class="tl-body">
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 数据安全</h3>
+          <ul>
+            <li><b>导入解析出 0 门课时静默清空原课表</b>：空结果直接拒绝并保留原课表（此前先删后空插，还提示「导入成功」）。</li>
+            <li><b>导入普通 JSON 会清空其它作息方案的时间段</b>：改为按方案替换（此前按课表整表删除，夏/冬令时方案的时间段被一并清空且不可恢复）。</li>
+            <li><b>全量备份不含待办与日程</b>：新增「全局用户数据」备份模块，换机/恢复不再丢失。</li>
+            <li><b>备份缺个人信息与 5 项设置</b>：昵称/学校/学院/专业/年级/签名/头像、动态岛、减少动效、动效速度、下节课卡片、刷新率模式随备份迁移（旧备份缺字段时保留设备现值）。</li>
+            <li><b>恢复流程加固</b>：拒绝内容为空/被截断的备份（此前会删光所有课表却返回成功）；恢复后的「当前课表」指针校验有效性，不再悬空。</li>
+            <li><b>备份导出失败不再静默跳过</b>；<b>WebDAV 恢复的模块 key 增加白名单校验</b>（此前可直接拼进本地路径）。</li>
+          </ul>
 
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · 教务适配</h3>
+          <ul>
+            <li><b>44 所学校被错配到无关学校的专属适配器</b>：<code>build_schools.py</code> 的裸子串兜底匹配改为显式白名单（如 <code>ujnpl → UJN</code> 属正当命中予以保留），其余回落通用教务平台；已重建 <code>school_index.pb</code>，实测真错配由 44 条降至 0（另 3 条为白名单命中与通用平台兜底）。</li>
+            <li><b>适配器修复</b>：华侨大学学年参数拼接错误；同济/广东技师「失败也报完成」；中国石油大学（两校区）跨域请求未带凭据；重庆大学失败分支引用未定义变量。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>修复 · UI 正确性</h3>
+          <ul>
+            <li><b>「添加课程」溢出菜单漏发预设事件</b>：此前进入编辑器会永久停在未加载态（空表单），保存时零写入却提示「保存成功」。</li>
+            <li><b>作息编辑页首帧保存会清空该方案全部节次</b>（保存按钮加前置条件）；<b>草稿被无关 DB 回流覆盖</b>（effect key 收窄）。</li>
+            <li><b>24 小时制拖拽尺寸把手崩溃</b>（<code>coerceIn</code> 区间反转）；<b>网格内拖拽落位后状态未清理</b>（导致无法滚动/滑周）。</li>
+            <li><b>「总周数」滚轮改动无效</b>；<b>今日列表 key 缺课表维度</b>（情侣叠加下可能重复 key 崩溃）；<b>「明日课程」跨周判定写死周一</b>；<b>课程块色板为空时崩溃</b>；<b>日程创建缺少时间顺序校验</b>；<b>课程实例批量删除可重入</b>；<b>周课表学期开始日期解析崩溃</b>；<b>日程页跨午夜不刷新</b>。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>安全 · 加固</h3>
+          <ul>
+            <li>WebView 关闭 <code>allowFileAccess</code>/<code>allowContentAccess</code>/<code>allowFileAccessFromFileURLs</code>/<code>allowUniversalAccessFromFileURLs</code>（本 WebView 只加载 http(s)，纯属多余攻击面）。</li>
+            <li>SSL 证书错误仅对主框架提示（此前任一子资源证书异常即弹全屏「加载失败」）。</li>
+            <li>离开 WebView 页面时复位进程级调试开关（此前开启后本进程一直开放 <code>chrome://inspect</code>）。</li>
+            <li>拦截器会话状态加 <code>@Volatile</code>（多后台线程并发读写）。</li>
+            <li>拦截响应体增加 4MB 上限，超限交还原生栈（避免导航到大附件时 OOM）。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">优化</span>说明</h3>
+          <ul>
+            <li>本版为全库审计修复批次（版本 3.64.5 → 3.64.8；3.64.6 / 3.64.7 为同批次中间迭代，未单独发布）。</li>
+            <li>已知遗留（未在本版处理）：<code>build_schools.py</code> 检出的 77 个孤儿适配器尚未逐个接线或删除；iOS 目标缺 10 处 <code>actual</code>（iOS 无法构建）；WebView 主框架导航仍为同步代理、JS Bridge 尚无来源校验；<code>mixedContentMode</code>/第三方 Cookie/全局明文按教务站点兼容性保留。</li>
+          </ul>
         </div>
       </div>
 
@@ -2194,7 +2784,10 @@
       <div class="tl-item reveal" id="v3575">
         <h2 class="tl-h"><span class="tl-ver">v3.57.5</span><span class="tl-date">2026-09-15</span></h2>
         <div class="tl-body">
-
+          <h3><span class="tl-tag tag-feat">功能</span>功能 / 修复</h3>
+          <ul>
+            <li><b>课程备注输入框改为多行</b>：备课本编辑课程时，备注字段此前因未关闭单行模式被强制摆成单行，输入或回看较长备注很不方便；本版将备注改为真正的多行输入区——默认展开约 3 行高度、最多 5 行，支持 0–300 字多行备注，改大空间也更易触达。</li>
+          </ul>
         </div>
       </div>
 

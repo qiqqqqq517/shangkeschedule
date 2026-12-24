@@ -23,7 +23,7 @@ foreach ($apk in $apks) {
 }
 ```
 
-三包上传成功后运行 `python scripts/check_release_body.py vX.Y.Z`，核对远端正文与 CHANGELOG 一致；再检查三资产名称/体积/哈希，全部通过后：
+三包上传成功后运行 `python scripts/check_release_body.py vX.Y.Z`（脚本支持草稿与正式版正文核验），确认远端正文与 CHANGELOG 一致；再检查三资产名称/体积/哈希，全部通过后：
 
 ```powershell
 Invoke-RestMethod -Uri "$api/releases/$($rel.id)" -Method Patch -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes('{"draft":false}'))
@@ -34,4 +34,4 @@ Remove-Variable releaseToken,headers
 
 核对正式状态、tag 指向发布提交，继续主手册 §5–§7。API 返回已有同名 Release 时查询并核验现有草稿，不能盲目重建。
 
-REST 直接转正式不会自动调用本地百度同步入口。转正式成功后，从 `$apks` 中确认唯一 arm64 包并运行 `python scripts/release_baidu_sync.py --version $version --apk <arm64包完整路径>`；该入口会识别 Release 已发布并只执行同步，不部署官网。如果 `gh release view` 也不可用，则保留待办并报告百度同步未完成，不能把 REST 发布成功当作同步成功。
+REST 直接转正式不会自动调用本地网盘分发。转正式成功后，直接按主手册 §5 运行 `python scripts/release.py archive` 与 `python scripts/release.py distribute --version $version`（或单独运行 `python scripts/release_baidu_sync.py --version $version --apk <arm64包完整路径> --baidu-only`）。如果 `gh release view` 也不可用，则保留待办并报告网盘分发未完成，不能把 REST 发布成功当作分发成功。

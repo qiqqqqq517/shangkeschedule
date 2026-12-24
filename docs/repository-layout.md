@@ -8,7 +8,7 @@
 | 仓库与技术命名 | 仓库 slug `shangkeschedule`，Kotlin 包前缀 `com.shangkeschedule` |
 | 模块 | `shared` 放跨平台业务与 UI；`androidApp`、`desktopApp`、`iosApp` 只放对应入口与平台设施 |
 | Kotlin 文件 | 类、对象与入口文件采用 PascalCase；声明包与目录对应，按现有业务模块归位 |
-| 维护脚本 | 新增可复用脚本放 `scripts/`，相关测试放 `scripts/tests/`；保留 `tools/` 中既有发版入口，不继续扩充临时脚本白名单 |
+| 维护脚本 | 可复用校验与发版脚本统一放 `scripts/`（含 `release.py`、`bump_version.py`、`sync_website.py`、`release_common.py` 等），测试放 `scripts/tests/`；不继续扩充 `tools/` 临时脚本 |
 | 文档 | 项目说明放 `docs/`，协作细则放 `docs/agents/`；根目录保留入口文档 |
 | 本地产物 | 编译输出放模块 `build/`；报告、截图、临时脚本放 `build_qa/`，不提交 |
 

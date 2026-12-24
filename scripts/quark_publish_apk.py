@@ -35,14 +35,15 @@ import tempfile
 import time
 from pathlib import Path
 
-if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_common as rc
 
-ROOT = Path(__file__).resolve().parents[1]
-GRADLE = ROOT / "androidApp" / "build.gradle.kts"
-DIST_DIR = ROOT / "androidApp" / "build" / "outputs" / "apk" / "release"
-ARCHIVE_DIR = ROOT.parent / "正式版-arm64"
+rc.configure_utf8_stdio()
+
+ROOT = rc.REPO_ROOT
+GRADLE = rc.BUILD_GRADLE
+DIST_DIR = rc.DEFAULT_RELEASE_APK_DIR
+ARCHIVE_DIR = rc.resolve_archive_dir(ROOT)
 
 SKILL_DIR = Path.home() / ".dsh" / "skills" / "quarkclouddrive"
 CLI = SKILL_DIR / "scripts" / "quark-drive.cjs"
@@ -195,10 +196,29 @@ def pick_folder(files, name):
     return None
 
 
+def check_auth(node, session_id):
+    """轻量检查夸克网盘 CLI 登录状态（不触发 install.sh，不改动网盘）。"""
+    tmp = Path(tempfile.mkdtemp(prefix="quark-auth-"))
+    try:
+        code, out, res = run_cli(node, ["get-user-info"], tmp, session_id, timeout=45)
+        res_code = (res or {}).get("code")
+        if code == 0 and res_code == 0:
+            data = (res or {}).get("data") or {}
+            nick = data.get("nickname") or data.get("userName") or "已登录"
+            return True, f"夸克网盘已登录（{nick}）"
+        if res_code == -103 or "-103" in out:
+            return False, "夸克网盘未登录（code=-103）；请按 quarkclouddrive Skill 重新扫码授权"
+        msg = (res or {}).get("message") or (out.strip().splitlines() or [f"rc={code}"])[-1]
+        return False, f"夸克网盘授权检查未通过：{msg}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description="夸克网盘发版同步（上传最新 arm64 包 + 归档旧包）")
     ap.add_argument("--apk", help="要上传的 APK 路径（默认按 build.gradle.kts 的 versionName 找）")
     ap.add_argument("--dry-run", action="store_true", help="只打印将执行的动作，不改动网盘")
+    ap.add_argument("--check-auth", action="store_true", help="仅检查夸克 Skill 安装与登录状态")
     ap.add_argument("--allow-unreleased", action="store_true",
                     help="放行 GitHub 上尚未正式发布的版本（默认中止，防止把未发版构建公开到分发目录）")
     args = ap.parse_args()
@@ -207,6 +227,11 @@ def main():
     if not CLI.is_file():
         die(f"未找到夸克网盘 Skill 的 CLI：{CLI}\n"
             f"  先安装：bash scripts/install.sh（在该 skill 目录内）")
+
+    if args.check_auth:
+        ok, msg = check_auth(node, f"{int(time.time())}-{secrets.token_hex(3)}")
+        log(f"[{'OK' if ok else 'FAIL'}] {msg}")
+        sys.exit(0 if ok else 1)
 
     apk = resolve_apk(args.apk)
     size_mb = apk.stat().st_size / 1024 / 1024
@@ -221,7 +246,10 @@ def main():
         if state == "published":
             log(f"[INFO] 发版闸：v{ver} 已是 GitHub 已发布 Release")
         elif state == "draft":
-            log(f"[WARN] v{ver} 在 GitHub 上仍是 Draft Release —— 分发目录会提前暴露未正式发布的版本")
+            if not args.allow_unreleased:
+                die(f"v{ver} 在 GitHub 上仍是 Draft Release，拒绝提前公开到分发目录；"
+                    f"请先转正式，或仅在明确知情时加 --allow-unreleased。")
+            log(f"[WARN] v{ver} 在 GitHub 上仍是 Draft Release，但已指定 --allow-unreleased，继续")
         elif state == "unreleased":
             if not args.allow_unreleased:
                 die(f"v{ver} 在 GitHub 上还不是已发布的 Release，拒绝上传未发版构建。\n"
