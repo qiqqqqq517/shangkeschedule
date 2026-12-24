@@ -6,6 +6,7 @@ import com.shangkeschedule.data.db.main.Course
 import com.shangkeschedule.data.db.main.TimeSlot
 import com.shangkeschedule.data.model.DualColor
 import com.shangkeschedule.data.repository.AppSettingsRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.data.repository.CourseTableRepository
 import com.shangkeschedule.data.repository.StyleSettingsRepository
 import com.shangkeschedule.data.repository.TimeSlotRepository
@@ -134,7 +135,7 @@ class AddEditCourseViewModel(
             // 新建课程时的默认配色：在当前课表已有颜色中挑「全局占用最少」的索引，
             // 让不同课程尽量拿到不同颜色（颜色池用尽后才复用），避免旧实现随机分配造成撞色。
             val defaultNewColorIndex: Int = if (courseId == null && initialPresetData?.colorIndex == null) {
-                runCatching {
+                runSuspendCatching {
                     val usedColors = courseTableRepository.getCoursesWithWeeksByTableId(effectiveTableId).first()
                         .filter { !it.course.isCrush }
                         .map { it.course.colorInt }

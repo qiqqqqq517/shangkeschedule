@@ -412,6 +412,8 @@ class SettingsViewModel(
                     val oldPath = oldPathStr.toPath()
                     if (fileSystem.exists(oldPath)) fileSystem.delete(oldPath)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLog.e(TAG, "保存头像失败", e)
             }
@@ -430,6 +432,8 @@ class SettingsViewModel(
                     if (fileSystem.exists(path)) fileSystem.delete(path)
                 }
                 appSettingsRepository.updateProfileAvatarPath("")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLog.e(TAG, "移除头像失败", e)
             }

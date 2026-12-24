@@ -8,8 +8,8 @@ internal fun dispatchMorningFallback(readEnabled: () -> Boolean, post: () -> Uni
 }
 
 /** 课前提醒投递前复核开关与跳过日期；读库失败时保守放弃，避免关闭后旧闹钟继续发通知。 */
-internal fun dispatchCourseReminder(
-    readSettings: () -> AppSettingsModel,
+internal suspend fun dispatchCourseReminder(
+    readSettings: suspend () -> AppSettingsModel,
     courseDate: String,
     post: (compatWearableSync: Boolean) -> Unit
 ) {

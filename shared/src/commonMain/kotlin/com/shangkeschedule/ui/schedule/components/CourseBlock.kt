@@ -41,7 +41,6 @@ import com.shangkeschedule.data.model.schedule_style.BorderTypeProto
 import com.shangkeschedule.data.model.schedule_style.ScheduleModeProto
 import com.shangkeschedule.ui.theme.AppTypeGrid
 import com.shangkeschedule.ui.theme.LocalIsDarkTheme
-import com.shangkeschedule.ui.theme.LocalThemePreset
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appCourseBlock
 import com.shangkeschedule.ui.theme.CourseBlockBorder
@@ -122,12 +121,12 @@ fun CourseBlock(
     // 颜色适配
     val colorIndex = course.colorInt.takeIf { it in style.courseColorMaps.indices }
     val currentAlpha = if (isFloating) 0.95f else style.courseBlockAlpha
-    val themePreset = LocalThemePreset.current
+    val blockLook = appCourseBlock()
     val colorPair = colorIndex?.let { style.courseColorMaps[it] }
         ?: style.courseColorMaps.firstOrNull()
         ?: ScheduleGridStyle.DEFAULT_COLOR_MAPS.firstOrNull()
     val blockColors = resolveCourseBlockColors(
-        themePreset = themePreset,
+        palette = blockLook.palette,
         isDarkTheme = isDarkTheme,
         colorPair = colorPair,
         blockAlpha = currentAlpha,
@@ -172,21 +171,22 @@ fun CourseBlock(
         }
     }
 
-    // 边框样式配置（悬浮 = 语义 info 强调色，v2 规范：不再用孤立的功能蓝）
-    val borderColor = if (isFloating) appColors().info else appColors().divider
-    val borderWidth = if (isFloating) 2.dp else 1.dp
+    // 边框样式配置（悬浮 = 语义 info 强调色；通透 0.5dp 高光细边；书卷 0.75dp 典籍装订细边）
+    val usesSoftSameHueHairline =
+        !isFloating && blockLook.palette == CourseBlockPalette.SOLID && blockLook.metaDividerThickness < 1.dp
+    val borderColor = when {
+        isFloating -> appColors().info
+        usesSoftSameHueHairline -> blockColors.accent.copy(alpha = blockLook.metaDividerAlpha)
+        else -> appColors().divider
+    }
+    val borderWidth = if (isFloating) 2.dp else blockLook.metaDividerThickness
     val borderAlpha = if (isFloating) 1.0f else style.courseBlockAlpha
     val shape = RoundedCornerShape(style.courseBlockCornerRadius)
-    // A1/V2 第二批（v3.69.0）：「柔绘不画任何实色硬边描边」是**描边策略**差异，
-    // 收口为课程块角色 token（原为 themePreset == AppThemePreset.SOFT 的身份布尔）。
-    // 柔绘：课程块**没有任何 1dp/2dp 实色描边**（含用户在课表样式里选的实线/虚线描边）——
-    // 「无锐利硬边缘」是柔绘的硬约束；层级改由软模糊投影 + 羽化描边表达。
-    val blockLook = appCourseBlock()
     val borderModifier = if (blockLook.border == CourseBlockBorder.NONE) {
         Modifier
     } else when (style.borderType) {
         BorderTypeProto.BORDER_TYPE_SOLID -> {
-            Modifier.border(borderWidth, borderColor.copy(alpha = borderAlpha), shape)
+            Modifier.border(borderWidth, borderColor.scaleAlpha(borderAlpha), shape)
         }
         BorderTypeProto.BORDER_TYPE_DASHED -> {
             Modifier.drawBehind {

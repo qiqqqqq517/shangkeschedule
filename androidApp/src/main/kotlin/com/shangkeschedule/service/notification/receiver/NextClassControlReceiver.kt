@@ -5,11 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.shangkeschedule.data.repository.AppSettingsRepository
+import com.shangkeschedule.service.launchAsync
 import com.shangkeschedule.service.notification.notify.NextClassNotifier
 import com.shangkeschedule.service.notification.schedule.NextClassNotificationWorker
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -32,16 +30,12 @@ class NextClassControlReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         NextClassNotifier(appContext).cancel()
 
-        val pendingResult = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                Deps.appSettingsRepository.updateNextClassNotificationEnabled(false)
-                NextClassNotificationWorker.cancel(appContext)
-            } catch (e: Exception) {
-                Log.e(TAG, "关闭「下一节课」常驻通知失败", e)
-            } finally {
-                pendingResult.finish()
-            }
+        launchAsync(
+            tag = TAG,
+            onError = { e -> Log.e(TAG, "关闭「下一节课」常驻通知失败", e) }
+        ) {
+            Deps.appSettingsRepository.updateNextClassNotificationEnabled(false)
+            NextClassNotificationWorker.cancel(appContext)
         }
     }
 

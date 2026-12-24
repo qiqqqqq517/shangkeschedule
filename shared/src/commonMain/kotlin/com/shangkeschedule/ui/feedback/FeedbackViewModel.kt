@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
 import com.shangkeschedule.data.repository.SchoolHistoryRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -46,7 +47,7 @@ class FeedbackViewModel(
 
     init {
         viewModelScope.launch {
-            runCatching {
+            runSuspendCatching {
                 val settings = appSettingsRepository.getAppSettingsOnce()
                 val tableId = settings.currentCourseTableId
                 val tables = courseTableRepository.getAllCourseTables().first()

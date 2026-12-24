@@ -7,6 +7,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.notification.plan.ReminderEngine
@@ -56,7 +57,7 @@ class NextClassNotificationWorker(
         // 只需今天 + 明天：常驻通知最多显示到「明日第一节」。
         // 读库加 3s 超时兜底（与 WidgetUpdateHelper / ExamCountdownNotifier 同纪律）：
         // 底层 IO 卡住时不能让这一轮 Worker 一直挂着。
-        val courses = runCatching {
+        val courses = runSuspendCatching {
             withTimeoutOrNull(READ_TIMEOUT_MS) {
                 widgetRepository.getWidgetCoursesByDateRange(
                     today.toString(),

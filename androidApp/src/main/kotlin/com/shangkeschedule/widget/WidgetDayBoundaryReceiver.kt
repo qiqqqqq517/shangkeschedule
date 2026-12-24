@@ -4,11 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.shangkeschedule.service.launchAsync
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -48,26 +45,24 @@ class WidgetDayBoundaryReceiver : BroadcastReceiver(), KoinComponent {
         val appContext = context?.applicationContext ?: return
         if (intent?.action != WidgetDayBoundaryAlarmScheduler.ACTION_WIDGET_DAY_BOUNDARY) return
 
-        val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                val startedAt = TimeSource.Monotonic.markNow()
-                runDayBoundaryActions(
-                    hasWidget = WorkManagerHelper.hasAnyWidget(appContext),
-                    scheduleNext = { WidgetDayBoundaryAlarmScheduler(appContext).schedule() },
-                    scheduleRollover = { WorkManagerHelper.scheduleDailyRollover(appContext) },
-                    syncData = { widgetDataSynchronizer.syncNow() },
-                    enqueueSync = { WorkManagerHelper.enqueueDayBoundarySync(appContext) },
-                    refresh = { updateAllWidgets(appContext, WidgetRefreshReason.REQUIRED) },
-                    onFailure = { action, error -> Log.e(TAG, "跨天${action}失败", error) },
-                    onSynced = { Log.d(TAG, "跨天快照已就地滑到新的一天（${startedAt.elapsedNow().inWholeMilliseconds} ms）") },
-                    onSyncFallback = {
-                        Log.w(TAG, "跨天快照就地同步未完成，改由 Worker 兜底（本轮重绘使用旧窗口）")
-                    }
-                )
-            } finally {
-                pending.finish()
-            }
+        launchAsync(
+            tag = TAG,
+            onError = { error -> Log.e(TAG, "跨天刷新失败", error) }
+        ) {
+            val startedAt = TimeSource.Monotonic.markNow()
+            runDayBoundaryActions(
+                hasWidget = WorkManagerHelper.hasAnyWidget(appContext),
+                scheduleNext = { WidgetDayBoundaryAlarmScheduler(appContext).schedule() },
+                scheduleRollover = { WorkManagerHelper.scheduleDailyRollover(appContext) },
+                syncData = { widgetDataSynchronizer.syncNow() },
+                enqueueSync = { WorkManagerHelper.enqueueDayBoundarySync(appContext) },
+                refresh = { updateAllWidgets(appContext, WidgetRefreshReason.REQUIRED) },
+                onFailure = { action, error -> Log.e(TAG, "跨天${action}失败", error) },
+                onSynced = { Log.d(TAG, "跨天快照已就地滑到新的一天（${startedAt.elapsedNow().inWholeMilliseconds} ms）") },
+                onSyncFallback = {
+                    Log.w(TAG, "跨天快照就地同步未完成，改由 Worker 兜底（本轮重绘使用旧窗口）")
+                }
+            )
         }
     }
 

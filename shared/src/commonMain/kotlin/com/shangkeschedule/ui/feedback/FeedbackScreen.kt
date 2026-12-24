@@ -32,6 +32,7 @@ import com.shangkeschedule.tool.AppExternalLinks
 import com.shangkeschedule.tool.FileManagerCallbacks
 import com.shangkeschedule.tool.copyToClipboard
 import com.shangkeschedule.tool.rememberFileManager
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.tool.systemDescription
 import com.shangkeschedule.ui.components.AppCheckboxIndicator
 import com.shangkeschedule.ui.components.AppDialogActions
@@ -62,6 +63,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.qualifier.named
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
+import shangkeschedule.shared.generated.resources.action_share
 import shangkeschedule.shared.generated.resources.arrow_back_24px
 import shangkeschedule.shared.generated.resources.code_24px
 import shangkeschedule.shared.generated.resources.content_copy_24px
@@ -166,7 +168,7 @@ fun FeedbackScreen(
                 if (bitmap != null) {
                     scope.launch {
                         // 复用裁剪组件的原生编码（三端都是 JPEG，所以固定 .jpg + image/jpeg）
-                        val bytes = runCatching {
+                        val bytes = runSuspendCatching {
                             cropImageBitmapNative(bitmap, 0, 0, bitmap.width, bitmap.height)
                         }.getOrNull()
                         if (bytes == null || bytes.isEmpty()) {
@@ -190,6 +192,7 @@ fun FeedbackScreen(
     val copyFailedText = stringResource(Res.string.feedback_copy_failed)
     val selectedTypeLabel = stringResource(type.labelRes)
     val subject = stringResource(Res.string.feedback_mail_subject_prefix) + " " + selectedTypeLabel
+    val shareChooserTitle = stringResource(Res.string.action_share)
     val contactEmpty = stringResource(Res.string.feedback_scaffold_contact_empty)
 
     // 排查信息：全部来自本机配置，取不到时显示「未知」（不能显示空值让作者猜）
@@ -274,166 +277,55 @@ fun FeedbackScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
-
-            // 说明卡：写清「不自动上传 / 不采集数据」
-            SectionCard(
-                modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)
-            ) {
-                Text(
-                    text = stringResource(Res.string.feedback_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = tokens.textPrimary,
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
-                Text(
-                    text = stringResource(Res.string.feedback_no_data_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.textSecondary,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-            }
+            FeedbackIntroCard()
 
             Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
-
-            // 反馈类型
-            SectionCard(
-                modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)
-            ) {
-                Text(
-                    text = stringResource(Res.string.feedback_type_label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.textSecondary,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
-                )
-                AppSegmentedControl(
-                    options = typeLabels,
-                    selectedIndex = type.ordinal,
-                    onSelect = {
-                        type = FEEDBACK_TYPES[it]
-                        haptics.tick()
-                    },
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
-
-            // 详细描述 + 联系方式
-            SectionCard(
-                modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)
-            ) {
-                AppTextField(
-                    value = description,
-                    onValueChange = {
-                        description = it
-                        if (it.isNotBlank()) validateAttempted = false
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    label = stringResource(Res.string.feedback_desc_label),
-                    placeholder = stringResource(Res.string.feedback_desc_placeholder),
-                    singleLine = false,
-                    minLines = 5,
-                    maxLines = 10,
-                    isError = isDescriptionMissing
-                )
-                if (isDescriptionMissing) {
-                    Text(
-                        text = stringResource(Res.string.feedback_desc_required),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = tokens.danger,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+            FeedbackTypeCard(
+                typeLabels = typeLabels,
+                selectedIndex = type.ordinal,
+                onSelect = { index ->
+                    type = FEEDBACK_TYPES[index]
+                    haptics.tick()
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                SectionDivider()
-                Spacer(modifier = Modifier.height(12.dp))
-                AppTextField(
-                    value = contact,
-                    onValueChange = { contact = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    label = stringResource(Res.string.feedback_contact_label),
-                    placeholder = stringResource(Res.string.feedback_contact_placeholder),
-                    singleLine = true
-                )
-            }
+            )
 
             Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
-
-            // 截图附件（v4.66.0）：可选；选了先留在内存，点出口时才落盘并随分享带走
-            SectionCard(
-                modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)
-            ) {
-                Text(
-                    text = stringResource(Res.string.feedback_attach_title),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.textSecondary,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
-                )
-                SettingItem(
-                    title = attachPickText,
-                    subtitle = attachmentSubtitle,
-                    leadingIcon = vectorResource(Res.drawable.image_24px),
-                    onClick = {
-                        haptics.tick()
-                        fileManager.pickImage()
-                    }
-                )
-                if (attachment != null) {
-                    SectionDivider()
-                    SettingItem(
-                        title = attachRemoveText,
-                        leadingIcon = vectorResource(Res.drawable.delete_24px),
-                        onClick = {
-                            haptics.tick()
-                            attachment = null
-                        }
-                    )
-                }
-                Text(
-                    text = attachHintText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.textSecondary,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
+            FeedbackFormCard(
+                description = description,
+                contact = contact,
+                isDescriptionMissing = isDescriptionMissing,
+                onDescriptionChange = {
+                    description = it
+                    if (it.isNotBlank()) validateAttempted = false
+                },
+                onContactChange = { contact = it }
+            )
 
             Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
-
-            // 附带排查信息（v4.66.0）：默认勾选，整行可点，正文里以独立段落追加
-            SectionCard(
-                modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            attachDiagnostics = !attachDiagnostics
-                            haptics.tick()
-                        }
-                        .padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppCheckboxIndicator(checked = attachDiagnostics)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(Res.string.feedback_diag_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = tokens.textPrimary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(Res.string.feedback_diag_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = tokens.textSecondary
-                        )
-                    }
+            FeedbackAttachmentCard(
+                attachPickText = attachPickText,
+                attachmentSubtitle = attachmentSubtitle,
+                attachRemoveText = attachRemoveText,
+                attachHintText = attachHintText,
+                hasAttachment = attachment != null,
+                onPickImage = {
+                    haptics.tick()
+                    fileManager.pickImage()
+                },
+                onRemoveAttachment = {
+                    haptics.tick()
+                    attachment = null
                 }
-            }
+            )
+
+            Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
+            FeedbackDiagnosticsCard(
+                checked = attachDiagnostics,
+                onToggle = {
+                    attachDiagnostics = !attachDiagnostics
+                    haptics.tick()
+                }
+            )
 
             Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
 
@@ -454,7 +346,8 @@ fun FeedbackScreen(
                                     subject = subject,
                                     text = body,
                                     filePath = path,
-                                    mimeType = FEEDBACK_ATTACHMENT_MIME
+                                    mimeType = FEEDBACK_ATTACHMENT_MIME,
+                                    chooserTitle = shareChooserTitle
                                 )
                                 // 桌面端没有分享面板 → 提示保存路径，正文仍走 mailto
                                 else -> {
@@ -470,55 +363,42 @@ fun FeedbackScreen(
             )
 
             Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
-
-            // 其余两个出口
-            SectionCard(
-                modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)
-            ) {
-                SettingItem(
-                    title = stringResource(Res.string.feedback_action_github),
-                    leadingIcon = vectorResource(Res.drawable.code_24px),
-                    onClick = {
-                        if (description.isBlank()) {
-                            validateAttempted = true
-                        } else {
-                            haptics.tick()
-                            val url = AppExternalLinks.GITHUB_NEW_ISSUE +
-                                "?title=${percentEncode(subject)}" +
-                                "&body=${percentEncode(body)}"
-                            // Issue 表单贴图要手选文件，所以先把截图存到本机并把路径告诉用户
-                            withAttachmentPath { path ->
-                                if (path != null) ToastManager.show(attachSavedText + path)
-                                runCatching { uriHandler.openUri(url) }
-                            }
+            FeedbackSecondaryActionsCard(
+                onOpenGitHub = {
+                    if (description.isBlank()) {
+                        validateAttempted = true
+                    } else {
+                        haptics.tick()
+                        val url = AppExternalLinks.GITHUB_NEW_ISSUE +
+                            "?title=${percentEncode(subject)}" +
+                            "&body=${percentEncode(body)}"
+                        // Issue 表单贴图要手选文件，所以先把截图存到本机并把路径告诉用户
+                        withAttachmentPath { path ->
+                            if (path != null) ToastManager.show(attachSavedText + path)
+                            runCatching { uriHandler.openUri(url) }
                         }
                     }
-                )
-                SectionDivider()
-                SettingItem(
-                    title = stringResource(Res.string.feedback_action_copy),
-                    leadingIcon = vectorResource(Res.drawable.content_copy_24px),
-                    onClick = {
-                        if (description.isBlank()) {
-                            validateAttempted = true
-                        } else {
-                            val copied = copyToClipboard(body)
-                            if (copied) haptics.confirm() else haptics.tick()
-                            val resultText = if (copied) copySuccessText else copyFailedText
-                            // 剪贴板带不了图片，所以提示里给出截图保存路径
-                            withAttachmentPath { path ->
-                                ToastManager.show(
-                                    if (path == null) {
-                                        resultText
-                                    } else {
-                                        resultText + "\n" + attachSavedText + path
-                                    }
-                                )
-                            }
+                },
+                onCopyContent = {
+                    if (description.isBlank()) {
+                        validateAttempted = true
+                    } else {
+                        val copied = copyToClipboard(body)
+                        if (copied) haptics.confirm() else haptics.tick()
+                        val resultText = if (copied) copySuccessText else copyFailedText
+                        // 剪贴板带不了图片，所以提示里给出截图保存路径
+                        withAttachmentPath { path ->
+                            ToastManager.show(
+                                if (path == null) {
+                                    resultText
+                                } else {
+                                    resultText + "\n" + attachSavedText + path
+                                }
+                            )
                         }
                     }
-                )
-            }
+                }
+            )
 
             // 教务适配需求引导到 WPS 表单（本页不接这类工单）
             if (AppExternalLinks.ADAPTER_REQUEST_FORM.isNotBlank()) {
@@ -533,6 +413,189 @@ fun FeedbackScreen(
 
             Spacer(modifier = Modifier.height(appSpacing().sectionGap))
         }
+    }
+}
+
+@Composable
+private fun FeedbackIntroCard() {
+    val tokens = appColors()
+    SectionCard(modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)) {
+        Text(
+            text = stringResource(Res.string.feedback_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = tokens.textPrimary,
+            modifier = Modifier.padding(vertical = 4.dp)
+        )
+        Text(
+            text = stringResource(Res.string.feedback_no_data_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.textSecondary,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun FeedbackTypeCard(
+    typeLabels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit
+) {
+    val tokens = appColors()
+    SectionCard(modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)) {
+        Text(
+            text = stringResource(Res.string.feedback_type_label),
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.textSecondary,
+            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+        )
+        AppSegmentedControl(
+            options = typeLabels,
+            selectedIndex = selectedIndex,
+            onSelect = onSelect,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun FeedbackFormCard(
+    description: String,
+    contact: String,
+    isDescriptionMissing: Boolean,
+    onDescriptionChange: (String) -> Unit,
+    onContactChange: (String) -> Unit
+) {
+    val tokens = appColors()
+    SectionCard(modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)) {
+        AppTextField(
+            value = description,
+            onValueChange = onDescriptionChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            label = stringResource(Res.string.feedback_desc_label),
+            placeholder = stringResource(Res.string.feedback_desc_placeholder),
+            singleLine = false,
+            minLines = 5,
+            maxLines = 10,
+            isError = isDescriptionMissing
+        )
+        if (isDescriptionMissing) {
+            Text(
+                text = stringResource(Res.string.feedback_desc_required),
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.danger,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        SectionDivider()
+        Spacer(modifier = Modifier.height(12.dp))
+        AppTextField(
+            value = contact,
+            onValueChange = onContactChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            label = stringResource(Res.string.feedback_contact_label),
+            placeholder = stringResource(Res.string.feedback_contact_placeholder),
+            singleLine = true
+        )
+    }
+}
+
+@Composable
+private fun FeedbackAttachmentCard(
+    attachPickText: String,
+    attachmentSubtitle: String,
+    attachRemoveText: String,
+    attachHintText: String,
+    hasAttachment: Boolean,
+    onPickImage: () -> Unit,
+    onRemoveAttachment: () -> Unit
+) {
+    val tokens = appColors()
+    SectionCard(modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)) {
+        Text(
+            text = stringResource(Res.string.feedback_attach_title),
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.textSecondary,
+            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+        )
+        SettingItem(
+            title = attachPickText,
+            subtitle = attachmentSubtitle,
+            leadingIcon = vectorResource(Res.drawable.image_24px),
+            onClick = onPickImage
+        )
+        if (hasAttachment) {
+            SectionDivider()
+            SettingItem(
+                title = attachRemoveText,
+                leadingIcon = vectorResource(Res.drawable.delete_24px),
+                onClick = onRemoveAttachment
+            )
+        }
+        Text(
+            text = attachHintText,
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.textSecondary,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun FeedbackDiagnosticsCard(
+    checked: Boolean,
+    onToggle: () -> Unit
+) {
+    val tokens = appColors()
+    SectionCard(modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppCheckboxIndicator(checked = checked)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.feedback_diag_title),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = tokens.textPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(Res.string.feedback_diag_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.textSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedbackSecondaryActionsCard(
+    onOpenGitHub: () -> Unit,
+    onCopyContent: () -> Unit
+) {
+    SectionCard(modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)) {
+        SettingItem(
+            title = stringResource(Res.string.feedback_action_github),
+            leadingIcon = vectorResource(Res.drawable.code_24px),
+            onClick = onOpenGitHub
+        )
+        SectionDivider()
+        SettingItem(
+            title = stringResource(Res.string.feedback_action_copy),
+            leadingIcon = vectorResource(Res.drawable.content_copy_24px),
+            onClick = onCopyContent
+        )
     }
 }
 

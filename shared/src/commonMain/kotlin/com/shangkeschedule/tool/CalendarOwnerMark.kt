@@ -68,8 +68,9 @@ object CalendarOwnerMark {
 
     /** 从带键的描述中提取稳定课次键；旧格式无键时返回 null。 */
     fun extractKey(description: String?): String? {
-        if (!isOwnedBy(description)) return null
-        val inner = description!!.removePrefix(OWNER_MARK_PREFIX)
+        val text = description ?: return null
+        if (!isOwnedBy(text)) return null
+        val inner = text.removePrefix(OWNER_MARK_PREFIX)
         if (!inner.startsWith("#")) return null
         val sep = inner.indexOf('|')
         if (sep <= 1) return null
@@ -88,10 +89,11 @@ object CalendarOwnerMark {
 
     /** 从带标记的描述里还原出正文（去掉前缀、可选课次键与收尾）。 */
     fun unmark(description: String?): String? {
-        if (!isOwnedBy(description)) return null
-        val stripped = description!!.removePrefix(OWNER_MARK_PREFIX)
+        val text = description ?: return null
+        if (!isOwnedBy(text)) return null
+        val stripped = text.removePrefix(OWNER_MARK_PREFIX)
             .removeSuffix(OWNER_MARK_SUFFIX)
-        val key = extractKey(description)
+        val key = extractKey(text)
         return if (key != null) stripped.removePrefix("#$key|") else stripped
     }
 }

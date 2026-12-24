@@ -346,11 +346,12 @@ fun MoreOptionsScreen(
                 // 放在该组末尾（微信/QQ 等同类应用都把「检查更新」放在关于列表底部）。
                 // 星链课表的检查更新也在「个人中心 → 关于我们」里，而不是首页或顶部独立卡片。
                 SectionDivider()
+                val currentUpdateStatusText = updateStatusText
                 SettingItem(
                     title = stringResource(Res.string.item_check_update),
                     subtitle = when {
                         checkingUpdate -> stringResource(Res.string.update_check_checking)
-                        updateStatusText != null -> updateStatusText!!
+                        currentUpdateStatusText != null -> currentUpdateStatusText
                         else -> stringResource(Res.string.desc_check_update)
                     },
                     leadingIcon = vectorResource(Res.drawable.refresh_24px),

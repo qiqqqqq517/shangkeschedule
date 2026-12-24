@@ -10,6 +10,7 @@ import com.shangkeschedule.data.repository.CourseTableRepository
 import com.shangkeschedule.data.repository.TimeSlotRepository
 import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.data.time.startOfWeek
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,7 +59,9 @@ class WidgetDataSynchronizer(
     private val timeSlotRepository: TimeSlotRepository,
     private val widgetRepository: WidgetRepository
 ) {
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(
+        Dispatchers.IO + SupervisorJob() + appCoroutineExceptionHandler("WidgetDataSynchronizer")
+    )
     private val syncMutex = Mutex()
     private val widgetSyncDays = 7 // 每次同步未来 7 天的数据
     private val isStarted = MutableStateFlow(false)

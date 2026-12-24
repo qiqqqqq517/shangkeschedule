@@ -38,12 +38,14 @@ class ResourceInitializerManager(
      *
      * `SupervisorJob`：此前用 `CoroutineScope(Dispatchers.IO)`，其默认 `Job()` 不是
      * supervisor —— 三个子步骤中任一抛出都会**取消整个作用域并把异常交给默认 handler**，
-     * Android 上即未捕获异常崩溃。三个步骤现在各自 `runCatching` 吞异常，但 `withContext`
+     * Android 上即未捕获异常崩溃。三个步骤现在各自 `runSuspendCatching` 吞非取消异常，但 `withContext`
      * 或将来新增语句抛出时这条隐患依旧。与仓库既有惯例一致
      * （CourseTableRepository / WidgetDataSynchronizer / SyncManager / StyleSettingsRepository
      * 均为「类内私有 scope + SupervisorJob」），故就地修而不引入新的 Koin 提供者。
      */
-    private val initScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val initScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + appCoroutineExceptionHandler("ResourceInitializerManager")
+    )
 
     init {
         initScope.launch {
@@ -54,7 +56,7 @@ class ResourceInitializerManager(
             // 追加：清理「数据库已无引用」的笔记图片文件（删除笔记时若被系统杀进程，
             // 会出现孤儿图片）。必须放在这里而不是更早：prune 以 DB 引用集为准，
             // 早于数据库初始化执行会把全部笔记图片误删。
-            runCatching { courseNoteRepository.pruneOrphanImages() }
+            runSuspendCatching { courseNoteRepository.pruneOrphanImages() }
         }
     }
 
@@ -68,7 +70,7 @@ class ResourceInitializerManager(
      */
     @OptIn(ExperimentalResourceApi::class)
     suspend fun initializeOfflineRepo(forceOverwrite: Boolean = false): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
+        runSuspendCatching {
             val zipBytes = Res.readBytes("files/offline_schools.zip")
             val currentVersion = "${zipBytes.size}-${zipBytes.contentHashCode()}"
 
@@ -82,7 +84,7 @@ class ResourceInitializerManager(
 
             // 版本一致且仓库已就绪时，跳过重复解压
             if (!forceOverwrite && repoReady && existingVersion == currentVersion) {
-                return@runCatching
+                return@runSuspendCatching
             }
 
             val tempZipFile = filesDir / TEMP_OFFLINE_ZIP_NAME
@@ -135,7 +137,7 @@ class ResourceInitializerManager(
      * 清理应用生成的临时文件与过期缓存目录。
      */
     suspend fun clearTempCaches(): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
+        runSuspendCatching {
             if (fileSystem.exists(shareTempDir)) {
                 fileSystem.deleteRecursively(shareTempDir)
             }

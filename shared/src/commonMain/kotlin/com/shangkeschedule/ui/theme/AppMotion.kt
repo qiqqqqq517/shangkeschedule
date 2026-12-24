@@ -425,23 +425,23 @@ private val IosProfile = ThemeMotionProfile(
     pressMode = MotionPressMode.SCALE,
     navMode = NavMotionMode.SLIDE,
     indicationStyle = IndicationStyle.HIG_HIGHLIGHT,
-    indicationAlpha = 0.06f,
+    indicationAlpha = 0.055f,
 )
 
-/** 柔绘：慢、无声、零缩放零位移；触摸反馈是"软边渗开"；导航不横移。 */
+/** 柔绘：温润、无声、零缩放零位移；触摸反馈是"水彩软边渗开"；导航淡入上浮。 */
 private val SoftProfile = ThemeMotionProfile(
     pressMode = MotionPressMode.CONCENTRATION,
     navMode = NavMotionMode.FADE_UP,
     indicationStyle = IndicationStyle.SOFT_RADIAL,
-    indicationAlpha = 0.12f,
+    indicationAlpha = 0.14f,
 )
 
-/** 书卷：克制、端庄、零过冲；触摸反馈是"底色加深"；导航是"纸页层叠"。 */
+/** 书卷：克制、端庄、零过冲；触摸反馈是"印墨底色加深"；导航是"纸页层叠"。 */
 private val ClaudeProfile = ThemeMotionProfile(
     pressMode = MotionPressMode.COLOR_DARKEN,
     navMode = NavMotionMode.LAYER_PUSH,
     indicationStyle = IndicationStyle.COLOR_DARKEN,
-    indicationAlpha = 0.055f,
+    indicationAlpha = 0.065f,
 )
 
 /** 按主题预设取动效档位（未知预设回退通透）。 */
@@ -508,8 +508,15 @@ private fun MotionTokens.withThemePreset(preset: AppThemePreset): MotionTokens =
         cardPressMs = 160, cardReleaseMs = 240, statusFadeMs = 400,
     )
 
-    // 通透（及其它未来预设）：iOS 26 原生语言，风格令牌原样保留
-    else -> this
+    // 通透（冰川晴空）：更利落短促的精工弹簧感
+    else -> copy(
+        navDurationMs = 280,
+        navExitDurationMs = 190,
+        cellPressScale = 0.965f,
+        tabIndicatorMs = 200,
+        cardPressMs = 110,
+        cardReleaseMs = 200,
+    )
 }
 
 /**

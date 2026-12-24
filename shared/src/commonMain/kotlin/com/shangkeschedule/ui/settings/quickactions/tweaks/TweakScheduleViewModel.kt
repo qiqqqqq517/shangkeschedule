@@ -309,6 +309,8 @@ class TweakScheduleViewModel(
                     }
                 }
 
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(

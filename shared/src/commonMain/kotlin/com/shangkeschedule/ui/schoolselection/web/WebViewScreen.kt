@@ -1,156 +1,80 @@
 package com.shangkeschedule.ui.schoolselection.web
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shangkeschedule.ui.theme.appColors
-import com.shangkeschedule.ui.theme.appIconSize
-import com.shangkeschedule.ui.theme.appSpacing
-import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.components.ThemedLoadingIndicator
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shangkeschedule.Destination
 import com.shangkeschedule.WebPagePurpose
-import com.shangkeschedule.data.db.main.CurriculumCourse
-import com.shangkeschedule.data.db.main.Grade
 import com.shangkeschedule.data.parser.EmptyClassroomRoom
 import com.shangkeschedule.data.parser.formatEmptyClassroomLine
 import com.shangkeschedule.data.parser.formatEmptyClassroomText
+import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.CourseConversionRepository
 import com.shangkeschedule.data.repository.CurriculumRepository
 import com.shangkeschedule.data.repository.GradeRepository
-import com.shangkeschedule.data.repository.AppSettingsRepository
-import com.shangkeschedule.data.model.CreditRequirement
 import com.shangkeschedule.tool.AppLog
-import com.shangkeschedule.ui.components.AppAlertDialog
-import com.shangkeschedule.ui.components.AppDialogActions
-import com.shangkeschedule.ui.components.AppErrorState
-import com.shangkeschedule.ui.components.AppSwitch
-import com.shangkeschedule.ui.components.AppTextField
-import com.shangkeschedule.ui.components.CourseTablePickerDialog
-import com.shangkeschedule.ui.components.TelegramMenu
-import com.shangkeschedule.ui.components.TelegramMenuItem
-import com.shangkeschedule.ui.components.ToastManager
 import com.shangkeschedule.tool.copyToClipboard
+import com.shangkeschedule.ui.components.CourseTablePickerDialog
+import com.shangkeschedule.ui.components.ToastManager
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shangkeschedule.shared.generated.resources.Res
-import shangkeschedule.shared.generated.resources.webview_load_error_generic
-import shangkeschedule.shared.generated.resources.webview_load_error_fmt
-import shangkeschedule.shared.generated.resources.webview_load_error_detail
-import shangkeschedule.shared.generated.resources.a11y_back
-import shangkeschedule.shared.generated.resources.a11y_cancel_editing
-import shangkeschedule.shared.generated.resources.a11y_devtools
-import shangkeschedule.shared.generated.resources.a11y_enter_url
-import shangkeschedule.shared.generated.resources.a11y_load
-import shangkeschedule.shared.generated.resources.a11y_more_options
-import shangkeschedule.shared.generated.resources.action_execute_import
-import shangkeschedule.shared.generated.resources.action_navigate_to_timetable
-import shangkeschedule.shared.generated.resources.action_refresh
-import shangkeschedule.shared.generated.resources.action_retry
-import shangkeschedule.shared.generated.resources.action_switch_to_desktop_mode
-import shangkeschedule.shared.generated.resources.action_switch_to_phone_mode
-import shangkeschedule.shared.generated.resources.action_use_current_url
-import shangkeschedule.shared.generated.resources.arrow_back_24px
-import shangkeschedule.shared.generated.resources.arrow_forward_24px
-import shangkeschedule.shared.generated.resources.build_24px
-import shangkeschedule.shared.generated.resources.desktop_windows_24px
 import shangkeschedule.shared.generated.resources.action_close
+import shangkeschedule.shared.generated.resources.dialog_title_select_table_for_import
 import shangkeschedule.shared.generated.resources.empty_classroom_capacity
 import shangkeschedule.shared.generated.resources.empty_classroom_copied
 import shangkeschedule.shared.generated.resources.empty_classroom_copy
 import shangkeschedule.shared.generated.resources.empty_classroom_dialog_hint
 import shangkeschedule.shared.generated.resources.empty_classroom_dialog_title
 import shangkeschedule.shared.generated.resources.empty_classroom_found
-import shangkeschedule.shared.generated.resources.empty_classroom_locate
 import shangkeschedule.shared.generated.resources.empty_classroom_locate_found
 import shangkeschedule.shared.generated.resources.empty_classroom_locate_not_found
 import shangkeschedule.shared.generated.resources.empty_classroom_no_result
-import shangkeschedule.shared.generated.resources.empty_classroom_scan
 import shangkeschedule.shared.generated.resources.empty_classroom_scanning
+import shangkeschedule.shared.generated.resources.grade_import_no_result
+import shangkeschedule.shared.generated.resources.grade_import_success
+import shangkeschedule.shared.generated.resources.grade_semester_unknown
+import shangkeschedule.shared.generated.resources.scan_timeout
+import shangkeschedule.shared.generated.resources.status_disabled
+import shangkeschedule.shared.generated.resources.status_enabled
+import shangkeschedule.shared.generated.resources.study_import_grade_none
 import shangkeschedule.shared.generated.resources.study_import_no_adapter
 import shangkeschedule.shared.generated.resources.study_import_no_result
 import shangkeschedule.shared.generated.resources.study_import_reading
-import shangkeschedule.shared.generated.resources.study_import_recognize
 import shangkeschedule.shared.generated.resources.study_import_success
-import shangkeschedule.shared.generated.resources.study_import_grade_none
 import shangkeschedule.shared.generated.resources.study_import_success_with_courses
 import shangkeschedule.shared.generated.resources.study_import_success_with_grades
-import shangkeschedule.shared.generated.resources.scan_timeout
 import shangkeschedule.shared.generated.resources.study_nav_timeout
-import shangkeschedule.shared.generated.resources.study_scan_timeout
 import shangkeschedule.shared.generated.resources.study_page_not_found
-import shangkeschedule.shared.generated.resources.grade_import_no_result
-import shangkeschedule.shared.generated.resources.grade_import_recognize
-import shangkeschedule.shared.generated.resources.grade_import_success
-import shangkeschedule.shared.generated.resources.grade_semester_unknown
-import shangkeschedule.shared.generated.resources.dialog_title_select_table_for_import
-import shangkeschedule.shared.generated.resources.item_devtools_debug
-import shangkeschedule.shared.generated.resources.link_24px
-import shangkeschedule.shared.generated.resources.more_vert_24px
-import shangkeschedule.shared.generated.resources.phone_android_24px
-import shangkeschedule.shared.generated.resources.placeholder_enter_url_full
-import shangkeschedule.shared.generated.resources.refresh_24px
-import shangkeschedule.shared.generated.resources.status_disabled
-import shangkeschedule.shared.generated.resources.status_enabled
+import shangkeschedule.shared.generated.resources.study_scan_timeout
 import shangkeschedule.shared.generated.resources.title_enter_url
 import shangkeschedule.shared.generated.resources.title_loading
 import shangkeschedule.shared.generated.resources.toast_devtools_enabled_format
@@ -162,6 +86,9 @@ import shangkeschedule.shared.generated.resources.toast_no_script_manual_import
 import shangkeschedule.shared.generated.resources.toast_switched_to_desktop
 import shangkeschedule.shared.generated.resources.toast_switched_to_phone
 import shangkeschedule.shared.generated.resources.toast_timetable_entry_not_found
+import shangkeschedule.shared.generated.resources.webview_load_error_detail
+import shangkeschedule.shared.generated.resources.webview_load_error_fmt
+import shangkeschedule.shared.generated.resources.webview_load_error_generic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -318,15 +245,7 @@ fun WebViewScreen(
     val runGenericEmptyClassroomScanRef = remember { mutableStateOf<(() -> Unit)?>(null) }
     val commitEmptyClassroomsRef = remember { mutableStateOf<suspend (List<EmptyClassroomRoom>) -> Unit>({}) }
     LaunchedEffect(assetJsPath) {
-        val jsPath = assetJsPath ?: return@LaunchedEffect
-        val jsFilePath = viewModel.filesDir / "repo" / "schools" / "resources" / jsPath
-        adapterJsCode = runCatching {
-            if (viewModel.fileSystem.exists(jsFilePath)) {
-                viewModel.fileSystem.read(jsFilePath) { readUtf8() }
-            } else {
-                null
-            }
-        }.getOrNull()
+        adapterJsCode = readAdapterJsOrNull(viewModel.fileSystem, viewModel.filesDir, assetJsPath)
     }
     // 空教室读取运行状态与结果：结果只在内存里（弹窗展示 + 一键复制），不落库
     var emptyScanRunning by remember { mutableStateOf(false) }
@@ -352,22 +271,7 @@ fun WebViewScreen(
     suspend fun commitScannedGrades(
         items: List<ScannedGrade>,
         defaultSemester: String
-    ) {
-        gradeRepository.importGrades(
-            items.map { item ->
-                gradeRepository.buildGrade(
-                    semester = item.semester?.trim().takeUnless { it.isNullOrEmpty() } ?: defaultSemester,
-                    courseName = item.courseName,
-                    credit = item.credit,
-                    scoreText = item.scoreText,
-                    source = Grade.SOURCE_IMPORT,
-                    // 本校绩点：有就带上，汇总页优先用它，不再拿内置换算表硬算
-                    gradePoint = item.gradePoint,
-                    category = item.category
-                )
-            }
-        )
-    }
+    ) = commitScannedGradesToRepo(gradeRepository, items, defaultSemester)
 
     // 适配钩子投递结果的处理器：handler 是 remember 出来的、构造时就得拿到回调，
     // 而回调里要用到的状态（成绩落库 / 弹窗 / 导航）在每次重组都可能变化。
@@ -456,50 +360,16 @@ fun WebViewScreen(
                                 studyScanDoneForGrade = null
                             }
                         } else {
-                            appSettingsRepository.mutateCreditRequirements { current ->
-                                // 合并而不是覆盖：用户可能已经手工填过某些类别的要求，
-                                // 学校培养方案里同类别以学校为准，其余保留用户的设置。
-                                val incoming = payload.requirements
-                                    .filter { it.category.isNotBlank() }
-                                val incomingKeys = incoming.map { it.category.trim() }.toSet()
-                                val kept = current.filter { it.category.trim() !in incomingKeys }
-                                kept + incoming.map {
-                                    CreditRequirement(
-                                        category = it.category.trim(),
-                                        requiredCredits = it.requiredCredits
-                                            .coerceIn(0.0, CreditRequirement.MAX_REQUIRED_CREDITS),
-                                        requiredCourses = it.requiredCourses
-                                            ?.takeIf { count -> count > 0 }
-                                            ?.coerceAtMost(CreditRequirement.MAX_REQUIRED_COURSES)
-                                    )
-                                }
-                            }
-                            // 课程清单是可选能力：抓到了就导入（按课程名去重），没抓到不影响学分要求落库
-                            val courses = payload.courses.filter { it.courseName.isNotBlank() }
-                            if (courses.isNotEmpty()) {
-                                curriculumRepository.importCourses(
-                                    courses.map {
-                                        curriculumRepository.buildCourse(
-                                            courseName = it.courseName,
-                                            category = it.category,
-                                            credit = it.credit,
-                                            suggestedTerm = it.suggestedTerm,
-                                            source = CurriculumCourse.SOURCE_IMPORT
-                                        )
-                                    }
-                                )
-                            }
-                            // v4.77.4：顺带模式（成绩导入带出来的）不弹两遍成功提示 ——
-                            // 用户刚看到「已导入 N 门成绩」，再弹一条培养方案的会显得啰嗦。
+                            val coursesCount = mergeScannedStudyPayload(appSettingsRepository, curriculumRepository, payload)
                             if (!forGrade) {
                                 ToastManager.show(
-                                    if (courses.isEmpty()) {
+                                    if (coursesCount == 0) {
                                         getString(Res.string.study_import_success, payload.requirements.size)
                                     } else {
                                         getString(
                                             Res.string.study_import_success_with_courses,
                                             payload.requirements.size,
-                                            courses.size
+                                            coursesCount
                                         )
                                     }
                                 )
@@ -613,47 +483,17 @@ fun WebViewScreen(
     )
 
     val bridgeHandler = remember(coroutineScope, courseConversionRepository, webViewController) {
-        WebBridgeHandler(
+        createWebViewBridgeHandler(
             coroutineScope = coroutineScope,
             uiEventChannel = uiEventChannel,
             courseConversionRepository = courseConversionRepository,
-            onTaskCompleted = {
-                coroutineScope.launch {
-                    when (importRunState) {
-                        is ImportRunState.Succeeded -> {
-                            // 真的落库成功：跳结果页，并把本页（连同它下面的学校列表/适配器选择）
-                            // 摘出返回栈 —— 否则用户从结果页返回会回到「已经导完」的教务页，
-                            // WebView 还连带保活整页网页与 JS 上下文。
-                            if (courseConversionRepository.isSemesterStartDateSet()) {
-                                onNavigate(Destination.CourseSchedule)
-                            } else {
-                                onNavigate(Destination.SemesterSettings)
-                            }
-                            onImportSucceeded()
-                        }
-                        // 失败/超时：留在本页，由下方渲染区的失败条给出原因与重试入口。
-                        // notifyTaskCompletion 在脚本收尾时一律触发（WebBridgeHandler.kt:495-497
-                        // 只把 Running 复位为 Idle），此前失败也会被当作成功跳走。
-                        is ImportRunState.Failed -> Unit
-                        else -> {
-                            // 脚本既没回传成功也没回传失败就直接收尾：没有可展示的原因，
-                            // 沿用旧行为跳走，不把用户晾在教务页。
-                            if (courseConversionRepository.isSemesterStartDateSet()) {
-                                onNavigate(Destination.CourseSchedule)
-                            } else {
-                                onNavigate(Destination.SemesterSettings)
-                            }
-                        }
-                    }
-                }
-            },
-            evaluateJs = { script, callback ->
-                webViewController.evaluateJavascript(script, callback)
-            },
+            webViewController = webViewController,
+            getImportRunState = { importRunState },
             onImportStateChanged = { importRunState = it },
-            onAdapterScanDelivered = { action, base64Json ->
-                onAdapterScanDeliveredState(action, base64Json)
-            },
+            onNavigateSchedule = { onNavigate(Destination.CourseSchedule) },
+            onNavigateSemesterSettings = { onNavigate(Destination.SemesterSettings) },
+            onImportSucceeded = onImportSucceeded,
+            onAdapterScanDelivered = { action, base64Json -> onAdapterScanDeliveredState(action, base64Json) },
             onAdapterScanFailed = { action -> onAdapterScanFailedState(action) },
             onAdapterScanTimeout = { action -> onAdapterScanTimeoutState(action) }
         )
@@ -699,22 +539,10 @@ fun WebViewScreen(
             if (adapterCode == null) {
                 runGenericGradeScan("无适配脚本")
             } else {
-                webViewController.evaluateJavascript(
-                    buildAdapterHookProbeScript(adapterCode, AdapterHooks.SCAN_GRADES)
-                ) { probe ->
-                    if (probe?.trim('"') == "present") {
-                        bridgeHandler.beginAdapterScan(AdapterScanActions.GRADES)
-                        webViewController.executeScript(
-                            buildAdapterHookInvokeScript(
-                                adapterCode,
-                                AdapterHooks.SCAN_GRADES,
-                                AdapterScanActions.GRADES
-                            )
-                        )
-                    } else {
-                        runGenericGradeScan("适配脚本未提供钩子")
-                    }
-                }
+                probeAndInvokeAdapterHook(
+                    webViewController, bridgeHandler, adapterCode,
+                    AdapterHooks.SCAN_GRADES, AdapterScanActions.GRADES
+                ) { runGenericGradeScan("适配脚本未提供钩子") }
             }
         }
     }
@@ -769,22 +597,10 @@ fun WebViewScreen(
             if (adapterCode == null) {
                 runGenericEmptyClassroomScan()
             } else {
-                webViewController.evaluateJavascript(
-                    buildAdapterHookProbeScript(adapterCode, AdapterHooks.SCAN_EMPTY_CLASSROOMS)
-                ) { probe ->
-                    if (probe?.trim('"') == "present") {
-                        bridgeHandler.beginAdapterScan(AdapterScanActions.EMPTY_CLASSROOMS)
-                        webViewController.executeScript(
-                            buildAdapterHookInvokeScript(
-                                adapterCode,
-                                AdapterHooks.SCAN_EMPTY_CLASSROOMS,
-                                AdapterScanActions.EMPTY_CLASSROOMS
-                            )
-                        )
-                    } else {
-                        runGenericEmptyClassroomScan()
-                    }
-                }
+                probeAndInvokeAdapterHook(
+                    webViewController, bridgeHandler, adapterCode,
+                    AdapterHooks.SCAN_EMPTY_CLASSROOMS, AdapterScanActions.EMPTY_CLASSROOMS
+                ) { runGenericEmptyClassroomScan() }
             }
         }
     }
@@ -800,22 +616,12 @@ fun WebViewScreen(
      */
     /** 真正调用适配脚本钩子读培养方案（已确认当前页有数据时）。 */
     fun runStudyHook(adapterCode: String) {
-        webViewController.evaluateJavascript(
-            buildAdapterHookProbeScript(adapterCode, AdapterHooks.SCAN_STUDY)
-        ) { probe ->
-            if (probe?.trim('"') == "present") {
-                bridgeHandler.beginAdapterScan(AdapterScanActions.STUDY)
-                webViewController.executeScript(
-                    buildAdapterHookInvokeScript(
-                        adapterCode,
-                        AdapterHooks.SCAN_STUDY,
-                        AdapterScanActions.STUDY
-                    )
-                )
-            } else {
-                studyScanRunning = false
-                ToastManager.show(toastStudyNoAdapter)
-            }
+        probeAndInvokeAdapterHook(
+            webViewController, bridgeHandler, adapterCode,
+            AdapterHooks.SCAN_STUDY, AdapterScanActions.STUDY
+        ) {
+            studyScanRunning = false
+            ToastManager.show(toastStudyNoAdapter)
         }
     }
 
@@ -957,13 +763,7 @@ fun WebViewScreen(
     // 任何自动跳转 / 自动点击一律不得引入。
 
     val onSearch: (String) -> Unit = { query ->
-        val trimmed = query.trim()
-        if (trimmed.isNotBlank()) {
-            val formattedUrl = if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-                "https://$trimmed"
-            } else {
-                trimmed
-            }
+        normalizeWebUrl(query)?.let { formattedUrl ->
             keyboardController?.hide()
             currentUrl = formattedUrl
             isEditingUrl = false
@@ -975,267 +775,82 @@ fun WebViewScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.statusBars,
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = handleBackAction) {
-                        Icon(
-                            vectorResource(Res.drawable.arrow_back_24px),
-                            contentDescription = stringResource(
-                                if (isEditingUrl) Res.string.a11y_cancel_editing else Res.string.a11y_back
-                            )
-                        )
-                    }
+            WebViewTopBar(
+                pageTitle = pageTitle,
+                inputUrl = inputUrl,
+                isEditingUrl = isEditingUrl,
+                expanded = expanded,
+                isDesktopMode = isDesktopMode,
+                isDeveloperModeEnabled = isDeveloperModeEnabled,
+                isDevToolsEnabled = isDevToolsEnabled,
+                onInputUrlChange = { inputUrl = it },
+                onBackClick = handleBackAction,
+                onSearch = onSearch,
+                onEnterEditUrl = {
+                    isEditingUrl = true
+                    inputUrl = (initialUrl ?: "")
+                        .takeIf { it.isNotBlank() && it != "about:blank" }
+                        ?: run {
+                            val rawUrl = webViewController.currentUrl
+                            if (rawUrl.isBlank() || rawUrl == "about:blank") "" else rawUrl
+                        }
+                    keyboardController?.show()
                 },
-                title = {
-                    if (isEditingUrl) {
-                        AppTextField(
-                            value = inputUrl,
-                            onValueChange = { inputUrl = it },
-                            placeholder = stringResource(Res.string.placeholder_enter_url_full),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                            keyboardActions = KeyboardActions(
-                                onGo = {
-                                    onSearch(inputUrl)
-                                }
-                            ),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        )
-                    } else {
-                        Text(
-                            text = pageTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                onExpandedChange = { expanded = it },
+                onRefresh = { webViewController.reload() },
+                onUseCurrentUrl = {
+                    val rawUrl = webViewController.currentUrl
+                    inputUrl = if (rawUrl.isBlank() || rawUrl == "about:blank") inputUrl else rawUrl
+                    isEditingUrl = true
+                    keyboardController?.show()
                 },
-                actions = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (isEditingUrl) {
-                            IconButton(
-                                onClick = { onSearch(inputUrl) },
-                                // v4.72.0：原先只挡了 http:// 与 https:// 两种空壳，用户输入
-                                // "https:// " 这类（只有协议头）时按钮可点但必然加载失败。
-                                // 改成「协议头之后还得有主机名」才允许提交。
-                                enabled = inputUrl.trim().let { t ->
-                                    t.isNotBlank() && !t.startsWith("about:") &&
-                                            !Regex("^https?:///?$", RegexOption.IGNORE_CASE).matches(t)
-                                }
-                            ) {
-                                Icon(vectorResource(Res.drawable.arrow_forward_24px), contentDescription = stringResource(Res.string.a11y_load))
-                            }
-                        } else {
-                            // v4.72.0：地址栏编辑对所有用户、所有教务用途（课表 / 成绩 / 空教室）
-                            // 常驻可用。此前它被限制在「通用平台入口（startedEmpty）」或
-                            // 「开发者模式」—— 选具体学校后按钮直接消失，用户卡在索引给的
-                            // 地址上却无处可改；而索引每所学校只能记一个入口，实际使用中
-                            // 校内直连 / 校外 WebVPN / 门户跳转后教务 往往只对其中一条通。
-                            //
-                            // ⚠️ 前提：改地址**不换脚本**。改的只是入口地址，注入的仍是所选
-                            // 学校的适配脚本（assetJsPath 由选校页决定，与本页地址无关）。
-                            // 用户若把地址改到另一套教务系统上，脚本多半对不上，导入会以
-                            // 「未找到导入入口 / 未解析出课程」明确失败，而非静默导入错数据。
-                            IconButton(onClick = {
-                                isEditingUrl = true
-                                // 预填「所选学校/平台的注册地址」（initialUrl），而不是 WebView
-                                // 当前地址：教务系统登录后往往已被框架页接管（如
-                                // /jsxsd/framework/xsMainV.htmlx），预填当前地址会让用户误以为
-                                // 那是学校入口地址，照着改反而把地址改坏。
-                                // 当前地址仍可通过「⋯ → 使用当前地址」一键带入。
-                                inputUrl = (initialUrl ?: "")
-                                    .takeIf { it.isNotBlank() && it != "about:blank" }
-                                    ?: run {
-                                        val rawUrl = webViewController.currentUrl
-                                        if (rawUrl.isBlank() || rawUrl == "about:blank") "" else rawUrl
-                                    }
-                                keyboardController?.show()
-                            }) {
-                                Icon(vectorResource(Res.drawable.link_24px), contentDescription = stringResource(Res.string.a11y_enter_url))
-                            }
-                        }
-
-                        IconButton(onClick = { expanded = true }) {
-                            Icon(vectorResource(Res.drawable.more_vert_24px), contentDescription = stringResource(Res.string.a11y_more_options))
-                        }
-
-                        TelegramMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            TelegramMenuItem(
-                                icon = vectorResource(Res.drawable.refresh_24px),
-                                text = stringResource(Res.string.action_refresh),
-                                onClick = {
-                                    webViewController.reload()
-                                    expanded = false
-                                }
-                            )
-
-                            // v4.72.0：地址栏预填的是「注册地址」，用户若想接着当前页
-                            // （比如已经从门户跳转到了教务子页，想固化这个可用地址），
-                            // 给一条一键带入的入口，不必手抄长 URL。
-                            TelegramMenuItem(
-                                icon = vectorResource(Res.drawable.link_24px),
-                                text = stringResource(Res.string.action_use_current_url),
-                                onClick = {
-                                    val rawUrl = webViewController.currentUrl
-                                    inputUrl = if (rawUrl.isBlank() || rawUrl == "about:blank") {
-                                        inputUrl
-                                    } else {
-                                        rawUrl
-                                    }
-                                    isEditingUrl = true
-                                    expanded = false
-                                    keyboardController?.show()
-                                }
-                            )
-
-                            if (!isDesktopPlatform) {
-                                val switchTextId = if (isDesktopMode) Res.string.action_switch_to_phone_mode else Res.string.action_switch_to_desktop_mode
-                                val switchIcon = vectorResource(if (isDesktopMode) Res.drawable.phone_android_24px else Res.drawable.desktop_windows_24px)
-
-                                TelegramMenuItem(
-                                    icon = switchIcon,
-                                    text = stringResource(switchTextId),
-                                    onClick = {
-                                        val realUrl = webViewController.currentUrl
-                                        if (realUrl.isNotBlank() && realUrl != "about:blank") {
-                                            currentUrl = realUrl
-                                        }
-                                        isDesktopMode = !isDesktopMode
-                                        val tText = if (isDesktopMode) toastSwitchedToDesktop else toastSwitchedToPhone
-                                        ToastManager.show(tText)
-                                        expanded = false
-                                    }
-                                )
-                            }
-
-                            if (isDeveloperModeEnabled) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 52.dp)
-                                        .clickable {
-                                            isDevToolsEnabled = !isDevToolsEnabled
-                                            webViewController.setDevToolsEnabled(isDevToolsEnabled)
-                                            val tText = if (isDevToolsEnabled) toastDevToolsEnabled else toastDevToolsDisabled
-                                            ToastManager.show(tText)
-                                            expanded = false
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = vectorResource(Res.drawable.build_24px),
-                                            contentDescription = stringResource(Res.string.a11y_devtools),
-                                            tint = appColors().textSecondary,
-                                            modifier = Modifier.size(appIconSize().medium)
-                                        )
-                                        Text(
-                                            text = stringResource(Res.string.item_devtools_debug),
-                                            modifier = Modifier.padding(start = 14.dp),
-                                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = appType().body),
-                                            fontWeight = appType().captionWeight,
-                                            color = appColors().textPrimary
-                                        )
-                                    }
-                                    AppSwitch(
-                                        checked = isDevToolsEnabled,
-                                        onCheckedChange = null
-                                    )
-                                }
-                            }
-                        }
+                onToggleDesktopMode = {
+                    val realUrl = webViewController.currentUrl
+                    if (realUrl.isNotBlank() && realUrl != "about:blank") {
+                        currentUrl = realUrl
                     }
+                    isDesktopMode = !isDesktopMode
+                    ToastManager.show(if (isDesktopMode) toastSwitchedToDesktop else toastSwitchedToPhone)
+                },
+                onToggleDevTools = {
+                    isDevToolsEnabled = !isDevToolsEnabled
+                    webViewController.setDevToolsEnabled(isDevToolsEnabled)
+                    ToastManager.show(if (isDevToolsEnabled) toastDevToolsEnabled else toastDevToolsDisabled)
                 }
             )
         },
         bottomBar = {
-            BottomAppBar(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding(),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                content = {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = appSpacing().pageHorizontal),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (isCourseMode) {
-                            Button(
-                                onClick = { beginImport() },
-                                enabled = assetJsPath != null && importRunState !is ImportRunState.Running,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(Res.string.action_execute_import))
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    webViewController.evaluateJavascript(JS_NAVIGATE_TO_TIMETABLE) { result ->
-                                        when (result?.trim('"')) {
-                                            "found" -> ToastManager.show(toastNavigatingToTimetable)
-                                            "notfound" -> ToastManager.show(toastTimetableEntryNotFound)
-                                            else -> Unit
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(Res.string.action_navigate_to_timetable))
-                            }
-                        }
-
-                        if (isGradeMode) {
-                            Button(
-                                onClick = startGradeScan,
-                                enabled = !gradeScanRunning,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(Res.string.grade_import_recognize))
-                            }
-                        }
-
-                        if (isEmptyClassroomMode) {
-                            OutlinedButton(
-                                onClick = {
-                                    webViewController.evaluateJavascript(JS_NAVIGATE_TO_EMPTY_CLASSROOM) { result ->
-                                        when (result?.trim('"')) {
-                                            "found" -> ToastManager.show(toastEmptyLocateFound)
-                                            "notfound" -> ToastManager.show(toastEmptyLocateNotFound)
-                                            else -> Unit
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(Res.string.empty_classroom_locate))
-                            }
-
-                            Button(
-                                onClick = startEmptyClassroomScan,
-                                enabled = !emptyScanRunning,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(Res.string.empty_classroom_scan))
-                            }
-                        }
-                        if (isStudyMode) {
-                            Button(
-                                onClick = startStudyScan,
-                                enabled = !studyScanRunning,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(Res.string.study_import_recognize))
-                            }
+            WebViewBottomBar(
+                isCourseMode = isCourseMode,
+                isGradeMode = isGradeMode,
+                isEmptyClassroomMode = isEmptyClassroomMode,
+                isStudyMode = isStudyMode,
+                canExecuteImport = assetJsPath != null && importRunState !is ImportRunState.Running,
+                gradeScanRunning = gradeScanRunning,
+                emptyScanRunning = emptyScanRunning,
+                studyScanRunning = studyScanRunning,
+                onExecuteImport = { beginImport() },
+                onNavigateToTimetable = {
+                    webViewController.evaluateJavascript(JS_NAVIGATE_TO_TIMETABLE) { result ->
+                        when (result?.trim('"')) {
+                            "found" -> ToastManager.show(toastNavigatingToTimetable)
+                            "notfound" -> ToastManager.show(toastTimetableEntryNotFound)
+                            else -> Unit
                         }
                     }
-                }
+                },
+                onStartGradeScan = startGradeScan,
+                onLocateEmptyClassroom = {
+                    webViewController.evaluateJavascript(JS_NAVIGATE_TO_EMPTY_CLASSROOM) { result ->
+                        when (result?.trim('"')) {
+                            "found" -> ToastManager.show(toastEmptyLocateFound)
+                            "notfound" -> ToastManager.show(toastEmptyLocateNotFound)
+                            else -> Unit
+                        }
+                    }
+                },
+                onStartEmptyClassroomScan = startEmptyClassroomScan,
+                onStartStudyScan = startStudyScan
             )
         }
     ) { paddingValues ->
@@ -1279,79 +894,36 @@ fun WebViewScreen(
                 (isEmptyClassroomMode && emptyScanRunning) ||
                 (isStudyMode && studyScanRunning)
             ) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().listGap),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ThemedLoadingIndicator(modifier = Modifier.size(16.dp))
-                    Text(
-                        text = when {
-                            isEmptyClassroomMode -> statusReadingEmpty
-                            isStudyMode -> statusReadingStudy
-                            else -> toastExecutingImport
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = appType().body),
-                        color = appColors().textSecondary
-                    )
-                }
+                WebViewRunningBanner(
+                    text = when {
+                        isEmptyClassroomMode -> statusReadingEmpty
+                        isStudyMode -> statusReadingStudy
+                        else -> toastExecutingImport
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
 
-            // X2 三态：导入失败（脚本报错 / 落库失败 / 无响应超时）→ 常驻失败条 + 重新导入。
-            // 此前失败只留一条一闪而过的 toast（CONFLATED，还会被跳转顶掉），原因不留痕、
-            // 也没有重试入口。这里刻意用底部条而不是全屏覆盖：看门狗超时**不代表脚本没在跑**
-            // （WebBridgeHandler.kt:143-148 刻意保留 importTableId，等晚到的落库），
-            // 网页保持可见可交互，晚到的成功也会由状态变化自动把这条顶掉。
             (importRunState as? ImportRunState.Failed)?.let { failed ->
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().listGap),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = failed.reason,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = appType().body),
-                        color = appColors().textSecondary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            // 复位运行状态后重走「选课表 → 注入脚本」；脚本源码重新读一遍，
-                            // 适配脚本在两次尝试之间被更新过也能立刻生效
-                            importRunState = ImportRunState.Idle
-                            beginImport()
-                        }
-                    ) {
-                        Text(stringResource(Res.string.action_retry))
-                    }
-                }
+                WebViewImportFailedBanner(
+                    reason = failed.reason,
+                    onRetry = {
+                        importRunState = ImportRunState.Idle
+                        beginImport()
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
 
-            // X2 三态：错误 → AppErrorState（v4.64.26）。盖住白屏 WebView，给出原因与重试入口。
             loadErrorMessage?.let { message ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surface),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AppErrorState(
-                        hint = "$message\n$loadErrorDetail",
-                        fillScreen = true,
-                        onRetry = {
-                            loadErrorMessage = null
-                            webViewController.reload()
-                        }
-                    )
-                }
+                WebViewLoadErrorOverlay(
+                    message = message,
+                    detail = loadErrorDetail,
+                    onRetry = {
+                        loadErrorMessage = null
+                        webViewController.reload()
+                    }
+                )
             }
 
             if (showCourseTablePicker && assetJsPath != null) {
@@ -1399,131 +971,6 @@ fun WebViewScreen(
     }
 }
 
-/**
- * 「识别本页成绩」脚本回传的成绩条目（字段名与注入脚本里的 JSON 键一一对应）。
- *
- * [semester] 只有**适配脚本钩子**会回传（通用脚本一律留空，由调用方落到「未标注学期」）：
- * 本校成绩页的学期信息只有懂本校表结构的钩子拿得到。
- */
-@Serializable
-private data class ScannedGrade(
-    val courseName: String = "",
-    val credit: Double? = null,
-    val scoreText: String = "",
-    val semester: String? = null,
-    val category: String? = null,
-    /** 本校绩点（v4.75.0）：教务给出的既成事实，优先进汇总口径。 */
-    val gradePoint: Double? = null
-)
-
-private val scannedGradeJson = Json { ignoreUnknownKeys = true }
-
-/**
- * 解析注入脚本回传的 `Base64(JSON)` 成绩列表。
- *
- * 为什么走 Base64：`evaluateJavascript` 回调拿到的是**再 JSON 编码一次**的字符串
- * （脚本返回 JSON 字符串时内部引号会被转义），直接 `trim('"')` 解不出嵌套引号；
- * 让脚本先编码成单行安全字符串，原生侧解一次即可。
- * 结果为空 / 解码失败 / 当前页不是成绩表，一律返回空列表，由调用方提示用户手动录入。
- */
-@OptIn(ExperimentalEncodingApi::class)
-private fun decodeScannedGrades(raw: String?): List<ScannedGrade> {
-    val base64 = raw?.trim()?.trim('"')?.trim().orEmpty()
-    if (base64.isEmpty()) return emptyList()
-    return try {
-        scannedGradeJson.decodeFromString<List<ScannedGrade>>(Base64.decode(base64).decodeToString())
-    } catch (e: Exception) {
-        emptyList()
-    }
-}
-
-private val scannedEmptyRoomJson = Json { ignoreUnknownKeys = true }/**
- * 解析注入脚本回传的 `Base64(JSON)` 空教室列表（编码理由同 [decodeScannedGrades]）。
- * 结果为空 / 解码失败 / 当前页不是空教室结果表，一律返回空列表，由调用方提示用户。
- */
-@OptIn(ExperimentalEncodingApi::class)
-private fun decodeEmptyClassrooms(raw: String?): List<EmptyClassroomRoom> {
-    val base64 = raw?.trim()?.trim('"')?.trim().orEmpty()
-    if (base64.isEmpty()) return emptyList()
-    return try {
-        scannedEmptyRoomJson.decodeFromString<List<EmptyClassroomRoom>>(
-            Base64.decode(base64).decodeToString()
-        )
-    } catch (e: Exception) {
-        emptyList()
-    }
-}
-
-/**
- * 解析学业情况钩子回传的 `Base64(JSON)` 培养方案学分要求（编码理由同 [decodeScannedGrades]）。
- *
- * 解析失败返回 null：学业钩子**没有通用回落**，调用方据此提示「本校暂未适配」，
- * 而不是把一个半解析的对象写进应用设置。
- */
-@OptIn(ExperimentalEncodingApi::class)
-private fun decodeScannedStudy(raw: String?): ScannedStudyPayload? {
-    val base64 = raw?.trim()?.trim('"')?.trim().orEmpty()
-    if (base64.isEmpty()) return null
-    return try {
-        scannedGradeJson.decodeFromString<ScannedStudyPayload>(
-            Base64.decode(base64).decodeToString()
-        )
-    } catch (e: Exception) {
-        null
-    }
-}
-
-/**
- * 空教室识别结果弹窗：列表展示 + 一键复制全部。
- *
- * 用弹窗而不是新页面：空教室是「看一眼、复制给同学」的一次性信息，
- * 复制完即关，不必在导航栈里多留一层。
- */
-@Composable
-private fun EmptyClassroomResultDialog(
-    title: String,
-    hint: String,
-    rows: List<String>,
-    copyText: String,
-    closeText: String,
-    onCopy: () -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    AppAlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(title) },
-        text = {
-            Column {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = appType().body),
-                    color = appColors().textSecondary
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(rows) { line ->
-                        Text(
-                            text = line,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = appType().body),
-                            color = appColors().textPrimary
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            AppDialogActions(
-                confirmText = copyText,
-                onConfirm = onCopy,
-                dismissText = closeText,
-                onDismiss = onDismissRequest
-            )
-        }
-    )
-}
 /**
  * 「点菜单 → 等学业页加载」的兜底超时（R53-01）。
  *

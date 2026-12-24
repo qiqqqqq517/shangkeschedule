@@ -34,19 +34,19 @@ enum class AppThemePreset(
     IOS(
         value = "IOS",
         labelRes = Res.string.theme_preset_ios,
-        seedColor = Color(0xFF007AFF),
+        seedColor = Color(0xFF2558E0),
         gridStyle = ScheduleGridStyle.IOS
     ),
     SOFT(
         value = "SOFT",
         labelRes = Res.string.theme_preset_soft,
-        seedColor = Color(0xFF7C86C9),
+        seedColor = Color(0xFF2B6B5A),
         gridStyle = ScheduleGridStyle.SOFT
     ),
     CLAUDE(
         value = "CLAUDE",
         labelRes = Res.string.theme_preset_claude,
-        seedColor = Color(0xFFC96442),
+        seedColor = Color(0xFF8E2B25),
         gridStyle = ClaudeGridStyle
     );
 
@@ -65,55 +65,40 @@ enum class AppThemePreset(
     }
 }
 
-// --- CLAUDE（书卷）主题专属课表样式 ----------------------------------------
-// 课程配色：20 个色相按 18° 等距环绕。浅色 / 深色**同色相配对**（浅色 0x59 淡底、深色实底）。
-//
-// ⚠️ 色差口径（重要）：设计注释里「全池最近色差 ≈ 88」是**原始 RGB、忽略 alpha** 的口径，
-//    只有深色池（实底 alpha=1.0）成立；浅色池每色仅 0x59（35%）alpha，渲染色 = 0.35×色池色 +
-//    0.65×暖砂底 #FAF9F5，所有色相被同向拉向页面底，色差按比例压缩。
-//
-// ⚠️ 浅色池 alpha 由 0x40（25%）提到 0x59（35%）：25% 时课表网格里的方块填充与页底差过小
-//    （离屏实测 `#DFC6C3` vs 页底 `#FAF9F5`，观感偏「透明」），35% 后成为明确可辨的淡色卡片；
-//    同一份色板还被列表视图 / 今日页强调色条 / 个性化配色色池共用，三处同步变实、口径一致。
-//
-// 实测（redmean，渲染色口径；下列数值为 **0x40 口径**的历史记录，提高 alpha 只会放大渲染色差）：
-//   · 旧 12 色池（v3.35.5 之前）        5.3
-//   · v3.35.5 的 20 色池（修正前）      21.7
-//   · 20 色池（仅改浅色池）             42.5
-//   · 深色池（实色，未改动）            88.5
-// 浅色池 20 色对正文 #3D3929 的最低对比度 7.2:1（0x40 口径），满足 WCAG AA；提高到 35% 后填充
-// 仍是浅色（如 #913030 → 约 #D6C6C5），深色正文对比度依旧充足。
+// --- CLAUDE（书卷 · 藏书典籍）主题专属课表样式 --------------------------------
+// 20 色古典矿物颜料实底色池（浅色淡彩宣纸实底 / 深色古墨矿物暗底）。
+// 所有配对墨色均在 CourseBlockColorUtil.PRESET_FILL_TEXT_MAP 中精确锁定，实测对比度 ≥ 7.6:1。
 private val ClaudeGridStyle = ScheduleGridStyle(
     timeColumnWidthDp = 44f,
     dayHeaderHeightDp = 48f,
     sectionHeightDp = 76f,
-    courseBlockCornerRadiusDp = 8f,
-    courseBlockOuterPaddingDp = 1f,
+    courseBlockCornerRadiusDp = 5f,
+    courseBlockOuterPaddingDp = 1.5f,
     courseBlockInnerPaddingDp = 3f,
     courseBlockAlphaFloat = 1f,
     courseColorMaps = listOf(
-        DualColor(light = Color(0x59913030), dark = Color(0xFFD04343)), // 赤红（0°）
-        DualColor(light = Color(0x59EE4B04), dark = Color(0xFF9B4A27)), // 赭石（18°）
-        DualColor(light = Color(0x59FFA51D), dark = Color(0xFFD09843)), // 琥珀（36°）
-        DualColor(light = Color(0x59E5DA76), dark = Color(0xFF9B8F27)), // 橄榄金（54°）
-        DualColor(light = Color(0x595E7502), dark = Color(0xFFB4D043)), // 芽黄（72°）
-        DualColor(light = Color(0x5988F31E), dark = Color(0xFF619B27)), // 苔绿（90°）
-        DualColor(light = Color(0x596BAF5B), dark = Color(0xFF5FD043)), // 翠绿（108°）
-        DualColor(light = Color(0x5926FF3B), dark = Color(0xFF279B32)), // 松绿（126°）
-        DualColor(light = Color(0x5902B048), dark = Color(0xFF43D07C)), // 青瓷（144°）
-        DualColor(light = Color(0x5901593F), dark = Color(0xFF279B78)), // 湖水（162°）
-        DualColor(light = Color(0x591EC0C0), dark = Color(0xFF43D0D0)), // 天青（180°）
-        DualColor(light = Color(0x596FD4FF), dark = Color(0xFF27789B)), // 靛青（198°）
-        DualColor(light = Color(0x590062F1), dark = Color(0xFF437CD0)), // 宝蓝（216°）
-        DualColor(light = Color(0x594A5191), dark = Color(0xFF27329B)), // 藏蓝（234°）
-        DualColor(light = Color(0x59968CBC), dark = Color(0xFF5F43D0)), // 紫罗兰（252°）
-        DualColor(light = Color(0x598F39E6), dark = Color(0xFF61279B)), // 紫（270°）
-        DualColor(light = Color(0x59E478FF), dark = Color(0xFFB443D0)), // 品红（288°）
-        DualColor(light = Color(0x59F5CEF1), dark = Color(0xFF9B278F)), // 紫红（306°）
-        DualColor(light = Color(0x59D50D85), dark = Color(0xFFD04398)), // 玫红（324°）
-        DualColor(light = Color(0x59EF628D), dark = Color(0xFF9B274A)), // 酒红（342°）
+        DualColor(light = Color(0xFFF4E3E1), dark = Color(0xFF361C19)), // 0 朱砂
+        DualColor(light = Color(0xFFF4E8DC), dark = Color(0xFF332217)), // 1 赭石
+        DualColor(light = Color(0xFFF4EDDA), dark = Color(0xFF2E2716)), // 2 藤黄
+        DualColor(light = Color(0xFFEFECE0), dark = Color(0xFF2A2717)), // 3 秋香
+        DualColor(light = Color(0xFFE8EDE0), dark = Color(0xFF212918)), // 4 苔绿
+        DualColor(light = Color(0xFFE3ECE1), dark = Color(0xFF1C281C)), // 5 竹青
+        DualColor(light = Color(0xFFE0ECE6), dark = Color(0xFF182922)), // 6 石绿
+        DualColor(light = Color(0xFFE1ECEB), dark = Color(0xFF182928)), // 7 青瓷
+        DualColor(light = Color(0xFFE0E9EE), dark = Color(0xFF19262E)), // 8 黛青
+        DualColor(light = Color(0xFFE4EAF2), dark = Color(0xFF1B2430)), // 9 月蓝
+        DualColor(light = Color(0xFFE6E7F2), dark = Color(0xFF1E2033)), // 10 群青
+        DualColor(light = Color(0xFFEBE5F2), dark = Color(0xFF251E2E)), // 11 绛紫
+        DualColor(light = Color(0xFFEFE5EF), dark = Color(0xFF2B1E2B)), // 12 紫菀
+        DualColor(light = Color(0xFFF2E4EC), dark = Color(0xFF2E1C26)), // 13 藕荷
+        DualColor(light = Color(0xFFF4E4E9), dark = Color(0xFF321B22)), // 14 绯红
+        DualColor(light = Color(0xFFEDE6E0), dark = Color(0xFF28201C)), // 15 茶褐
+        DualColor(light = Color(0xFFF1EAE1), dark = Color(0xFF2A231B)), // 16 驼色
+        DualColor(light = Color(0xFFE7E7E2), dark = Color(0xFF22221D)), // 17 松烟
+        DualColor(light = Color(0xFFE5E9EA), dark = Color(0xFF1D2527)), // 18 苍青
+        DualColor(light = Color(0xFFF0E6E4), dark = Color(0xFF2B1F1D)), // 19 绛赭
     ),
-    courseBlockFontScale = 1.15f,
+    courseBlockFontScale = 1.12f,
     hideGridLines = false,
     hideSectionTime = false,
     hideDateUnderDay = false,
@@ -123,7 +108,7 @@ private val ClaudeGridStyle = ScheduleGridStyle(
     removeLocationAt = false,
     textAlignCenterHorizontal = false,
     textAlignCenterVertical = false,
-    borderType = BorderTypeProto.BORDER_TYPE_NONE,
+    borderType = BorderTypeProto.BORDER_TYPE_SOLID,
     scheduleMode = ScheduleModeProto.SECTION_MODE,
     pageTextColorLong = null,
     courseTextColorLong = null,

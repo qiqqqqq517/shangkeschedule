@@ -40,7 +40,7 @@ class StudyNavigationTest {
     }
 
     private val protocolSrc: String =
-        read("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schoolselection/web/WebBridgeProtocol.kt")
+        read("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schoolselection/web/WebScanScripts.kt")
 
     private val screenSrc: String =
         read("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schoolselection/web/WebViewScreen.kt")

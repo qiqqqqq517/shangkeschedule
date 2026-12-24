@@ -1,6 +1,7 @@
 package com.shangkeschedule.service.notification.receiver
 
 import com.shangkeschedule.data.model.AppSettingsModel
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,7 +9,7 @@ import org.junit.Test
 class CourseReminderDeliveryTest {
 
     @Test
-    fun skipsPostingWhenReminderDisabledOrDateSkipped() {
+    fun skipsPostingWhenReminderDisabledOrDateSkipped() = runBlocking {
         var posts = 0
         dispatchCourseReminder(
             readSettings = { AppSettingsModel(reminderEnabled = false) },
@@ -24,7 +25,7 @@ class CourseReminderDeliveryTest {
     }
 
     @Test
-    fun postsOnlyWhenEnabledAndNotSkippedAndFailsClosedOnReadError() {
+    fun postsOnlyWhenEnabledAndNotSkippedAndFailsClosedOnReadError() = runBlocking {
         var receivedCompat: Boolean? = null
         dispatchCourseReminder(
             readSettings = { AppSettingsModel(reminderEnabled = true, compatWearableSync = true) },

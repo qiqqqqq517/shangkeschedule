@@ -1,5 +1,7 @@
 package com.shangkeschedule.ui.settings.notification
 
+import com.shangkeschedule.tool.runSuspendCatching
+
 import android.content.Intent
 import android.provider.AlarmClock
 import java.util.Calendar
@@ -18,7 +20,6 @@ import com.shangkeschedule.notification.morning.MorningAlarmSyncGate
 import com.shangkeschedule.notification.plan.MorningAlarmPlan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.stringArrayResource
 import shangkeschedule.shared.generated.resources.week_days_full_names
 import shangkeschedule.shared.generated.resources.morning_weekly_title
@@ -300,7 +301,7 @@ private fun MorningWeeklyDialog(uiState: NotificationSettingsUiState, viewModel:
                         confirmedRevision != null && store.confirm(confirmedRevision, times)
                     } else store.clear()
                     saved && MorningAlarmSyncGate.clearVerifiedOldAlarms(context) &&
-                        runCatching { viewModel.saveMorningAlarmSchedule(mode, times, revision) }.isSuccess
+                        runSuspendCatching { viewModel.saveMorningAlarmSchedule(mode, times, revision) }.isSuccess
                 }
             }
             if (ok) {

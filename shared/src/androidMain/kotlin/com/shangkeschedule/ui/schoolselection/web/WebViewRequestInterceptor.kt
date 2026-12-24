@@ -531,9 +531,8 @@ class WebViewRequestInterceptor {
                         ?.value
                     val originHost = origin?.let { hostOf(it) }
                     val targetHost = hostOf(url)
-                    val sameSite = originHost != null && targetHost != null && isSameSite(originHost, targetHost)
-                    if (sameSite) {
-                        responseHeadersMap["Access-Control-Allow-Origin"] = origin!!
+                    if (origin != null && originHost != null && targetHost != null && isSameSite(originHost, targetHost)) {
+                        responseHeadersMap["Access-Control-Allow-Origin"] = origin
                         responseHeadersMap["Access-Control-Allow-Credentials"] = "true"
                         val varyKey = responseHeadersMap.keys.firstOrNull { it.equals("Vary", ignoreCase = true) }
                         when {

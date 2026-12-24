@@ -22,6 +22,8 @@ import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.notification.identity.NotificationIds
 import com.shangkeschedule.notification.plan.ReminderEngine
 import com.shangkeschedule.service.notification.notify.NotificationChannels
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -65,7 +67,9 @@ class DynamicIslandService : Service(), KoinComponent {
     private val widgetRepository: WidgetRepository by inject()
     private val appSettingsRepository: AppSettingsRepository by inject()
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val serviceScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + appCoroutineExceptionHandler("DynamicIslandService")
+    )
     private var tickerJob: Job? = null
 
     /** 最近一次真实投递的通知：重复 onStartCommand 时复用它进入前台，避免占位内容来回覆盖（v3.57.1）。
@@ -311,7 +315,7 @@ class DynamicIslandService : Service(), KoinComponent {
     private suspend fun loadTodayCourses(): List<WidgetCourse>? {
         val today = LocalDate.now()
         val tomorrow = today.plusDays(1)
-        return runCatching {
+        return runSuspendCatching {
             widgetRepository.getWidgetCoursesByDateRange(today.format(ISO_DATE), tomorrow.format(ISO_DATE)).first()
         }.getOrNull()
     }

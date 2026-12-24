@@ -170,6 +170,8 @@ class AdapterRemoteUpdater(
         val manifest = try {
             val bytes = fetchBytes("$baseUrl/$MANIFEST_PATH", appSecret)
             json.decodeFromString<AdapterManifest>(bytes.decodeToString())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             return AdapterSyncResult.Failed("manifest")
         }
@@ -204,6 +206,8 @@ class AdapterRemoteUpdater(
 
             val bytes = try {
                 fetchBytes("$baseUrl/${entry.path}", appSecret)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 failed++
                 continue
@@ -363,7 +367,7 @@ class AdapterRemoteUpdater(
         "-" + Random.nextLong(0, Long.MAX_VALUE).toString(36)
 
     private suspend fun notifyVerificationFailure() {
-        runCatching {
+        runSuspendCatching {
             val message = getString(Res.string.adapter_remote_update_failed)
             withContext(Dispatchers.Main) {
                 ToastManager.show(message)

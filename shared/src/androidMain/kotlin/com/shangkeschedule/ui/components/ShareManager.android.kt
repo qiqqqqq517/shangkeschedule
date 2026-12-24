@@ -2,30 +2,33 @@ package com.shangkeschedule.ui.components
 
 import android.content.Intent
 import androidx.core.content.FileProvider
-import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toPath
-import org.jetbrains.compose.resources.getString
 import org.koin.core.context.GlobalContext
-import shangkeschedule.shared.generated.resources.Res
-import shangkeschedule.shared.generated.resources.action_share
 
 actual val isShareDialogSupported: Boolean = true
 
-actual fun platformShareFile(filePath: String, mimeType: String) {
-    shareFile(filePath = filePath, mimeType = mimeType, text = null, subject = null)
+actual fun platformShareFile(filePath: String, mimeType: String, chooserTitle: String) {
+    shareFile(filePath = filePath, mimeType = mimeType, text = null, subject = null, chooserTitle = chooserTitle)
 }
 
 actual fun platformShareTextWithFile(
     subject: String,
     text: String,
     filePath: String,
-    mimeType: String
+    mimeType: String,
+    chooserTitle: String
 ) {
-    shareFile(filePath = filePath, mimeType = mimeType, text = text, subject = subject)
+    shareFile(filePath = filePath, mimeType = mimeType, text = text, subject = subject, chooserTitle = chooserTitle)
 }
 
 /** [platformShareFile] / [platformShareTextWithFile] 的公共实现（有 text 时即「文本 + 附件」分享）。 */
-private fun shareFile(filePath: String, mimeType: String, text: String?, subject: String?) {
+private fun shareFile(
+    filePath: String,
+    mimeType: String,
+    text: String?,
+    subject: String?,
+    chooserTitle: String
+) {
     val context = GlobalContext.get().get<android.content.Context>()
 
     val file = filePath.toPath().toFile()
@@ -46,8 +49,6 @@ private fun shareFile(filePath: String, mimeType: String, text: String?, subject
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-
-    val chooserTitle = runBlocking { getString(Res.string.action_share) }
 
     val chooser = Intent.createChooser(shareIntent, chooserTitle).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

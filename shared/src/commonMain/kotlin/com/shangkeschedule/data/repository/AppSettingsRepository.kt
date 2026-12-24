@@ -22,6 +22,7 @@ import com.shangkeschedule.data.model.GpaScale
 import com.shangkeschedule.data.model.NextCardMode
 import com.shangkeschedule.data.model.RefreshRateMode
 import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
 import com.shangkeschedule.ui.schedule.ScheduleViewMode
 import com.shangkeschedule.ui.theme.MotionSpeed
 import com.shangkeschedule.ui.theme.AnimationGroup
@@ -106,7 +107,9 @@ class AppSettingsRepository(
     private val courseTableDao: CourseTableDao,
     private val courseTableConfigDao: CourseTableConfigDao
 ) {
-    private val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val settingsScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + appCoroutineExceptionHandler("AppSettingsRepository")
+    )
 
     /** 关闭仓储生命周期前，等待共享流停止访问数据源。 */
     internal suspend fun close() { settingsScope.coroutineContext[Job]?.cancelAndJoin() }
@@ -257,6 +260,7 @@ class AppSettingsRepository(
             prefs[AppSettingsModel.KEY_REFRESH_RATE_MODE] = newSettings.refreshRateMode.value
             prefs[AppSettingsModel.KEY_STAR_PROMPT_SHOWN] = newSettings.starPromptShown
         }
+        cacheStoredThemeMode(newSettings.themeMode)
     }
 
     // 普通设置仅更新目标键，不能用滞后的 UI 快照回写其他设置。
@@ -274,6 +278,7 @@ class AppSettingsRepository(
 
     suspend fun updateThemeMode(value: AppThemeMode) {
         dataStore.edit { it[AppSettingsModel.KEY_THEME_MODE] = value.value }
+        cacheStoredThemeMode(value)
     }
 
     suspend fun updateDeveloperModeEnabled(value: Boolean) {

@@ -7,7 +7,7 @@ import platform.UIKit.UIWindowScene
 
 actual val isShareDialogSupported: Boolean = true
 
-actual fun platformShareFile(filePath: String, mimeType: String) {
+actual fun platformShareFile(filePath: String, mimeType: String, chooserTitle: String) {
     presentShareSheet(activityItems = listOf(NSURL.fileURLWithPath(filePath)))
 }
 
@@ -15,7 +15,8 @@ actual fun platformShareTextWithFile(
     subject: String,
     text: String,
     filePath: String,
-    mimeType: String
+    mimeType: String,
+    chooserTitle: String
 ) {
     presentShareSheet(
         activityItems = listOf(text, NSURL.fileURLWithPath(filePath))

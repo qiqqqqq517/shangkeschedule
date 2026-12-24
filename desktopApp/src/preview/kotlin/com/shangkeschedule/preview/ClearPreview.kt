@@ -55,9 +55,10 @@ private fun reportPixels(file: File, dark: Boolean) {
     println("top colors: " + top.joinToString(", ") { "${hex(it.key)}x${it.value}" })
 
     fun countOf(target: Int) = counts[target] ?: 0
-    println("pageBg F4F7FA / 101820 = ${countOf(if (dark) 0x101820 else 0xF4F7FA)}")
-    println("cardBg FFFFFF        = ${countOf(0xFFFFFF)}")
-    println("ocean blue           = ${countOf(if (dark) 0x8ABCED else 0x2165A6)}")
-    println("claude paper F7F3EB  = ${countOf(0xF7F3EB)}  (必须为 0)")
-    println("claude terra 9A4938  = ${countOf(0x9A4938)}  (必须为 0)")
+    println("pageBg F6F8FC / 0A0D13 = ${countOf(if (dark) 0x0A0D13 else 0xF6F8FC)}")
+    println("cardBg FFFFFF / 131722 = ${countOf(if (dark) 0x131722 else 0xFFFFFF)}")
+    println("cobalt blue          = ${countOf(if (dark) 0x6393F8 else 0x2558E0)}")
+    println("soft sage F5F3EC     = ${countOf(0xF5F3EC)}  (必须为 0)")
+    println("claude paper F3EDE1  = ${countOf(0xF3EDE1)}  (必须为 0)")
+    println("claude seal 8E2B25   = ${countOf(0x8E2B25)}  (必须为 0)")
 }

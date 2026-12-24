@@ -8,17 +8,13 @@ import androidx.core.content.getSystemService
 import com.shangkeschedule.data.db.widget.WidgetCourse
 import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.repository.AppSettingsRepository
+import com.shangkeschedule.service.launchAsync
 import com.shangkeschedule.service.notification.morning.MorningAlarmWriter
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.CancellationException
 import com.shangkeschedule.service.notification.notify.CourseReminderNotifier
 import com.shangkeschedule.service.notification.notify.MorningAlarmNotifier
 import com.shangkeschedule.service.notification.notify.PostedNotificationRegistry
 import com.shangkeschedule.widget.updateAllWidgets
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -53,26 +49,20 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
             Log.w(TAG, "课程提醒 extras 缺失，放弃本条投递（无课程信息可展示）")
             return
         }
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                var posted = false
-                dispatchCourseReminder(
-                    readSettings = { runBlocking { appSettingsRepository.getAppSettingsOnce() } },
-                    courseDate = course.date,
-                    post = { compatWearableSync ->
-                        posted = true
-                        CourseReminderNotifier(ctx).post(course, compatWearableSync)
-                    }
-                )
-                if (posted) updateAllWidgets(ctx)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "处理课程提醒失败", e)
-            } finally {
-                pendingResult.finish()
-            }
+        launchAsync(
+            tag = TAG,
+            onError = { e -> Log.e(TAG, "处理课程提醒失败", e) }
+        ) {
+            var posted = false
+            dispatchCourseReminder(
+                readSettings = { appSettingsRepository.getAppSettingsOnce() },
+                courseDate = course.date,
+                post = { compatWearableSync ->
+                    posted = true
+                    CourseReminderNotifier(ctx).post(course, compatWearableSync)
+                }
+            )
+            if (posted) updateAllWidgets(ctx)
         }
     }
 
@@ -100,20 +90,15 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
         val title = intent.getStringExtra(EXTRA_MORNING_TITLE).orEmpty()
         val courseName = intent.getStringExtra(EXTRA_MORNING_COURSE).orEmpty()
         val startTime = intent.getStringExtra(EXTRA_MORNING_START).orEmpty()
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                dispatchMorningFallback(
-                    readEnabled = { runBlocking { appSettingsRepository.getAppSettingsOnce().morningAlarmEnabled } },
-                    post = { MorningAlarmNotifier.postFallback(ctx, title, courseName, startTime) }
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "无法确认早八开关，放弃兜底提醒", e)
-            } finally {
-                pendingResult.finish()
-            }
+        launchAsync(
+            tag = TAG,
+            onError = { e -> Log.e(TAG, "无法确认早八开关，放弃兜底提醒", e) }
+        ) {
+            dispatchMorningFallback(
+                // MorningAlarmSyncGate 是 synchronized 监视器锁，锁内无法挂起，故保留最小范围 runBlocking
+                readEnabled = { runBlocking { appSettingsRepository.getAppSettingsOnce().morningAlarmEnabled } },
+                post = { MorningAlarmNotifier.postFallback(ctx, title, courseName, startTime) }
+            )
         }
     }
 

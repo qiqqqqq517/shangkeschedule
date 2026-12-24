@@ -6,6 +6,7 @@ import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.data.sync.WidgetDataSynchronizer
 import com.shangkeschedule.tool.OemGuide
 import com.shangkeschedule.tool.OemGuideResolver
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.tool.WidgetPinOutcome
 import com.shangkeschedule.tool.WidgetSpec
 import com.shangkeschedule.tool.WidgetTroubleshootBridge
@@ -109,7 +110,7 @@ class WidgetTroubleshootViewModel(
         viewModelScope.launch {
             val placement = withContext(Dispatchers.Default) { WidgetTroubleshootBridge.placement() }
             val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-            val courses = runCatching {
+            val courses = runSuspendCatching {
                 widgetRepository
                     .getWidgetCoursesByDateRange(
                         startDate = today.toString(),
@@ -117,7 +118,7 @@ class WidgetTroubleshootViewModel(
                     )
                     .first()
             }.getOrDefault(emptyList())
-            val week = runCatching { widgetRepository.getCurrentWeekFlow().first() }.getOrNull()
+            val week = runSuspendCatching { widgetRepository.getCurrentWeekFlow().first() }.getOrNull()
             _uiState.update {
                 it.copy(
                     isReady = true,
@@ -138,7 +139,7 @@ class WidgetTroubleshootViewModel(
         if (_uiState.value.busy) return
         viewModelScope.launch {
             _uiState.update { it.copy(busy = true) }
-            val synced = runCatching { widgetDataSynchronizer.syncNow() }.isSuccess
+            val synced = runSuspendCatching { widgetDataSynchronizer.syncNow() }.isSuccess
             val toast = when {
                 !synced -> WidgetTroubleshootToast.FAILED
                 _uiState.value.placedCount == 0 -> WidgetTroubleshootToast.NOTHING_PLACED

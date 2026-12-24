@@ -6,6 +6,7 @@ import com.shangkeschedule.data.model.CategoryLastSchool
 import com.shangkeschedule.data.model.SchoolCategoryTab
 import com.shangkeschedule.data.model.SchoolHistoryModel
 import com.shangkeschedule.data.repository.SchoolHistoryRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.data.repository.SchoolRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -87,7 +88,7 @@ class SchoolSelectionViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             _loadFailed.value = false
-            runCatching { schoolRepository.getSchools() }
+            runSuspendCatching { schoolRepository.getSchools() }
                 .onSuccess { schools ->
                     // 正常索引至少含一所学校：空结果说明索引未加载成功
                     _loadFailed.value = schools.isEmpty()

@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -146,6 +147,8 @@ fun AdapterSelectionScreen(
         loadFailed = false
         try {
             adapters = viewModel.adaptersWithFolders(schoolIds, currentTab)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             adapters = emptyList()
             loadFailed = true

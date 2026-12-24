@@ -443,6 +443,8 @@ class BackupViewModel(
             // 仅写入内存/中间流时保持 Idle，待目标文件实际写入并关闭成功后再标记 Success
             _uiState.update { it.copy(isBusy = false, testResult = TestResult.Idle) }
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.e(TAG, "本地导出失败", e)
             val exportFailMsg = getString(Res.string.backup_err_local_export_failed)
@@ -459,6 +461,8 @@ class BackupViewModel(
             if (fileSize <= 0L) throw Exception(getString(Res.string.backup_err_corrupted))
             if (fileSize > MAX_BACKUP_ZIP_BYTES) throw Exception(getString(Res.string.backup_err_local_zip_too_large))
             restoreFromZipFileLocked(tempZipPath)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             val errMsg = e.message ?: ""
             val failPrefix = getString(Res.string.backup_err_restore_failed_prefix, errMsg)
@@ -506,6 +510,8 @@ class BackupViewModel(
                 }
             }
             restoreFromZipFileLocked(tempZipPath)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             val errMsg = e.message ?: ""
             val failPrefix = getString(Res.string.backup_err_restore_failed_prefix, errMsg)

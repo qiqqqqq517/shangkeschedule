@@ -45,141 +45,116 @@ fun settingsToneColors(tone: SettingsEntryTone): SettingsToneColors = when (Loca
     AppThemePreset.IOS -> iosSettingsToneColors(tone)
 }
 
-// ---------------------------------------------------------------- 书卷（Claude）
+// ---------------------------------------------------------------- 书卷（藏书典籍）
 
-/** 书卷：淡彩底 + 同色系深色图标；深色下底色加深、前景提亮（取值与 v3.68.x 逐条一致）。 */
+/** 书卷：古典矿物淡彩底 + 同色深墨图标，10 个语义角色严格单射。 */
 @Composable
 private fun claudeSettingsToneColors(tone: SettingsEntryTone): SettingsToneColors {
     val isDark = LocalIsDarkTheme.current
     return if (isDark) when (tone) {
-        SettingsEntryTone.PURPLE -> SettingsToneColors(Color(0xFF2E2A44), Color(0xFFB7A8F5))
-        SettingsEntryTone.ORANGE -> SettingsToneColors(Color(0xFF3A2A1E), Color(0xFFE8A87A))
-        SettingsEntryTone.RED -> SettingsToneColors(Color(0xFF3A2220), Color(0xFFE88A87))
-        SettingsEntryTone.OLIVE -> SettingsToneColors(Color(0xFF2E3122), Color(0xFFB5C28F))
-        SettingsEntryTone.MATCHA -> SettingsToneColors(Color(0xFF263226), Color(0xFF9FCB9A))
-        SettingsEntryTone.PINK -> SettingsToneColors(Color(0xFF3A242C), Color(0xFFE898B3))
-        SettingsEntryTone.GREEN -> SettingsToneColors(Color(0xFF243021), Color(0xFF9EC89B))
-        SettingsEntryTone.BROWN -> SettingsToneColors(Color(0xFF332620), Color(0xFFC79A7E))
-        SettingsEntryTone.AMBER -> SettingsToneColors(Color(0xFF3A2D1B), Color(0xFFE8B07A))
-        SettingsEntryTone.GRAY -> SettingsToneColors(Color(0xFF2E2D28), Color(0xFFB5B3A8))
+        SettingsEntryTone.PURPLE -> SettingsToneColors(Color(0xFF2C2638), Color(0xFFC9B8EB))
+        SettingsEntryTone.ORANGE -> SettingsToneColors(Color(0xFF38281D), Color(0xFFEAB38A))
+        SettingsEntryTone.RED -> SettingsToneColors(Color(0xFF3B211F), Color(0xFFF09590))
+        SettingsEntryTone.OLIVE -> SettingsToneColors(Color(0xFF252B1E), Color(0xFFB9CE9C))
+        SettingsEntryTone.MATCHA -> SettingsToneColors(Color(0xFF1F2D22), Color(0xFF9FD1AA))
+        SettingsEntryTone.PINK -> SettingsToneColors(Color(0xFF362028), Color(0xFFE6A2BA))
+        SettingsEntryTone.GREEN -> SettingsToneColors(Color(0xFF1D2E27), Color(0xFF96D0B8))
+        SettingsEntryTone.BROWN -> SettingsToneColors(Color(0xFF30251F), Color(0xFFD4AA91))
+        SettingsEntryTone.AMBER -> SettingsToneColors(Color(0xFF342C1A), Color(0xFFE0C37C))
+        SettingsEntryTone.GRAY -> SettingsToneColors(Color(0xFF2B2A25), Color(0xFFC4C2B5))
     } else when (tone) {
-        SettingsEntryTone.PURPLE -> SettingsToneColors(Color(0xFFECE9FF), Color(0xFF7C6FD4))
-        SettingsEntryTone.ORANGE -> SettingsToneColors(Color(0xFFFBE6D8), Color(0xFFD97C3E))
-        SettingsEntryTone.RED -> SettingsToneColors(Color(0xFFFBE0DE), Color(0xFFD65450))
-        SettingsEntryTone.OLIVE -> SettingsToneColors(Color(0xFFE8ECD6), Color(0xFF7A8A4F))
-        SettingsEntryTone.MATCHA -> SettingsToneColors(Color(0xFFE0EFDA), Color(0xFF5F9A5A))
-        SettingsEntryTone.PINK -> SettingsToneColors(Color(0xFFFBE0E6), Color(0xFFD86485))
-        SettingsEntryTone.GREEN -> SettingsToneColors(Color(0xFFD9ECD3), Color(0xFF6BA368))
-        SettingsEntryTone.BROWN -> SettingsToneColors(Color(0xFFEAD7C9), Color(0xFF9A6B4E))
-        SettingsEntryTone.AMBER -> SettingsToneColors(Color(0xFFFBE6D0), Color(0xFFD98A3E))
-        SettingsEntryTone.GRAY -> SettingsToneColors(Color(0xFFE4E2D9), Color(0xFF7A786C))
+        SettingsEntryTone.PURPLE -> SettingsToneColors(Color(0xFFECE7F4), Color(0xFF4B3770))
+        SettingsEntryTone.ORANGE -> SettingsToneColors(Color(0xFFF5E7DC), Color(0xFF8A431C))
+        SettingsEntryTone.RED -> SettingsToneColors(Color(0xFFF6E2E0), Color(0xFF942823))
+        SettingsEntryTone.OLIVE -> SettingsToneColors(Color(0xFFE7ECE0), Color(0xFF46592D))
+        SettingsEntryTone.MATCHA -> SettingsToneColors(Color(0xFFE1EDE3), Color(0xFF2F5C3A))
+        SettingsEntryTone.PINK -> SettingsToneColors(Color(0xFFF4E3E9), Color(0xFF80304C))
+        SettingsEntryTone.GREEN -> SettingsToneColors(Color(0xFFE0ECE7), Color(0xFF245642))
+        SettingsEntryTone.BROWN -> SettingsToneColors(Color(0xFFEEE4DC), Color(0xFF6E432C))
+        SettingsEntryTone.AMBER -> SettingsToneColors(Color(0xFFF3EBD8), Color(0xFF735418))
+        SettingsEntryTone.GRAY -> SettingsToneColors(Color(0xFFE7E6E0), Color(0xFF4F4E42))
     }
 }
 
-// ---------------------------------------------------------------- 柔绘（Soft）
+// ---------------------------------------------------------------- 柔绘（晨雾青苔）
 
-/**
- * 柔绘：薄涂底 = 同色 16%（深色 22%）+ 同色图标。
- *
- * 语义角色 → 柔绘马卡龙档的对应关系（与原 `toSoftTone()` 逐条一致）：
- * PURPLE→LILAC、ORANGE→APRICOT、RED→CLAY、OLIVE→SAGE、MATCHA→FERN、PINK→ROSE、
- * GREEN→SAGE、GRAY→STEEL、AMBER→SAND、BROWN→COCOA。
- * 注：OLIVE 与 GREEN 在柔绘下同为 SAGE（柔绘色库比语义角色少一档），属主题色库容量
- * 而非角色折叠——角色本身仍是两个。
- */
+/** 柔绘：晨雾莫兰迪 16%（深色 22%）薄涂底 + 同色图标，10 个语义角色严格单射。 */
 @Composable
 private fun softSettingsToneColors(tone: SettingsEntryTone): SettingsToneColors {
     val isDark = LocalIsDarkTheme.current
     val fg = if (isDark) when (tone) {
-        SettingsEntryTone.PURPLE -> Color(0xFF9AA3DC) // LILAC
-        SettingsEntryTone.ORANGE -> Color(0xFFE0BB96) // APRICOT
-        SettingsEntryTone.RED -> Color(0xFFDDA0A0) // CLAY
-        // R3 单射性（2026-10-13）：OLIVE 原与 GREEN 同为 SAGE ⇒ 拆出独立「苔绿 MOSS」档，
-        // 10 个角色恢复一一对应。图标色 / 自身 22% 薄涂底实测 4.56:1（原 SAGE 4.66，基本持平）。
-        SettingsEntryTone.OLIVE -> Color(0xFFAEBE85) // MOSS（苔绿）
-        SettingsEntryTone.MATCHA -> Color(0xFFA8C0B8) // FERN
-        SettingsEntryTone.PINK -> Color(0xFFDBAAC0) // ROSE
-        SettingsEntryTone.GREEN -> Color(0xFF97C4A6) // SAGE
-        SettingsEntryTone.GRAY -> Color(0xFFA8B8D6) // STEEL
-        SettingsEntryTone.AMBER -> Color(0xFFE0CD9E) // SAND
-        SettingsEntryTone.BROWN -> Color(0xFFD6BFA8) // COCOA
+        SettingsEntryTone.PURPLE -> Color(0xFFC3B5E8)
+        SettingsEntryTone.ORANGE -> Color(0xFFEBB28F)
+        SettingsEntryTone.RED -> Color(0xFFE49E9E)
+        SettingsEntryTone.OLIVE -> Color(0xFF9BC4A2)
+        SettingsEntryTone.MATCHA -> Color(0xFFB2CF9B)
+        SettingsEntryTone.PINK -> Color(0xFFE0A4BA)
+        SettingsEntryTone.GREEN -> Color(0xFF86CEB6)
+        SettingsEntryTone.GRAY -> Color(0xFFA4BCC7)
+        SettingsEntryTone.AMBER -> Color(0xFFDFC27E)
+        SettingsEntryTone.BROWN -> Color(0xFFCBAE9B)
     } else when (tone) {
-        SettingsEntryTone.PURPLE -> Color(0xFF7C86C9) // LILAC
-        SettingsEntryTone.ORANGE -> Color(0xFFD9A97E) // APRICOT
-        SettingsEntryTone.RED -> Color(0xFFCC8A8A) // CLAY
-        SettingsEntryTone.OLIVE -> Color(0xFF8C9E5F) // MOSS（苔绿，同上：与 GREEN 去重）
-        SettingsEntryTone.MATCHA -> Color(0xFF8FA8A0) // FERN
-        SettingsEntryTone.PINK -> Color(0xFFC98FA8) // ROSE
-        SettingsEntryTone.GREEN -> Color(0xFF7BAE8C) // SAGE
-        SettingsEntryTone.GRAY -> Color(0xFF8FA0C4) // STEEL
-        SettingsEntryTone.AMBER -> Color(0xFFD8C089) // SAND
-        SettingsEntryTone.BROWN -> Color(0xFFC4A88F) // COCOA
+        SettingsEntryTone.PURPLE -> Color(0xFF6B5B95)
+        SettingsEntryTone.ORANGE -> Color(0xFFB86B43)
+        SettingsEntryTone.RED -> Color(0xFFA84E4E)
+        SettingsEntryTone.OLIVE -> Color(0xFF4D7052)
+        SettingsEntryTone.MATCHA -> Color(0xFF5F7A4D)
+        SettingsEntryTone.PINK -> Color(0xFF9E556F)
+        SettingsEntryTone.GREEN -> Color(0xFF2B6B5A)
+        SettingsEntryTone.GRAY -> Color(0xFF536770)
+        SettingsEntryTone.AMBER -> Color(0xFF8F7030)
+        SettingsEntryTone.BROWN -> Color(0xFF755644)
     }
     return SettingsToneColors(bg = fg.copy(alpha = if (isDark) 0.22f else 0.16f), fg = fg)
 }
 
-// ---------------------------------------------------------------- 通透（iOS 26）
+// ---------------------------------------------------------------- 通透（冰川晴空）
 
-/**
- * 通透：实色系统色徽章 + **白色**图标（iOS 设置 App 的标准画法）。
- *
- * 语义角色 → Apple 系统色的对应关系（与原 `toIosTone()` 逐条一致）：
- * PURPLE→systemPurple、ORANGE→systemOrange、RED→systemRed、OLIVE→systemTeal、
- * MATCHA→systemGreen、PINK→systemPink、GREEN→systemGreen、GRAY→systemGray、
- * AMBER→systemYellow、BROWN→systemGray。
- */
+/** 通透：冰川宝石实色徽章（浅色白图标 / 深色深蓝黑图标），10 个语义角色严格单射。 */
 @Composable
 private fun iosSettingsToneColors(tone: SettingsEntryTone): SettingsToneColors {
     val isDark = LocalIsDarkTheme.current
     val bg = if (isDark) when (tone) {
-        SettingsEntryTone.PURPLE -> Color(0xFFBF5AF2) // systemPurple (dark)
-        SettingsEntryTone.ORANGE -> Color(0xFFFF9F0A) // systemOrange (dark)
-        SettingsEntryTone.RED -> Color(0xFFFF453A) // systemRed (dark)
-        SettingsEntryTone.OLIVE -> Color(0xFF64D2FF) // systemTeal (dark)
-        // R3 单射性（2026-10-13）：MATCHA 原与 GREEN 同为 systemGreen、BROWN 原与 GRAY
-        // 同为 systemGray ⇒ 两组角色撞色，入口身份信息丢失。改取 Apple 系统色中尚未
-        // 使用的 systemMint / systemBrown，10 个角色恢复一一对应。
-        SettingsEntryTone.MATCHA -> Color(0xFF63E6E2) // systemMint (dark)
-        SettingsEntryTone.PINK -> Color(0xFFFF375F) // systemPink (dark)
-        SettingsEntryTone.GREEN -> Color(0xFF30D158) // systemGreen (dark)
-        SettingsEntryTone.GRAY -> Color(0xFF98989D) // systemGray (dark)
-        SettingsEntryTone.AMBER -> Color(0xFFFFD60A) // systemYellow (dark)
-        SettingsEntryTone.BROWN -> Color(0xFFAC8E68) // systemBrown (dark)
+        SettingsEntryTone.PURPLE -> Color(0xFFA78BFA)
+        SettingsEntryTone.ORANGE -> Color(0xFFFB923C)
+        SettingsEntryTone.RED -> Color(0xFFF87171)
+        SettingsEntryTone.OLIVE -> Color(0xFF2DD4BF)
+        SettingsEntryTone.MATCHA -> Color(0xFF4ADE80)
+        SettingsEntryTone.PINK -> Color(0xFFF472B6)
+        SettingsEntryTone.GREEN -> Color(0xFF60A5FA)
+        SettingsEntryTone.GRAY -> Color(0xFF94A3B8)
+        SettingsEntryTone.AMBER -> Color(0xFFFACC15)
+        SettingsEntryTone.BROWN -> Color(0xFFC89A7B)
     } else when (tone) {
-        SettingsEntryTone.PURPLE -> Color(0xFFAF52DE) // systemPurple
-        SettingsEntryTone.ORANGE -> Color(0xFFFF9500) // systemOrange
-        SettingsEntryTone.RED -> Color(0xFFFF3B30) // systemRed
-        SettingsEntryTone.OLIVE -> Color(0xFF30B0C7) // systemTeal
-        SettingsEntryTone.MATCHA -> Color(0xFF00C7BE) // systemMint（同上：与 GREEN 去重）
-        SettingsEntryTone.PINK -> Color(0xFFFF2D55) // systemPink
-        SettingsEntryTone.GREEN -> Color(0xFF34C759) // systemGreen
-        SettingsEntryTone.GRAY -> Color(0xFF8E8E93) // systemGray
-        SettingsEntryTone.AMBER -> Color(0xFFF7C600) // systemYellow（浅底上压暗一档保证白图标可读）
-        SettingsEntryTone.BROWN -> Color(0xFFA2845E) // systemBrown（同上：与 GRAY 去重）
+        SettingsEntryTone.PURPLE -> Color(0xFF6B4CE6)
+        SettingsEntryTone.ORANGE -> Color(0xFFB84F0F)
+        SettingsEntryTone.RED -> Color(0xFFC92A2A)
+        SettingsEntryTone.OLIVE -> Color(0xFF0F766E)
+        SettingsEntryTone.MATCHA -> Color(0xFF15803D)
+        SettingsEntryTone.PINK -> Color(0xFFC2255C)
+        SettingsEntryTone.GREEN -> Color(0xFF0B57D0)
+        SettingsEntryTone.GRAY -> Color(0xFF526071)
+        SettingsEntryTone.AMBER -> Color(0xFF8A5205)
+        SettingsEntryTone.BROWN -> Color(0xFF7C4D33)
     }
-    return SettingsToneColors(bg = bg, fg = Color.White)
+    val fg = if (isDark) Color(0xFF0A101C) else Color.White
+    return SettingsToneColors(bg = bg, fg = fg)
 }
 
-/**
- * 通透身份行头像渐变：systemBlue → systemPurple。
- *
- * 该色对**不参与** [SettingsEntryTone]（身份行不是列表条目），随主题身份行一起取用。
- */
+/** 通透身份行头像渐变：钴蓝定稿渐变。 */
 @Composable
 fun iosAvatarGradientColors(): List<Color> = if (LocalIsDarkTheme.current) {
-    listOf(Color(0xFF0A84FF), Color(0xFFBF5AF2))
+    listOf(Color(0xFF2149B0), Color(0xFF3567D4))
 } else {
-    listOf(Color(0xFF007AFF), Color(0xFFAF52DE))
+    listOf(Color(0xFF2558E0), Color(0xFF4B7DF0))
 }
 
-/**
- * 柔绘身份行头像渐变：LILAC@85% → MAUVE@75% 双色晕染（不用实色渐变，保留薄涂感）。
- */
+/** 柔绘身份行头像渐变：晨雾青苔 → 干花陶粉双色柔晕。 */
 @Composable
 fun softAvatarGradientColors(): List<Color> {
     val isDark = LocalIsDarkTheme.current
     return listOf(
-        (if (isDark) Color(0xFF9AA3DC) else Color(0xFF7C86C9)).copy(alpha = 0.85f),
-        (if (isDark) Color(0xFFB3ACCF) else Color(0xFF9A93B8)).copy(alpha = 0.75f)
+        (if (isDark) Color(0xFF86CEB6) else Color(0xFF2B6B5A)).copy(alpha = 0.88f),
+        (if (isDark) Color(0xFFDFA496) else Color(0xFFA6685B)).copy(alpha = 0.78f)
     )
 }

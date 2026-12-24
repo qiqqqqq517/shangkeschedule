@@ -20,6 +20,7 @@ import com.shangkeschedule.service.notification.morning.MorningAlarmDisableClean
 import com.shangkeschedule.service.notification.alarm.ForegroundGate
 import com.shangkeschedule.service.notification.schedule.NotificationScheduler
 import com.shangkeschedule.service.notification.schedule.NotificationSyncWorker
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
 import com.shangkeschedule.widget.WorkManagerHelper
 import com.shangkeschedule.widget.updateAllWidgets
 import kotlinx.coroutines.CancellationException
@@ -66,7 +67,9 @@ class SyncManager(
     private val courseTableDao: CourseTableDao
 ) {
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(
+        Dispatchers.IO + SupervisorJob() + appCoroutineExceptionHandler("SyncManager")
+    )
     @Volatile
     private var webDavAutoSyncEnabled = false
 

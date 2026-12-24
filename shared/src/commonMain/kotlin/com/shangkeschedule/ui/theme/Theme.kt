@@ -133,11 +133,10 @@ fun ShangKeScheduleTheme(
     // 通透 IosBlueLight / IosBlueDark、柔绘 SoftPrimaryLight / #9AA3DC），原
     // `primary = colorScheme.primary` 是恒等覆盖，删除后 token 成为 primary 的**唯一来源**
     // （规范 R4 单源），视觉零变化。
+    // 保留各主题精心设计的双色渐变（gradientStart/End）与底栏选中胶囊（navSelectedBg），
+    // 不再用 primary.copy(alpha = 0.82f) 抹平三套主题的双色气质。
     val syncedTokens = styledTokens.copy(
-        primarySoft = colorScheme.primaryContainer,
-        gradientStart = colorScheme.primary,
-        gradientEnd = colorScheme.primary.copy(alpha = 0.82f),
-        navSelectedBg = colorScheme.primary.copy(alpha = if (darkTheme) 0.22f else 0.14f)
+        primarySoft = colorScheme.primaryContainer
     )
     val styledScheme = colorScheme.withAppSurfaces(syncedTokens)
 

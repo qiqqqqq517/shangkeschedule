@@ -4,22 +4,11 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Bundle
-import kotlinx.coroutines.CoroutineScope
+import android.util.Log
+import com.shangkeschedule.service.launchAsync
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 abstract class ScheduledWidgetProvider : AppWidgetProvider() {
-
-    /**
-     * 渲染链路移出主线程（v3.66.3）。
-     *
-     * 原实现为 `Dispatchers.Main.immediate`，使 DB 读取、4 组 RemoteViews 构造以及组间
-     * 3 次 300ms 节流全部压在主线程上；而 `goAsync()` 只提供约 10s 预算，主线程一旦被阻塞
-     * 就会直接拖慢刷新甚至被系统掐断。渲染本身不触碰任何 View（只构造 RemoteViews 描述对象），
-     * 因此放在 Default 上是安全的。
-     */
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         // 系统会给 8 个 receiver 同时各发一次 onUpdate；标为 SYSTEM_NUDGE 以便与正在进行的
@@ -52,14 +41,25 @@ abstract class ScheduledWidgetProvider : AppWidgetProvider() {
         WorkManagerHelper.onWidgetDisabled(context)
     }
 
+    /**
+     * 渲染链路移出主线程（v3.66.3）。
+     *
+     * 原实现为 `Dispatchers.Main.immediate`，使 DB 读取、4 组 RemoteViews 构造以及组间
+     * 3 次 300ms 节流全部压在主线程上；而 `goAsync()` 只提供约 10s 预算，主线程一旦被阻塞
+     * 就会直接拖慢刷新甚至被系统掐断。渲染本身不触碰任何 View（只构造 RemoteViews 描述对象），
+     * 因此放在 Default 上是安全的；现统一委托给 `launchAsync` 管理 `goAsync()` 回收与异常边界。
+     */
     private fun refreshInBackground(context: Context, reason: WidgetRefreshReason) {
-        val pendingResult = goAsync()
-        scope.launch {
-            try {
-                updateAllWidgets(context, reason)
-            } finally {
-                pendingResult.finish()
-            }
+        launchAsync(
+            tag = TAG,
+            dispatcher = Dispatchers.Default,
+            onError = { error -> Log.e(TAG, "桌面小组件刷新失败", error) }
+        ) {
+            updateAllWidgets(context, reason)
         }
+    }
+
+    private companion object {
+        const val TAG = "ScheduledWidgetProvider"
     }
 }

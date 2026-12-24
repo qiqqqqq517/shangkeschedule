@@ -254,8 +254,7 @@ fun ThemeSettingsScreen(
     }
 
     // 切换主题确认对话框：防止误操作覆盖个性化配置
-    if (pendingThemePreset != null) {
-        val targetPreset = pendingThemePreset!!
+    pendingThemePreset?.let { targetPreset ->
         AppAlertDialog(
             onDismissRequest = { pendingThemePreset = null },
             title = { Text(stringResource(Res.string.appearance_switch_title)) },
@@ -321,7 +320,8 @@ fun ScheduleStyleSettingsScreen(
         )
     )
 
-    if (showCropper && loadedBitmap != null) {
+    val bitmapToCrop = loadedBitmap
+    if (showCropper && bitmapToCrop != null) {
         val containerSize = LocalWindowInfo.current.containerSize
         val screenAspectRatio = if (containerSize.height > 0) {
             containerSize.width.toFloat() / containerSize.height.toFloat()
@@ -329,7 +329,7 @@ fun ScheduleStyleSettingsScreen(
             1f
         }
         ImageCropper(
-            imageBitmap = loadedBitmap!!,
+            imageBitmap = bitmapToCrop,
             aspectRatio = screenAspectRatio,
             onCropConfirmed = { bytes ->
                 styleViewModel.saveCroppedWallpaper(bytes)

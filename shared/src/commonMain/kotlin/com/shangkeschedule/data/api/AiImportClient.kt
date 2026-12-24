@@ -366,6 +366,7 @@ class AiImportClient {
                     setBody(requestJson)
                 }
             } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
                 return@withContext AiRecognitionResult.Failure(
                     kind = AiFailureKind.NETWORK,
                     detail = t.message.orEmpty(),
@@ -375,6 +376,7 @@ class AiImportClient {
             val body = try {
                 readBounded(response)
             } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
                 return@withContext AiRecognitionResult.Failure(
                     kind = AiFailureKind.NETWORK,
                     detail = t.message.orEmpty(),

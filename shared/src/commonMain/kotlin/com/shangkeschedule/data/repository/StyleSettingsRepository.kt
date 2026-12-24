@@ -13,6 +13,8 @@ import com.shangkeschedule.data.model.schedule_style.ScheduleModeProto
 import com.shangkeschedule.data.model.toCompose
 import com.shangkeschedule.data.model.toProto
 import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.appCoroutineExceptionHandler
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -115,6 +117,74 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0xFFFFD8D8), Color(0xFF8C1D18)),
         DualColor(Color(0xFFE3F2E9), Color(0xFF1B5E20)),
     ) to AppThemePreset.IOS,
+    // 「通透」旧 12 色（v4.84.0）：视觉重构后迁移至新低饱和高对比色板
+    listOf(
+        DualColor(Color(0xFF2165A6), Color(0xFF8ABCED)),
+        DualColor(Color(0xFF2F715C), Color(0xFF91C9AE)),
+        DualColor(Color(0xFF86561D), Color(0xFFE0BB86)),
+        DualColor(Color(0xFF65578D), Color(0xFFC0B1E1)),
+        DualColor(Color(0xFFAE4449), Color(0xFFE6A0A5)),
+        DualColor(Color(0xFF945071), Color(0xFFDBAAC2)),
+        DualColor(Color(0xFF276C87), Color(0xFF9CCBDD)),
+        DualColor(Color(0xFF465C99), Color(0xFFADBCE8)),
+        DualColor(Color(0xFF7C601F), Color(0xFFD8C188)),
+        DualColor(Color(0xFF765438), Color(0xFFD1AE91)),
+        DualColor(Color(0xFF28777C), Color(0xFF90CED1)),
+        DualColor(Color(0xFF5C6772), Color(0xFFB1BEC9)),
+    ) to AppThemePreset.IOS,
+    // 「通透」冰川晴空草稿 12 色 → 迁移回定稿钴蓝低饱和 12 色
+    listOf(
+        DualColor(Color(0xFFE3EEFF), Color(0xFF132542)),
+        DualColor(Color(0xFFDCF3F7), Color(0xFF0F2A33)),
+        DualColor(Color(0xFFE0F4EC), Color(0xFF102921)),
+        DualColor(Color(0xFFFCEEE0), Color(0xFF2F2014)),
+        DualColor(Color(0xFFEFEAFF), Color(0xFF211A36)),
+        DualColor(Color(0xFFFAF1D9), Color(0xFF2B2412)),
+        DualColor(Color(0xFFFCE8E8), Color(0xFF311819)),
+        DualColor(Color(0xFFFBE7F3), Color(0xFF2E1726)),
+        DualColor(Color(0xFFE5F0E2), Color(0xFF182615)),
+        DualColor(Color(0xFFE4F2F0), Color(0xFF122726)),
+        DualColor(Color(0xFFF4ECE6), Color(0xFF291E18)),
+        DualColor(Color(0xFFE8EEF5), Color(0xFF1A222E)),
+    ) to AppThemePreset.IOS,
+    // 「柔绘」旧雾紫 12 色（晨雾青苔焕新前）→ 迁移至新版 SOFT 12 色
+    listOf(
+        DualColor(Color(0xFF73548F), Color(0xFFD1B2E7)),
+        DualColor(Color(0xFF537460), Color(0xFFA6C9B1)),
+        DualColor(Color(0xFF90643E), Color(0xFFE0BB96)),
+        DualColor(Color(0xFF91566F), Color(0xFFDBAAC0)),
+        DualColor(Color(0xFF4E7186), Color(0xFFA6C9DA)),
+        DualColor(Color(0xFF6C5C82), Color(0xFFC2B3D3)),
+        DualColor(Color(0xFF80662F), Color(0xFFD8C28E)),
+        DualColor(Color(0xFF925353), Color(0xFFE1AAAA)),
+        DualColor(Color(0xFF4E7369), Color(0xFFA7C9BD)),
+        DualColor(Color(0xFF685185), Color(0xFFC6B2DE)),
+        DualColor(Color(0xFF7E5E46), Color(0xFFD6BFA8)),
+        DualColor(Color(0xFF4F6486), Color(0xFFAEBFDC)),
+    ) to AppThemePreset.SOFT,
+    // 「书卷」旧 0x59 环绕 20 色（藏书典籍矿物色焕新前）→ 迁移至新版 CLAUDE 20 色
+    listOf(
+        DualColor(Color(0x59913030), Color(0xFFD04343)),
+        DualColor(Color(0x59EE4B04), Color(0xFF9B4A27)),
+        DualColor(Color(0x59FFA51D), Color(0xFFD09843)),
+        DualColor(Color(0x59E5DA76), Color(0xFF9B8F27)),
+        DualColor(Color(0x595E7502), Color(0xFFB4D043)),
+        DualColor(Color(0x5988F31E), Color(0xFF619B27)),
+        DualColor(Color(0x596BAF5B), Color(0xFF5FD043)),
+        DualColor(Color(0x5926FF3B), Color(0xFF279B32)),
+        DualColor(Color(0x5902B048), Color(0xFF43D07C)),
+        DualColor(Color(0x5901593F), Color(0xFF279B78)),
+        DualColor(Color(0x591EC0C0), Color(0xFF43D0D0)),
+        DualColor(Color(0x596FD4FF), Color(0xFF27789B)),
+        DualColor(Color(0x590062F1), Color(0xFF437CD0)),
+        DualColor(Color(0x594A5191), Color(0xFF27329B)),
+        DualColor(Color(0x59968CBC), Color(0xFF5F43D0)),
+        DualColor(Color(0x598F39E6), Color(0xFF61279B)),
+        DualColor(Color(0x59E478FF), Color(0xFFB443D0)),
+        DualColor(Color(0x59F5CEF1), Color(0xFF9B278F)),
+        DualColor(Color(0x59D50D85), Color(0xFFD04398)),
+        DualColor(Color(0x59EF628D), Color(0xFF9B274A)),
+    ) to AppThemePreset.CLAUDE,
 )
 
 /**
@@ -127,6 +197,8 @@ object ScheduleStyleSerializer : OkioSerializer<ScheduleGridStyleProto> {
     override suspend fun readFrom(source: BufferedSource): ScheduleGridStyleProto {
         return try {
             ScheduleGridStyleProto.ADAPTER.decode(source)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             // 样式损坏回落默认值时必须留痕（v3.54.0）：否则「用户样式丢失」类反馈无从定位
             AppLog.e("ScheduleStyleSerializer", "课表样式数据损坏，已回落默认样式", e)
@@ -189,7 +261,9 @@ class StyleSettingsRepository(
     private val styleCache = MutableStateFlow<ScheduleGridStyle?>(null)
 
     /** 仓库私有作用域：替代 GlobalScope，生命周期仍为进程级单例，但可测试、可追踪。 */
-    private val preloadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val preloadScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + appCoroutineExceptionHandler("StyleSettingsRepository")
+    )
 
     /** 停止缓存预热与共享流，再释放底层数据源。 */
     internal suspend fun close() { preloadScope.coroutineContext[Job]?.cancelAndJoin() }
@@ -203,8 +277,11 @@ class StyleSettingsRepository(
                     .map { it.toCompose(currentPaletteFallback()) }
                     .first()
                 styleCache.value = current
-            } catch (_: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 // 预热失败，后续仍可从 dataStore 读取
+                AppLog.i("StyleSettingsRepository", "预热样式缓存失败，后续从 DataStore 读取", e)
             }
         }
     }
@@ -260,7 +337,7 @@ class StyleSettingsRepository(
     /**
      * 将还原的字节数组与本地壁纸路径合并后写入 DataStore。
      */
-    suspend fun restoreRawStyleBytes(bytes: ByteArray): Result<Unit> = runCatching {
+    suspend fun restoreRawStyleBytes(bytes: ByteArray): Result<Unit> = runSuspendCatching {
         val backupProto = ScheduleGridStyleProto.ADAPTER.decode(bytes)
         // N3：**读-改-写必须在同一个 updateData 块内**。
         // 旧实现先在块外 `dataStore.data.first()` 取当前值、再在块内整体写入 finalProto ⇒

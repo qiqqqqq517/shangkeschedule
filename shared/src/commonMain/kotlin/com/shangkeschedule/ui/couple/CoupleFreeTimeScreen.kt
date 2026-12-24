@@ -3,6 +3,7 @@ package com.shangkeschedule.ui.couple
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -72,8 +73,7 @@ import shangkeschedule.shared.generated.resources.week_days_full_names
  * 复习/约自习场景：双方课表都在本机，选定一个周次后把两张表的占用合并，
  * 列出**双方都没课、且不少于 30 分钟**的时间段，可一键复制发出去。
  *
- * 关于「共同空闲」的语义边界（不夸大）：课表里的课 ≠ 一个人的全部时间安排，
- * 结果只代表「两张课表上都没排课」，界面上只用「都没课」的说法，不写「都有空」。
+ * 语义边界：结果只代表「两张课表上都没排课」，界面只用「都没课」的说法，不写「都有空」。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,7 +82,6 @@ fun CoupleFreeTimeScreen(
     viewModel: CoupleFreeTimeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scrollState = rememberScrollState()
     val weekDays = stringArrayResource(Res.array.week_days_full_names)
     var showWeekPicker by remember { mutableStateOf(false) }
 
@@ -107,99 +106,16 @@ fun CoupleFreeTimeScreen(
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = appSpacing().pageHorizontal),
-            verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
-        ) {
-            when {
-                !uiState.isReady -> Unit
-
-                !uiState.hasCoupleTable -> {
-                    AppSectionHeader(text = stringResource(Res.string.couple_free_no_couple))
-                    AppEmptyState(hint = stringResource(Res.string.couple_free_no_couple_desc))
-                }
-
-                else -> {
-                    // --- 周次 + 数据来源 ---
-                    SectionCard {
-                        SettingItem(
-                            title = stringResource(Res.string.couple_free_week_item),
-                            subtitle = weekLabel(uiState),
-                            leadingIcon = vectorResource(Res.drawable.schedule_24px),
-                            onClick = { showWeekPicker = true }
-                        )
-                        SectionDivider()
-                        SettingItem(
-                            title = stringResource(
-                                Res.string.couple_free_source_format,
-                                uiState.selfTableName,
-                                uiState.selfCourseCount,
-                                uiState.coupleTableName,
-                                uiState.coupleCourseCount
-                            ),
-                            subtitle = stringResource(
-                                Res.string.couple_free_window_format,
-                                CoupleFreeTimeCalculator.formatMinutes(uiState.windowStartMinutes),
-                                CoupleFreeTimeCalculator.formatMinutes(uiState.windowEndMinutes)
-                            ),
-                            onClick = null,
-                            trailingContent = {}
-                        )
-                    }
-
-                    // --- 结果 ---
-                    if (uiState.days.isEmpty()) {
-                        AppEmptyState(hint = stringResource(Res.string.couple_free_empty))
-                    } else {
-                        uiState.days.forEach { day ->
-                            AppSectionHeader(text = weekDays.getOrNull(day.day - 1).orEmpty())
-                            SectionCard {
-                                day.blocks.forEachIndexed { index, block ->
-                                    if (index > 0) SectionDivider()
-                                    SettingItem(
-                                        title = "${CoupleFreeTimeCalculator.formatMinutes(block.startMinutes)}" +
-                                            "–${CoupleFreeTimeCalculator.formatMinutes(block.endMinutes)}",
-                                        subtitle = stringResource(
-                                            Res.string.couple_free_duration_format,
-                                            block.durationMinutes
-                                        ),
-                                        onClick = null,
-                                        trailingContent = {}
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // --- 复制 ---
-                    SectionCard {
-                        SettingItem(
-                            title = stringResource(Res.string.couple_free_copy),
-                            subtitle = stringResource(Res.string.couple_free_copy_desc),
-                            leadingIcon = vectorResource(Res.drawable.content_copy_24px),
-                            onClick = {
-                                val text = buildCopyText(copyTitle, weekDays, uiState.days, copyListSeparator)
-                                ToastManager.show(
-                                    if (copyToClipboard(text)) toastCopied else toastCopyFailed
-                                )
-                            }
-                        )
-                    }
-
-                    // 阈值说明放页尾：说明「为什么只列这些」，不占结果区注意力
-                    Text(
-                        text = stringResource(Res.string.couple_free_min_duration_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = appColors().textSecondary,
-                        modifier = Modifier.padding(start = 4.dp, bottom = appSpacing().listGap)
-                    )
-                }
+        CoupleFreeTimeContent(
+            innerPadding = innerPadding,
+            uiState = uiState,
+            weekDays = weekDays,
+            onOpenWeekPicker = { showWeekPicker = true },
+            onCopyClick = {
+                val text = buildCopyText(copyTitle, weekDays, uiState.days, copyListSeparator)
+                ToastManager.show(if (copyToClipboard(text)) toastCopied else toastCopyFailed)
             }
-        }
+        )
     }
 
     if (showWeekPicker) {
@@ -212,6 +128,124 @@ fun CoupleFreeTimeScreen(
                 showWeekPicker = false
                 viewModel.selectWeek(week)
             }
+        )
+    }
+}
+
+@Composable
+private fun CoupleFreeTimeContent(
+    innerPadding: PaddingValues,
+    uiState: CoupleFreeTimeUiState,
+    weekDays: List<String>,
+    onOpenWeekPicker: () -> Unit,
+    onCopyClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = appSpacing().pageHorizontal),
+        verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
+    ) {
+        if (!uiState.isReady) return@Column
+        if (!uiState.hasCoupleTable) {
+            AppSectionHeader(text = stringResource(Res.string.couple_free_no_couple))
+            AppEmptyState(hint = stringResource(Res.string.couple_free_no_couple_desc))
+            return@Column
+        }
+
+        CoupleFreeSummaryCard(uiState = uiState, onOpenWeekPicker = onOpenWeekPicker)
+        CoupleFreeResultsList(days = uiState.days, weekDays = weekDays)
+        CoupleFreeCopyCard(onCopyClick = onCopyClick)
+
+        // 阈值说明放页尾：说明「为什么只列这些」，不占结果区注意力
+        Text(
+            text = stringResource(Res.string.couple_free_min_duration_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = appColors().textSecondary,
+            modifier = Modifier.padding(start = 4.dp, bottom = appSpacing().listGap)
+        )
+    }
+}
+
+@Composable
+private fun CoupleFreeSummaryCard(
+    uiState: CoupleFreeTimeUiState,
+    onOpenWeekPicker: () -> Unit
+) {
+    SectionCard {
+        SettingItem(
+            title = stringResource(Res.string.couple_free_week_item),
+            subtitle = weekLabel(uiState),
+            leadingIcon = vectorResource(Res.drawable.schedule_24px),
+            onClick = onOpenWeekPicker
+        )
+        SectionDivider()
+        SettingItem(
+            title = stringResource(
+                Res.string.couple_free_source_format,
+                uiState.selfTableName,
+                uiState.selfCourseCount,
+                uiState.coupleTableName,
+                uiState.coupleCourseCount
+            ),
+            subtitle = stringResource(
+                Res.string.couple_free_window_format,
+                CoupleFreeTimeCalculator.formatMinutes(uiState.windowStartMinutes),
+                CoupleFreeTimeCalculator.formatMinutes(uiState.windowEndMinutes)
+            ),
+            onClick = null,
+            trailingContent = {}
+        )
+    }
+}
+
+@Composable
+private fun CoupleFreeResultsList(
+    days: List<DayFreeTime>,
+    weekDays: List<String>
+) {
+    if (days.isEmpty()) {
+        AppEmptyState(hint = stringResource(Res.string.couple_free_empty))
+        return
+    }
+    days.forEach { day ->
+        CoupleFreeDaySection(day = day, dayLabel = weekDays.getOrNull(day.day - 1).orEmpty())
+    }
+}
+
+@Composable
+private fun CoupleFreeDaySection(
+    day: DayFreeTime,
+    dayLabel: String
+) {
+    AppSectionHeader(text = dayLabel)
+    SectionCard {
+        day.blocks.forEachIndexed { index, block ->
+            if (index > 0) SectionDivider()
+            SettingItem(
+                title = "${CoupleFreeTimeCalculator.formatMinutes(block.startMinutes)}" +
+                    "–${CoupleFreeTimeCalculator.formatMinutes(block.endMinutes)}",
+                subtitle = stringResource(
+                    Res.string.couple_free_duration_format,
+                    block.durationMinutes
+                ),
+                onClick = null,
+                trailingContent = {}
+            )
+        }
+    }
+}
+
+@Composable
+private fun CoupleFreeCopyCard(onCopyClick: () -> Unit) {
+    SectionCard {
+        SettingItem(
+            title = stringResource(Res.string.couple_free_copy),
+            subtitle = stringResource(Res.string.couple_free_copy_desc),
+            leadingIcon = vectorResource(Res.drawable.content_copy_24px),
+            onClick = onCopyClick
         )
     }
 }
@@ -251,8 +285,7 @@ private fun buildCopyText(
 /**
  * 周次选择对话框。
  *
- * 周数上限取本人课表的 `semesterTotalWeeks`（两边学期周数不一致时以本人表为准，
- * 因为「共同空闲」是给自己看的）。当前自然周用主色标出，方便一眼回到本周。
+ * 周数上限取本人课表的 `semesterTotalWeeks`，当前自然周用主色标出，方便一眼回到本周。
  */
 @Composable
 private fun CoupleFreeWeekPickerDialog(

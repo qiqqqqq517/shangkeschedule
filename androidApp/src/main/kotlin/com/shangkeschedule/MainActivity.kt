@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.shangkeschedule.tool.runSuspendCatching
 import androidx.lifecycle.repeatOnLifecycle
 import android.util.Log
 import com.shangkeschedule.data.model.RefreshRateMode
@@ -156,9 +157,9 @@ class MainActivity : AppCompatActivity(), KoinComponent {
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch {
-            runCatching {
+            runSuspendCatching {
                 val settings = appSettingsRepository.getAppSettingsOnce()
-                if (!settings.morningAlarmEnabled) return@runCatching
+                if (!settings.morningAlarmEnabled) return@runSuspendCatching
 
                 val now = Clock.System.now()
                     .toLocalDateTime(TimeZone.currentSystemDefault())

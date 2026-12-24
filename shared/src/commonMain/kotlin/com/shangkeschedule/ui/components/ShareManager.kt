@@ -19,7 +19,7 @@ expect val isShareDialogSupported: Boolean
 /**
  * 平台底层文件分享执行逻辑
  */
-expect fun platformShareFile(filePath: String, mimeType: String)
+expect fun platformShareFile(filePath: String, mimeType: String, chooserTitle: String)
 
 /**
  * 分享「一段文本 + 一个文件附件」（意见反馈的截图附件用，v4.66.0）。
@@ -34,7 +34,8 @@ expect fun platformShareTextWithFile(
     subject: String,
     text: String,
     filePath: String,
-    mimeType: String
+    mimeType: String,
+    chooserTitle: String
 )
 
 /**
@@ -48,6 +49,7 @@ fun ShareDialog(
 ) {
     if (!isShareDialogSupported) return
 
+    val shareTitle = stringResource(Res.string.action_share)
     AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.dialog_title_file_saved)) },
@@ -55,9 +57,9 @@ fun ShareDialog(
         confirmButton = {
             // 统一操作区：取消灰字 + 分享主色胶囊（AppDialogActions）
             AppDialogActions(
-                confirmText = stringResource(Res.string.action_share),
+                confirmText = shareTitle,
                 onConfirm = {
-                    platformShareFile(filePath, mimeType)
+                    platformShareFile(filePath, mimeType, shareTitle)
                     onDismiss()
                 },
                 dismissText = stringResource(Res.string.action_cancel),

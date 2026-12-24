@@ -88,18 +88,13 @@ IDENTITY_REVIEWED = {
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.CLAUDE -> ClaudeTodaySkin"): 1,
     # 2) 取数据：主题名称文案
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/feedback/FeedbackScreen.kt", "FeedbackScreen", "LocalThemePreset", "val themeLabel = stringResource(LocalThemePreset.current.labelRes)"): 1,
-    # 3) 算法参数：色块条带/实底策略
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/components/CourseBlock.kt", "CourseBlock", "LocalThemePreset", "val themePreset = LocalThemePreset.current"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/components/CourseBlockColorUtil.kt", "resolveCourseBlockColors", "AppThemePreset.", "val isStripTheme = themePreset == AppThemePreset.IOS || themePreset == AppThemePreset.SOFT"): 1,
+    # 3) 算法参数：已全部收口为 AppCourseBlockTokens.palette，无需 IDENTITY_REVIEWED 豁免
     # 4) 枚举遍历 / 数据模型 / 参数透传
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/settings/appearance/AppearanceSettingsScreen.kt", "AppearancePresetSelector", "AppThemePreset.", "AppThemePreset.entries.forEach { preset ->"): 1,
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", "ThemeShareUiState", "AppThemePreset.", "val preset: AppThemePreset = AppThemePreset.default,"): 1,
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", "apply", "AppThemePreset.", "appSettingsRepository.updateThemePreset(AppThemePreset.fromString(content.preset))"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/schedule/WeeklyScheduleScreen.kt", "ScheduleListViewBlock", "LocalThemePreset", "themePreset = LocalThemePreset.current,"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/settings/coursemanagement/CourseInstanceListScreen.kt", "CourseInstanceCard", "LocalThemePreset", "themePreset = LocalThemePreset.current,"): 1,
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayScheduleScreen", "LocalThemePreset", "val themePreset = LocalThemePreset.current"): 1,
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "LocalThemePreset", "val themePreset = presetOverride ?: LocalThemePreset.current"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayTomorrowCard", "LocalThemePreset", "themePreset = LocalThemePreset.current"): 1,
 }
 
 _DECL_START_RE = re.compile(

@@ -4,10 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import kotlinx.coroutines.CoroutineScope
+import com.shangkeschedule.service.launchAsync
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 /**
  * 应用升级广播接收器。
@@ -27,26 +25,23 @@ class WidgetPackageReplacedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
 
-        val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            try {
-                Log.d("WidgetPackageReplaced", "应用已升级，立即刷新全部小组件...")
+        launchAsync(
+            tag = "WidgetPackageReplaced",
+            dispatcher = Dispatchers.Default,
+            onError = { e -> Log.e("WidgetPackageReplaced", "升级后刷新小组件失败", e) }
+        ) {
+            Log.d("WidgetPackageReplaced", "应用已升级，立即刷新全部小组件...")
 
-                // 升级会清除本应用的 AlarmManager 闹钟（系统按「强制停止」语义处理更新），
-                // 跨天锚点因此不会自己回来 —— 重挂一次，否则升级后首次跨天就不翻页了
-                // （v4.81.2）。与 onEnabled 一样只在桌面确有组件时挂。
-                runCatching {
-                    if (WorkManagerHelper.hasAnyWidget(context.applicationContext)) {
-                        WidgetDayBoundaryAlarmScheduler(context.applicationContext).schedule()
-                    }
-                }.onFailure { Log.e("WidgetPackageReplaced", "升级后重挂跨天锚点失败", it) }
+            // 升级会清除本应用的 AlarmManager 闹钟（系统按「强制停止」语义处理更新），
+            // 跨天锚点因此不会自己回来 —— 重挂一次，否则升级后首次跨天就不翻页了
+            // （v4.81.2）。与 onEnabled 一样只在桌面确有组件时挂。
+            runCatching {
+                if (WorkManagerHelper.hasAnyWidget(context.applicationContext)) {
+                    WidgetDayBoundaryAlarmScheduler(context.applicationContext).schedule()
+                }
+            }.onFailure { Log.e("WidgetPackageReplaced", "升级后重挂跨天锚点失败", it) }
 
-                updateAllWidgets(context.applicationContext, WidgetRefreshReason.REQUIRED)
-            } catch (e: Exception) {
-                Log.e("WidgetPackageReplaced", "升级后刷新小组件失败", e)
-            } finally {
-                pendingResult.finish()
-            }
+            updateAllWidgets(context.applicationContext, WidgetRefreshReason.REQUIRED)
         }
     }
 }

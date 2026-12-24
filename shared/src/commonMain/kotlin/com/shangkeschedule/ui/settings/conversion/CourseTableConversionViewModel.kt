@@ -105,6 +105,8 @@ class CourseTableConversionViewModel(
                         _events.send(ConversionEvent.ShowMessage(message))
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 val errorMessage = e.message ?: ""
                 val message = getString(Res.string.error_export_failed, errorMessage)
@@ -138,6 +140,8 @@ class CourseTableConversionViewModel(
                     getString(Res.string.error_sync_calendar_failed)
                 }
                 _events.send(ConversionEvent.ShowMessage(message))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 val message = getString(Res.string.error_sync_calendar_failed)
                 _events.send(ConversionEvent.ShowMessage(message))

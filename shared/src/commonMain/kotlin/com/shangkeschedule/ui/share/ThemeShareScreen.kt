@@ -47,6 +47,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
+import shangkeschedule.shared.generated.resources.action_share
 import shangkeschedule.shared.generated.resources.arrow_back_24px
 import shangkeschedule.shared.generated.resources.code_24px
 import shangkeschedule.shared.generated.resources.content_copy_24px
@@ -102,6 +103,7 @@ fun ThemeShareScreen(
     val copyFailedToast = stringResource(Res.string.theme_share_copy_failed)
     // 系统分享的标题：此前直接把整段 base64 分享串当 subject，通知栏/分享面板会刷一屏乱码。
     val shareSubject = stringResource(Res.string.title_theme_share)
+    val shareChooserTitle = stringResource(Res.string.action_share)
     val scope = rememberCoroutineScope()
     val savedToast = stringResource(Res.string.theme_share_saved)
     val appliedToast = stringResource(Res.string.theme_share_applied)
@@ -268,7 +270,8 @@ fun ThemeShareScreen(
                                         subject = shareSubject,
                                         text = uiState.code,
                                         filePath = path,
-                                        mimeType = THEME_SHARE_FILE_MIME
+                                        mimeType = THEME_SHARE_FILE_MIME,
+                                        chooserTitle = shareChooserTitle
                                     )
                                 }
                             }

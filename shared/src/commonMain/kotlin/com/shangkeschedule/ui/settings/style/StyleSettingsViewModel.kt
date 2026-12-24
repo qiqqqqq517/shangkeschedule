@@ -129,6 +129,8 @@ class StyleSettingsViewModel(
                     fileSystem.delete(oldPath)
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.e(TAG, "保存壁纸失败", e)
         }
@@ -150,6 +152,8 @@ class StyleSettingsViewModel(
                 }
             }
             styleRepository.setBackgroundImagePath("")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLog.e(TAG, "移除壁纸失败", e)
         }
