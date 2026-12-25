@@ -116,7 +116,6 @@
     <ID>LongMethod:CoupleScheduleSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CoupleScheduleSettingsScreen</ID>
     <ID>LongMethod:CourseBlock.kt:@Composable fun CourseBlock</ID>
     <ID>LongMethod:CourseColorSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CourseColorSettingsScreen</ID>
-    <ID>LongMethod:CourseDetailBottomSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ReadOnlyCourseDetailSheet</ID>
     <ID>LongMethod:CourseInstanceListScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CourseInstanceListScreen</ID>
     <ID>LongMethod:CourseNameListScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CourseNameListScreen</ID>
     <ID>LongMethod:CourseNoteScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CourseNoteScreen</ID>
@@ -907,7 +906,6 @@
     <ID>MaxLineLength:ScheduleGridStyle.kt:courseColorMaps = if (this.course_color_maps.isEmpty()) paletteFallback else this.course_color_maps.map { it.toCompose() }</ID>
     <ID>MaxLineLength:ScheduleListView.kt:text = "${dayDate.month.number.toString().padStart(2, '0')}-${dayDate.day.toString().padStart(2, '0')}"</ID>
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:Column</ID>
-    <ID>MaxLineLength:SchoolSelectionListScreen.kt:contentPadding = PaddingValues(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().cardGap)</ID>
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:modifier = Modifier.padding(start = appSpacing().cardInner, end = appSpacing().cardInner, top = appSpacing().sectionTitleGap)</ID>
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:modifier = Modifier.padding(start = appSpacing().cardInner, top = appSpacing().listGap, bottom = 4.dp)</ID>
     <ID>MaxLineLength:StyleSettingsComponents.kt:Column</ID>
