@@ -72,11 +72,7 @@
     <ID>CyclomaticComplexMethod:ScheduleGridComponents.kt:@Composable fun TimeColumn</ID>
     <ID>CyclomaticComplexMethod:ScheduleGridStyle.kt:fun ScheduleGridStyleProto.toCompose: ScheduleGridStyle</ID>
     <ID>CyclomaticComplexMethod:ScheduleListView.kt:@OptIn(ExperimentalFoundationApi::class) @Composable private fun ScheduleListViewBlock</ID>
-    <ID>CyclomaticComplexMethod:SemesterCards.kt:@Composable internal fun SemesterCard</ID>
     <ID>CyclomaticComplexMethod:SemesterSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun SemesterSettingsScreen</ID>
-    <ID>CyclomaticComplexMethod:SettingsTone.kt:@Composable private fun claudeSettingsToneColors: SettingsToneColors</ID>
-    <ID>CyclomaticComplexMethod:SettingsTone.kt:@Composable private fun iosSettingsToneColors: SettingsToneColors</ID>
-    <ID>CyclomaticComplexMethod:SettingsTone.kt:@Composable private fun softSettingsToneColors: SettingsToneColors</ID>
     <ID>CyclomaticComplexMethod:StudyProgressDialogs.kt:@Composable internal fun StudyRequirementDialog</ID>
     <ID>CyclomaticComplexMethod:StudyProgressScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun StudyProgressScreen</ID>
     <ID>CyclomaticComplexMethod:StyleComponents.kt:@Composable fun AppSegmentedControl</ID>
@@ -236,40 +232,6 @@
     <ID>MagicNumber:AppBasicComponents.kt:3</ID>
     <ID>MagicNumber:AppBasicComponents.kt:45f</ID>
     <ID>MagicNumber:AppBasicComponents.kt:8</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0x0F000000</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0x14101828</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0x14FFFFFF</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0x66000000</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF0F1115</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF191B22</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF191C23</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF22A45D</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF23262E</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF262A32</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF262A33</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF3A3F4A</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF4F7CFF</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF636366</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF6C5CE7</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF8E7CF3</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF9095A0</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFF9AA0AB</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFE5484D</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFE8A213</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFE8EAF9</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFE9EAF0</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFE9EBF2</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFE9F8EF</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFEBF0FF</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFECEDF3</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFF08C00</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFF2F3F7</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFF5A623</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFFDECEC</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFFFF4E5</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFFFF6E6</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFFFF8E1</ID>
-    <ID>MagicNumber:AppColorTokens.kt:0xFFFFFFFF</ID>
     <ID>MagicNumber:AppColorTokens.kt:AppColorTokens$0xFF79747E</ID>
     <ID>MagicNumber:AppColorTokens.kt:AppColorTokens$0xFFCAC4D0</ID>
     <ID>MagicNumber:AppMotion.kt:260</ID>
@@ -314,37 +276,6 @@
     <ID>MagicNumber:CalendarMath.kt:8</ID>
     <ID>MagicNumber:CalendarMath.kt:9</ID>
     <ID>MagicNumber:CategoryCreditAlignmentTest.kt:CategoryCreditAlignmentTest$3</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0x14261E18</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0x14F4ECE0</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0x16241C16</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0x1E8E2B25</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0x29E4897B</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0x66000000</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xF51E1814</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xF5F2EBDF</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF0E1C22</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF121C0E</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF19313D</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF2A3D22</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF2B0E0C</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF2F3A40</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF332B16</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF361E27</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF382516</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF4B211E</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF661411</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF6E5218</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFF7E324D</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFCCE3EC</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFD5E6CC</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFDBC07C</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFDC93AB</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFE0EAEF</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFF2EBD9</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFF3E4EA</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFF5E8DC</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFFCD2CF</ID>
-    <ID>MagicNumber:ClaudeStyle.kt:0xFFFFFFFF</ID>
     <ID>MagicNumber:CoupleFreeTimeCalculator.kt:CoupleFreeTimeCalculator$60</ID>
     <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$10</ID>
     <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$11</ID>
@@ -499,56 +430,6 @@
     <ID>MagicNumber:ImageCropper.kt:10f</ID>
     <ID>MagicNumber:ImportPreviewComponents.kt:50</ID>
     <ID>MagicNumber:ImportPreviewComponents.kt:60</ID>
-    <ID>MagicNumber:IosStyle.kt:0x0A111827</ID>
-    <ID>MagicNumber:IosStyle.kt:0x0CFFFFFF</ID>
-    <ID>MagicNumber:IosStyle.kt:0x0F111827</ID>
-    <ID>MagicNumber:IosStyle.kt:0x172558E0</ID>
-    <ID>MagicNumber:IosStyle.kt:0x21111827</ID>
-    <ID>MagicNumber:IosStyle.kt:0x24FFFFFF</ID>
-    <ID>MagicNumber:IosStyle.kt:0x266393F8</ID>
-    <ID>MagicNumber:IosStyle.kt:0x52000000</ID>
-    <ID>MagicNumber:IosStyle.kt:0xDB12161E</ID>
-    <ID>MagicNumber:IosStyle.kt:0xEB111827</ID>
-    <ID>MagicNumber:IosStyle.kt:0xF21E2430</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF0A0D13</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF17292B</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF182921</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF1A2844</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF1B4E54</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF1D3E72</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF1E243B</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF1E4D36</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF241D30</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF252D6B</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF2B2516</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF2E1B1D</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF2E2017</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF482E6E</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF556070</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF5E687A</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF664B12</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF763918</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF78292E</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF7D889B</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFF929CAE</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFA2D6DC</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFA4D6BC</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFC8DCFF</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFCEBBEB</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFD5DCFF</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFE8EEFC</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFE9F4F5</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFEAD59E</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFEAF3EE</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFEDC4A8</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFEEF0FA</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFEFF2F7</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFF0B6B9</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFF2EEF8</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFF9F3E1</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFFAEEEE</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFFAF0E8</ID>
-    <ID>MagicNumber:IosStyle.kt:0xFFFFFFFF</ID>
     <ID>MagicNumber:LegacyLiquidGlass.kt:0.06f</ID>
     <ID>MagicNumber:LegacyLiquidGlass.kt:0.14f</ID>
     <ID>MagicNumber:LegacyLiquidGlass.kt:0.22f</ID>
@@ -669,54 +550,6 @@
     <ID>MagicNumber:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$3</ID>
     <ID>MagicNumber:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$99</ID>
     <ID>MagicNumber:SettingsCardComponents.kt:4</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF1D2E27</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF1F2D22</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF2149B0</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF245642</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF252B1E</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF2558E0</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF2B2A25</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF2B6B5A</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF2C2638</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF2F5C3A</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF30251F</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF342C1A</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF3567D4</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF362028</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF38281D</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF3B211F</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF46592D</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF4B3770</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF4B7DF0</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF4F4E42</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF6E432C</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF735418</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF80304C</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF86CEB6</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF8A431C</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF942823</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF96D0B8</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFF9FD1AA</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFA6685B</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFB9CE9C</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFC4C2B5</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFC9B8EB</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFD4AA91</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFDFA496</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFE0C37C</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFE0ECE7</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFE1EDE3</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFE6A2BA</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFE7E6E0</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFE7ECE0</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFEAB38A</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFECE7F4</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFEEE4DC</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFF09590</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFF3EBD8</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFF4E3E9</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFF5E7DC</ID>
-    <ID>MagicNumber:SettingsTone.kt:0xFFF6E2E0</ID>
     <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.05f</ID>
     <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.1f</ID>
     <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.25f</ID>
@@ -728,71 +561,6 @@
     <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.9f</ID>
     <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$3f</ID>
     <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$9f</ID>
-    <ID>MagicNumber:SoftStyle.kt:0.06f</ID>
-    <ID>MagicNumber:SoftStyle.kt:0.12f</ID>
-    <ID>MagicNumber:SoftStyle.kt:0.14f</ID>
-    <ID>MagicNumber:SoftStyle.kt:0.16f</ID>
-    <ID>MagicNumber:SoftStyle.kt:0.88f</ID>
-    <ID>MagicNumber:SoftStyle.kt:0.94f</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x0D24302B</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x0F2D3A34</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x10E8EFEA</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x182D3A34</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x1AE8EFEA</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x1F2D3A34</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x1F2E6E4F</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x1F3E6880</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x1F7E6222</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x1F9A5E2B</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x1F9B5067</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x1FA84646</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x20E8EFEA</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x212B6B5A</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x2D86CEB6</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x2E000000</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x3CE8EFEA</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x3D2D3A34</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x3D8ECEAA</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x3D93C0D9</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x3DDF9EB3</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x3DE0CA8B</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x3DE49A9A</ID>
-    <ID>MagicNumber:SoftStyle.kt:0x3DE5B88E</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xEB19201C</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xEB26322D</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xF226312B</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF11251E</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF172730</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF20323C</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF223A32</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF234254</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF265C4D</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF2A1814</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF2E1515</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF2E1B16</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF3A2824</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF3D7A68</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF5B9682</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF5E3228</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF6B2828</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF8ECEAA</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF93C0D9</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFF9DC2D6</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFC9EDE0</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFD5E9F4</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFDF9EB3</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFDFEFE9</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFE0CA8B</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFE3EDF2</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFE49A9A</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFE5B88E</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFEDF2EC</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFF5D8D8</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFF5E6E1</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFF5F3EC</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFF7E0DA</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xFFFFFFFF</ID>
-    <ID>MagicNumber:SoftStyle.kt:4</ID>
     <ID>MagicNumber:StrictJsonImportPriorityTest.kt:StrictJsonImportPriorityTest$18</ID>
     <ID>MagicNumber:StudyNavigationTest.kt:StudyNavigationTest$3</ID>
     <ID>MagicNumber:StyleSettingsComponents.kt:0.05f</ID>
@@ -827,10 +595,6 @@
     <ID>MagicNumber:TodayScheduleScreen.kt:520</ID>
     <ID>MagicNumber:TodayScheduleScreen.kt:60_000</ID>
     <ID>MagicNumber:TodaySecondarySections.kt:0.5f</ID>
-    <ID>MagicNumber:TodaySkin.kt:0xFF3A2824</ID>
-    <ID>MagicNumber:TodaySkin.kt:0xFF9E5648</ID>
-    <ID>MagicNumber:TodaySkin.kt:0xFFDFA496</ID>
-    <ID>MagicNumber:TodaySkin.kt:0xFFF5E6E1</ID>
     <ID>MagicNumber:TodayTimelineComponents.kt:45f</ID>
     <ID>MagicNumber:TodayTimelineComponents.kt:60</ID>
     <ID>MagicNumber:UniversalScheduleParser.kt:UniversalScheduleParser$3</ID>
@@ -965,7 +729,6 @@
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:HorizontalDivider(modifier = Modifier.padding(vertical = appSpacing().sectionTitleGap), color = appColors().divider, thickness = 0.5.dp)</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:Icon(vectorResource(Res.drawable.arrow_back_24px), contentDescription = stringResource(Res.string.a11y_back))</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:modifier = Modifier.fillMaxWidth().padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop)</ID>
-    <ID>MaxLineLength:AppearanceSettingsScreen.kt:modifier = Modifier.fillMaxWidth().padding(vertical = appSpacing().cardInner, horizontal = appSpacing().sectionTitleGap)</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:modifier = modifier.fillMaxWidth().padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop)</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:title = { Text(text = stringResource(Res.string.item_appearance_settings), style = MaterialTheme.typography.titleLarge) }</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:title = { Text(text = stringResource(Res.string.item_schedule_style_settings), style = MaterialTheme.typography.titleLarge) }</ID>
@@ -1170,8 +933,6 @@
     <ID>MaxLineLength:TextImportViewModel.kt:TextImportViewModel$UniversalScheduleParser.ParseResult.Error(getString(Res.string.tivm_error_not_utf8_guidance))</ID>
     <ID>MaxLineLength:TextImportViewModel.kt:TextImportViewModel$UniversalScheduleParser.ParseResult.Error(getString(Res.string.tivm_import_failed_fmt, e.message ?: e.javaClass.simpleName))</ID>
     <ID>MaxLineLength:TextImportViewModel.kt:TextImportViewModel$private suspend</ID>
-    <ID>MaxLineLength:TimeSlotComponents.kt:GroupCardStyle.PAPER_GROUPED -&gt; Modifier.clip(shape).background(colors.cardBgElevated).border(0.5.dp, colors.divider, shape)</ID>
-    <ID>MaxLineLength:TimeSlotComponents.kt:GroupCardStyle.SOFT_TEXTURE -&gt; Modifier.softSurface(shape = shape, containerColor = colors.cardBgElevated, elevation = 6.dp)</ID>
     <ID>MaxLineLength:TimeSlotComponents.kt:Icon(vectorResource(Res.drawable.delete_24px), contentDescription = a11yDeleteScheme)</ID>
     <ID>MaxLineLength:TimeSlotComponents.kt:style = if (scheme == currentSchemeId) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge</ID>
     <ID>MaxLineLength:TimeSlotEditSheet.kt:Text(":", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp), textAlign = TextAlign.Center)</ID>
@@ -1414,7 +1175,6 @@
     <ID>TooManyFunctions:ReminderPlanTest.kt:ReminderPlanTest</ID>
     <ID>TooManyFunctions:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine</ID>
     <ID>TooManyFunctions:ScheduleGrid.kt:com.shangkeschedule.ui.schedule.components.ScheduleGrid.kt</ID>
-    <ID>TooManyFunctions:SoftStyle.kt:com.shangkeschedule.ui.theme.SoftStyle.kt</ID>
     <ID>TooManyFunctions:StyleComponents.kt:com.shangkeschedule.ui.components.StyleComponents.kt</ID>
     <ID>TooManyFunctions:StyleSettingsRepository.kt:StyleSettingsRepository</ID>
     <ID>TooManyFunctions:StyleSettingsViewModel.kt:StyleSettingsViewModel : ViewModel</ID>
