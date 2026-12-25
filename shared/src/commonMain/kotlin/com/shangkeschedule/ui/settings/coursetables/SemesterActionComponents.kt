@@ -128,7 +128,7 @@ internal fun HeroFilledButton(
     }
 }
 
-/** 次级按钮（学期设置）：secondary 底。 */
+/** 次级按钮（学期设置）：中性输入槽淡底 + 深字高对比。 */
 @Composable
 internal fun HeroSecondaryButton(
     text: String,
@@ -141,7 +141,7 @@ internal fun HeroSecondaryButton(
         modifier = modifier
             .height(42.dp)
             .clip(appShapes().chip)
-            .background(MaterialTheme.colorScheme.secondary)
+            .background(colors.inputBg)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center

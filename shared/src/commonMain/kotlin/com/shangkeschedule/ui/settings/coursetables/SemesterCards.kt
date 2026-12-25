@@ -183,22 +183,32 @@ internal fun CurrentSemesterCard(
         highlightBorder = true,
         onLongClick = onRename
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .background(colors.primary)
-        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(appSpacing().pageHorizontal),
             verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
         ) {
-            SuccessStatusBadge(
-                text = stringResource(Res.string.status_current_semester),
-                icon = vectorResource(Res.drawable.schedule_24px)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(appShapes().capsule)
+                        .background(colors.primarySoft)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(Res.string.status_current_semester),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            fontWeight = appType().titleWeight
+                        ),
+                        color = colors.primary
+                    )
+                }
+            }
             Text(
                 text = semesterInfo.table.name,
                 style = MaterialTheme.typography.headlineLarge.copy(
@@ -252,7 +262,7 @@ internal fun CurrentSemesterCard(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(appShapes().capsule)
-                            .background(MaterialTheme.colorScheme.secondary)
+                            .background(colors.inputBg)
                     ) {
                         val fraction = (weekPercent.coerceIn(0, 100)) / 100f
                         Box(
@@ -266,13 +276,13 @@ internal fun CurrentSemesterCard(
                                 )
                                 .fillMaxHeight()
                                 .clip(appShapes().capsule)
-                                .background(colors.success)
+                                .background(colors.primary)
                         )
                     }
                     Text(
                         text = stringResource(Res.string.progress_percent_format, weekPercent),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = appType().titleWeight),
-                        color = colors.success,
+                        color = colors.primary,
                         modifier = Modifier.align(Alignment.End)
                     )
                 }

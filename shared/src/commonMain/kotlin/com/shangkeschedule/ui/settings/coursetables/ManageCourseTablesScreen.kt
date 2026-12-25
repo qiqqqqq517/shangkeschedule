@@ -190,7 +190,7 @@ fun ManageCourseTablesScreen(
     Scaffold(
         topBar = {
             AppTopAppBar(
-                title = { Text(stringResource(Res.string.title_semester_management)) },
+                title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(vectorResource(Res.drawable.arrow_back_24px), contentDescription = a11yBack)
@@ -458,7 +458,7 @@ private fun SemesterArchiveList(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = appSpacing().pageHorizontal),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = appSpacing().contentBottom),
         verticalArrangement = Arrangement.spacedBy(appSpacing().sectionGap)
     ) {
         item(key = "header") {
@@ -626,17 +626,6 @@ private fun SemesterArchiveHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
-            Text(
-                text = "·",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textSecondary
-            )
-            if (hasCurrent) {
-                SuccessStatusBadge(
-                    text = stringResource(Res.string.status_current_semester),
-                    icon = vectorResource(Res.drawable.schedule_24px)
-                )
-            }
         }
     }
 }

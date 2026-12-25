@@ -129,29 +129,36 @@ fun AppearanceSettingsScreen(
                 .padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop),
             verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
         ) {
-            SettingCard(
-                title = stringResource(Res.string.item_theme_settings),
-                subtitle = stringResource(Res.string.desc_theme_settings),
-                leadingIcon = vectorResource(Res.drawable.palette_24px),
-                accent = AccentTone.PRIMARY,
-                onClick = { onNavigate(Destination.ThemeSettings) }
-            )
-            SettingCard(
-                title = stringResource(Res.string.item_schedule_style_settings),
-                subtitle = stringResource(Res.string.desc_schedule_style_settings),
-                leadingIcon = vectorResource(Res.drawable.image_24px),
-                accent = AccentTone.INFO,
-                onClick = { onNavigate(Destination.ScheduleStyleSettings) }
-            )
-            // v3.25.0：新增「个性化显示」——悬浮件（底栏/圆钮/挂起条）那一层的观感，
-            // 与配色（主题页）、课表本体（自定义课表页）职责不同，单独成页
-            SettingCard(
-                title = stringResource(Res.string.item_personalized_display),
-                subtitle = stringResource(Res.string.desc_personalized_display),
-                leadingIcon = vectorResource(Res.drawable.tune_24px),
-                accent = AccentTone.SUCCESS,
-                onClick = { onNavigate(Destination.PersonalizedDisplay) }
-            )
+            SectionCard {
+                SettingItem(
+                    title = stringResource(Res.string.item_theme_settings),
+                    subtitle = stringResource(Res.string.desc_theme_settings),
+                    leadingIcon = vectorResource(Res.drawable.palette_24px),
+                    onClick = { onNavigate(Destination.ThemeSettings) }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 58.dp),
+                    thickness = 0.5.dp,
+                    color = appColors().divider
+                )
+                SettingItem(
+                    title = stringResource(Res.string.item_schedule_style_settings),
+                    subtitle = stringResource(Res.string.desc_schedule_style_settings),
+                    leadingIcon = vectorResource(Res.drawable.image_24px),
+                    onClick = { onNavigate(Destination.ScheduleStyleSettings) }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 58.dp),
+                    thickness = 0.5.dp,
+                    color = appColors().divider
+                )
+                SettingItem(
+                    title = stringResource(Res.string.item_personalized_display),
+                    subtitle = stringResource(Res.string.desc_personalized_display),
+                    leadingIcon = vectorResource(Res.drawable.tune_24px),
+                    onClick = { onNavigate(Destination.PersonalizedDisplay) }
+                )
+            }
         }
     }
 }
