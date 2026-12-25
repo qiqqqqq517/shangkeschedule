@@ -113,6 +113,26 @@ class CheckKotlinHygieneTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("IosBad.kt", errors[0])
 
+    def test_global_scope_is_rejected(self):
+        self.write_kt(
+            "shared/src/commonMain/kotlin/com/shangkeschedule/Leaky.kt",
+            "fun start() { GlobalScope.launch { } }\n",
+        )
+        _, errors = hygiene.check_repo(self.root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("GlobalScope", errors[0])
+
+    def test_global_scope_in_comment_or_string_is_ignored(self):
+        self.write_kt(
+            "shared/src/commonMain/kotlin/com/shangkeschedule/SafeNote.kt",
+            """
+            // GlobalScope.launch { }
+            val note = "avoid GlobalScope"
+            """,
+        )
+        _, errors = hygiene.check_repo(self.root)
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

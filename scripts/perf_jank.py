@@ -19,8 +19,8 @@
   牺牲一点便利换取「采集的确实是这个场景」。
 
 用法：
-  python scripts/perf_jank.py                       # 采集 6 场景（柔绘/书卷/通透 × 课表/今日）
-  python scripts/perf_jank.py --scenes 柔绘-课表     # 只采指定场景
+  python scripts/perf_jank.py                       # 采集 6 场景（冰川/松雾/墨卷 × 课表/今日）
+  python scripts/perf_jank.py --scenes 松雾-课表     # 只采指定场景（兼容旧名 柔绘/书卷/通透）
   python scripts/perf_jank.py --save-baseline        # 本轮结果固化为回归基线
   python scripts/perf_jank.py --check-baseline       # 与基线比对，有回归则退出码 1
 
@@ -29,7 +29,9 @@ Release 说明）、`baseline.json`（`--save-baseline` 生成）。
 """
 import json
 import os
+from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -53,14 +55,18 @@ SWIPE_PAIRS = 8
 SWIPE_MS = 160
 SWIPE_DY = 1100
 
-THEMES = ("柔绘", "书卷", "通透")
+THEMES = ("冰川", "松雾", "墨卷")
+THEME_ALIASES = {"通透": "冰川", "柔绘": "松雾", "书卷": "墨卷"}
 TABS = ("课表", "今日")
 
-ADB_CANDIDATES = (
-    os.environ.get("ANDROID_HOME", "") + "/platform-tools/adb.exe",
-    r"C:\Users\30458\AppData\Local\Android\Sdk\platform-tools\adb.exe",
-    r"D:\Android\SDK\platform-tools\adb.exe",
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ADB_RELATIVE_CANDIDATES = (
+    REPO_ROOT.parent / ".build" / "android-sdk" / "platform-tools" / "adb.exe",
+    REPO_ROOT.parent / ".build" / "android-sdk" / "platform-tools" / "adb",
+)
+ADB_FALLBACK_CANDIDATES = (
     r"%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe",
+    r"D:\Android\SDK\platform-tools\adb.exe",
 )
 
 
@@ -68,11 +74,45 @@ def log(*a):
     print(*a, flush=True)
 
 
+def normalize_theme(theme):
+    """将历史主题名映射为现行主题名，已为现行名或其他值时原样返回。"""
+    return THEME_ALIASES.get(theme, theme)
+
+
+def parse_scene_targets(scenes_arg=None):
+    """解析目标场景列表：支持新名过滤与旧主题别名自动映射。"""
+    all_targets = [(t, b) for t in THEMES for b in TABS]
+    if not scenes_arg:
+        return all_targets
+    want = set()
+    for raw in scenes_arg.split(","):
+        token = raw.strip()
+        if not token:
+            continue
+        if "-" in token:
+            theme, tab = token.split("-", 1)
+            want.add(f"{normalize_theme(theme)}-{tab}")
+        else:
+            want.add(token)
+    return [x for x in all_targets if f"{x[0]}-{x[1]}" in want]
+
+
 def resolve_adb():
-    for c in ADB_CANDIDATES:
-        c = os.path.expandvars(c)
-        if c and os.path.exists(c):
-            return c
+    from_path = shutil.which("adb")
+    if from_path:
+        return from_path
+    candidates = []
+    for env_key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        sdk_root = os.environ.get(env_key, "").strip()
+        if sdk_root:
+            candidates.append(str(Path(sdk_root) / "platform-tools" / "adb.exe"))
+            candidates.append(str(Path(sdk_root) / "platform-tools" / "adb"))
+    candidates.extend(str(p) for p in ADB_RELATIVE_CANDIDATES)
+    candidates.extend(ADB_FALLBACK_CANDIDATES)
+    for c in candidates:
+        expanded = os.path.expandvars(c)
+        if expanded and os.path.exists(expanded):
+            return expanded
     return None
 
 
@@ -202,17 +242,18 @@ def dump_results(results):
     return payload
 
 
-def check_against_baseline(payload):
-    if not os.path.exists(BASELINE):
-        log(f"\n[baseline] 尚无基线（{BASELINE}）—— 加 --save-baseline 可固化本轮结果")
+def check_against_baseline(payload, baseline_path=BASELINE):
+    if not os.path.exists(baseline_path):
+        log(f"\n[baseline] 尚无基线（{baseline_path}）—— 加 --save-baseline 可固化本轮结果")
         return True
-    base = json.load(open(BASELINE, encoding="utf-8"))
-    base_map = {(s["theme"], s["tab"]): s for s in base.get("scenes", [])}
+    with open(baseline_path, encoding="utf-8") as f:
+        base = json.load(f)
+    base_map = {(normalize_theme(s["theme"]), s["tab"]): s for s in base.get("scenes", [])}
 
     ok = True
     log("\n=== 基线回归判定 ===")
     for s in payload["scenes"]:
-        b = base_map.get((s["theme"], s["tab"]))
+        b = base_map.get((normalize_theme(s["theme"]), s["tab"]))
         if not b:
             log(f"  SKIP {s['theme']}·{s['tab']}：基线缺该场景")
             continue
@@ -230,10 +271,8 @@ def check_against_baseline(payload):
 
 def main():
     argv = sys.argv[1:]
-    targets = [(t, b) for t in THEMES for b in TABS]
-    if "--scenes" in argv:
-        want = set(argv[argv.index("--scenes") + 1].split(","))
-        targets = [x for x in targets if f"{x[0]}-{x[1]}" in want]
+    scenes_arg = argv[argv.index("--scenes") + 1] if "--scenes" in argv and argv.index("--scenes") + 1 < len(argv) else None
+    targets = parse_scene_targets(scenes_arg)
 
     log("=== PF6 真机掉帧采集 ===")
     if not preflight():

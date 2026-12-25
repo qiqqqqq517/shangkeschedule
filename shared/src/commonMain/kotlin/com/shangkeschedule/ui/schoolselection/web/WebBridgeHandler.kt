@@ -720,7 +720,10 @@ class WebBridgeHandler(
         if (payloadJson == null) return null
         return try {
             bridgeJson.decodeFromString<T>(payloadJson)
-        } catch (e: Exception) {
+        } catch (e: kotlinx.serialization.SerializationException) {
+            AppLog.e(TAG, "桥接 payload 解析失败", e)
+            null
+        } catch (e: IllegalArgumentException) {
             AppLog.e(TAG, "桥接 payload 解析失败", e)
             null
         }

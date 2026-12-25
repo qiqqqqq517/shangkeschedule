@@ -169,17 +169,7 @@ object ExcelScheduleParser {
 
         for (rowMatch in RE_ROW.findAll(sheetData)) {
             autoRow++
-            val rowXml = rowMatch.groupValues[1]
-            val rowIndex = RE_ROW_INDEX.find(rowMatch.groupValues[0])
-                ?.groupValues?.get(1)?.toIntOrNull() ?: autoRow
-            if (rowIndex !in 1..MAX_SHEET_ROWS) continue
-
-            val cells = parseRowCells(rowXml, sharedStrings)
-            ensureRowCapacity(grid, rowIndex)
-            if (cells.isNotEmpty()) {
-                val width = cells.keys.max() + 1
-                grid[rowIndex - 1] = MutableList(width) { c -> cells[c] ?: "" }
-            }
+            parseAndStoreSheetRow(rowMatch, autoRow, sharedStrings, grid)
         }
 
         // N14：按「合并区域各格取左上格值」回填空格，不覆盖已有值
@@ -187,25 +177,56 @@ object ExcelScheduleParser {
         return grid.map { row -> row.toList() }
     }
 
+    private fun parseAndStoreSheetRow(
+        rowMatch: MatchResult,
+        autoRow: Int,
+        sharedStrings: List<String>,
+        grid: MutableList<MutableList<String>>
+    ) {
+        val rowXml = rowMatch.groupValues[1]
+        val rowIndex = RE_ROW_INDEX.find(rowMatch.groupValues[0])
+            ?.groupValues?.get(1)?.toIntOrNull() ?: autoRow
+        if (rowIndex !in 1..MAX_SHEET_ROWS) return
+
+        val cells = parseRowCells(rowXml, sharedStrings)
+        ensureRowCapacity(grid, rowIndex)
+        if (cells.isNotEmpty()) {
+            val width = cells.keys.max() + 1
+            grid[rowIndex - 1] = MutableList(width) { c -> cells[c] ?: "" }
+        }
+    }
+
     private fun parseRowCells(rowXml: String, sharedStrings: List<String>): Map<Int, String> {
         val cells = mutableMapOf<Int, String>()
         var autoCol = 0
         for (cellMatch in RE_CELL.findAll(rowXml)) {
             autoCol++
-            val attrs = cellMatch.groupValues[1]
-            val inner = cellMatch.groupValues[3]
-            val ref = RE_CELL_REF.find(attrs)
-            val refCol = ref?.groupValues?.get(1)?.let { columnLettersToIndex(it) }
-            // 显式列引用非法时不能退回 autoCol，避免静默错位
-            if (ref != null && (refCol == null || refCol !in 0 until MAX_SHEET_COLS)) continue
-            val colIndex = refCol ?: (autoCol - 1)
-            if (colIndex !in 0 until MAX_SHEET_COLS) continue
-
-            val type = RE_CELL_TYPE.find(attrs)?.groupValues?.get(1)
-            val value = resolveCellValue(type, inner, sharedStrings)
-            cells[colIndex] = normalizeValue(unescapeXml(value))
+            val parsed = parseSingleCell(cellMatch, autoCol, sharedStrings)
+            if (parsed != null) {
+                cells[parsed.first] = parsed.second
+            }
         }
         return cells
+    }
+
+    private fun parseSingleCell(
+        cellMatch: MatchResult,
+        autoCol: Int,
+        sharedStrings: List<String>
+    ): Pair<Int, String>? {
+        val attrs = cellMatch.groupValues[1]
+        val inner = cellMatch.groupValues[3]
+        val ref = RE_CELL_REF.find(attrs)
+        val refCol = ref?.groupValues?.get(1)?.let { columnLettersToIndex(it) }
+        // 显式列引用非法时不能退回 autoCol，避免静默错位
+        val colIndex = if (ref != null) refCol else autoCol - 1
+        return if (colIndex != null && colIndex in 0 until MAX_SHEET_COLS) {
+            val type = RE_CELL_TYPE.find(attrs)?.groupValues?.get(1)
+            val value = resolveCellValue(type, inner, sharedStrings)
+            colIndex to normalizeValue(unescapeXml(value))
+        } else {
+            null
+        }
     }
 
     private fun resolveCellValue(type: String?, inner: String, sharedStrings: List<String>): String =
@@ -224,14 +245,20 @@ object ExcelScheduleParser {
 
     private fun applyMergeCells(xml: String, grid: MutableList<MutableList<String>>) {
         for (m in RE_MERGE_CELL.findAll(xml)) {
-            val c1 = columnLettersToIndex(m.groupValues[1])
-            val r1 = m.groupValues[2].toIntOrNull() ?: continue
-            val c2 = columnLettersToIndex(m.groupValues[3])
-            val r2 = m.groupValues[4].toIntOrNull() ?: continue
-            if (!isValidMergeBounds(c1, r1, c2, r2)) continue
+            applySingleMergeCell(m, grid)
+        }
+    }
+
+    private fun applySingleMergeCell(m: MatchResult, grid: MutableList<MutableList<String>>) {
+        val c1 = columnLettersToIndex(m.groupValues[1])
+        val r1 = m.groupValues[2].toIntOrNull()
+        val c2 = columnLettersToIndex(m.groupValues[3])
+        val r2 = m.groupValues[4].toIntOrNull()
+        if (r1 != null && r2 != null && isValidMergeBounds(c1, r1, c2, r2)) {
             val anchor = grid.getOrNull(r1 - 1)?.getOrNull(c1)
-            if (anchor.isNullOrEmpty()) continue
-            fillMergedRegion(grid, r1, r2, c1, c2, anchor)
+            if (!anchor.isNullOrEmpty()) {
+                fillMergedRegion(grid, r1, r2, c1, c2, anchor)
+            }
         }
     }
 

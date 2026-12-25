@@ -1,18 +1,28 @@
 package com.shangkeschedule.data.api.webdav
 
-import io.ktor.client.*
-import io.ktor.client.plugins.*
 import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.tool.HttpClientFactory
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BasicAuthCredentials
 import io.ktor.client.plugins.auth.providers.basic
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.put
+import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.Url
+import io.ktor.http.decodeURLPart
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
-import io.ktor.utils.io.readUTF8Line
+import kotlinx.coroutines.CancellationException
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.SYSTEM
 
@@ -27,35 +37,46 @@ sealed interface WebDavUrlValidation {
 /** 校验 WebDAV 服务地址（拒绝非法协议、缺失主机、内嵌凭据以及未经确认的明文 HTTP）。 */
 fun validateWebDavUrl(rawUrl: String, allowInsecureHttp: Boolean = false): WebDavUrlValidation {
     val trimmed = rawUrl.trim()
-    if (trimmed.isEmpty()) return WebDavUrlValidation.Invalid
-    val parsed = runCatching { Url(trimmed) }.getOrNull() ?: return WebDavUrlValidation.Invalid
-    if (parsed.host.isBlank()) return WebDavUrlValidation.Invalid
-    if (parsed.user != null || parsed.password != null) return WebDavUrlValidation.Invalid
-    return when (parsed.protocol.name.lowercase()) {
-        "https" -> WebDavUrlValidation.ValidHttps
-        "http" -> {
-            if (allowInsecureHttp) WebDavUrlValidation.ValidAllowedHttp
-            else WebDavUrlValidation.RequiresInsecureConfirmation(isPrivateOrLoopbackHost(parsed.host))
+    val parsed = if (trimmed.isNotEmpty()) runCatching { Url(trimmed) }.getOrNull() else null
+    val validParsed = parsed?.takeIf {
+        it.host.isNotBlank() && it.user == null && it.password == null
+    }
+    return if (validParsed == null) {
+        WebDavUrlValidation.Invalid
+    } else {
+        when (validParsed.protocol.name.lowercase()) {
+            "https" -> WebDavUrlValidation.ValidHttps
+            "http" -> if (allowInsecureHttp) {
+                WebDavUrlValidation.ValidAllowedHttp
+            } else {
+                WebDavUrlValidation.RequiresInsecureConfirmation(isPrivateOrLoopbackHost(validParsed.host))
+            }
+            else -> WebDavUrlValidation.Invalid
         }
-        else -> WebDavUrlValidation.Invalid
     }
 }
 
 private fun isPrivateOrLoopbackHost(rawHost: String): Boolean {
     val host = rawHost.trim('[', ']').lowercase()
-    if (isLoopbackHost(host)) return true
+    return isLoopbackHost(host) || isPrivateIpv4Address(host)
+}
+
+private fun isPrivateIpv4Address(host: String): Boolean {
     val parts = host.split('.')
-    if (parts.size != 4) return false
-    val nums = parts.map { it.toIntOrNull() ?: return false }
-    if (!nums.all { it in 0..255 }) return false
-    return isPrivateIpv4(nums[0], nums[1])
+    val nums = if (parts.size == IPV4_SEGMENT_COUNT) parts.mapNotNull { it.toIntOrNull() } else emptyList()
+    return nums.size == IPV4_SEGMENT_COUNT &&
+        nums.all { it in 0..IPV4_MAX_OCTET } &&
+        isPrivateIpv4(nums[0], nums[1])
 }
 
 private fun isLoopbackHost(host: String): Boolean =
     host in LOOPBACK_HOSTS || host.endsWith(".local")
 
 private fun isPrivateIpv4(first: Int, second: Int): Boolean =
-    first == 10 || first == 127 || (first == 172 && second in 16..31) || (first == 192 && second == 168)
+    first == PRIVATE_NET_10 ||
+        first == LOOPBACK_NET_127 ||
+        (first == PRIVATE_NET_172 && second in PRIVATE_NET_172_MIN_SECOND..PRIVATE_NET_172_MAX_SECOND) ||
+        (first == PRIVATE_NET_192 && second == PRIVATE_NET_168)
 
 private val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "::1")
 
@@ -87,9 +108,7 @@ class WebDavClient(
     }
 
     private val client by lazy {
-        // A17：原 `request = 30_000`（30 秒）对「上传/下载整个备份包」这种长传输必然超时
-        // —— 备份包可达数十 MB，慢链路上 30 秒远远不够，表现为用户反复失败但服务端正常。
-        // 连接超时保持 15 秒（建立连接快慢与传输量无关），请求超时放宽到 5 分钟。
+        // A17：连接超时保持 15 秒，请求超时放宽到 5 分钟以支持慢链路大备份包传输。
         if (!isSecure) {
             AppLog.w(
                 TAG,
@@ -97,17 +116,15 @@ class WebDavClient(
             )
         }
         HttpClientFactory.create(
-            connectTimeout = 15_000,
-            request = 300_000
+            connectTimeout = CONNECT_TIMEOUT_MS,
+            request = REQUEST_TIMEOUT_MS
         ) {
             install(Auth) {
                 basic {
                     credentials {
                         BasicAuthCredentials(username = config.username, password = config.password)
                     }
-                    // FIX: 原先 sendWithoutRequest { true } 会在首个请求就预置 Basic 凭据，
-                    // 若服务端返回 3xx 跳转到其他主机，凭据存在被一并带出的风险。
-                    // 改为等待 401 挑战后再发送（WebDAV 标准交互，功能不受影响）。
+                    // 等待 401 挑战后再发送 Basic 凭据，防止 3xx 跨主机重定向泄漏凭据。
                     sendWithoutRequest { false }
                 }
             }
@@ -153,13 +170,13 @@ class WebDavClient(
                     method = HttpMethod("MKCOL")
                 }
 
-                val isSuccess = response.status == HttpStatusCode.Created ||
-                        response.status == HttpStatusCode.MethodNotAllowed
+                val isSuccess = response.status == io.ktor.http.HttpStatusCode.Created ||
+                    response.status == io.ktor.http.HttpStatusCode.MethodNotAllowed
 
                 if (!isSuccess) return false
             }
             return true
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w(TAG, "创建远端目录链失败", e)
@@ -167,15 +184,12 @@ class WebDavClient(
         }
     }
 
-    /**
-     * 上传本地文件 (PUT)
-     */
+    /** 上传本地文件 (PUT)。 */
     suspend fun uploadFile(localPath: Path, remoteFileName: String): Boolean {
         if (!FileSystem.SYSTEM.exists(localPath)) return false
 
         val rootPrefix = config.getCleanRootPath()
         val fileRelativeDir = remoteFileName.substringBeforeLast('/', "")
-
         val fullRelativeDirChain = if (fileRelativeDir.isEmpty()) {
             rootPrefix.trim('/')
         } else {
@@ -191,7 +205,7 @@ class WebDavClient(
                 setBody(bytes)
             }
             response.status.isSuccess()
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w(TAG, "上传远端文件失败: ${remoteFileName.substringAfterLast('/')}", e)
@@ -200,94 +214,71 @@ class WebDavClient(
     }
 
     /**
-     * 下载远端文件 (GET)
+     * 下载远端文件 (GET)。
      *
-     * P2-19 / N17 / 无编号-34 修正：
-     *  1. 原实现用 `read <= 0` 当 EOF。`readAvailable` 返回 **0** 的含义是「此刻没有更多
-     *     数据、但连接并未关闭」，返回 **-1** 才是真正的流结束。把 0 也当成结束 ⇒
-     *     连接中途卡顿时会**静默截断**文件，却仍然返回 `true`，上层拿半截备份去恢复。
-     *     现只在 `-1` 时结束。
-     *  2. 服务端给了 `Content-Length` 就必须与实际写入字节数一致，否则判失败。
-     *  3. 任何失败路径都删除半截文件（原实现「失败后文件留盘且不删除」）。
-     *  4. 加单文件上限，避免恶意/异常服务端无限流（超限即中止并删除）。
+     * 仅在 `readAvailable == -1` 时视为 EOF；校验 Content-Length；限制单文件大小；
+     * 失败时自动删除半截本地文件。
      */
     suspend fun downloadFile(remoteFileName: String, targetLocalPath: Path): Boolean {
         var success = false
         var created = false
         return try {
-            val fullUrl = buildFullUrl(remoteFileName)
-            val response = client.get(fullUrl)
-
-            if (!response.status.isSuccess()) {
-                return false
-            }
-
+            val response = client.get(buildFullUrl(remoteFileName))
             val expectedLength = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
-            if (expectedLength != null && expectedLength > MAX_DOWNLOAD_BYTES) {
-                AppLog.e(TAG, "WebDAV 下载被拒：声明长度 $expectedLength 超过上限 $MAX_DOWNLOAD_BYTES（$remoteFileName）")
-                return false
-            }
-
-            val byteChannel = response.bodyAsChannel()
-            val buffer = ByteArray(8192)
-            var total = 0L
-            created = true
-            FileSystem.SYSTEM.write(targetLocalPath) {
-                while (true) {
-                    val read = byteChannel.readAvailable(buffer)
-                    if (read == -1) break          // 只有 -1 才是流结束
-                    if (read == 0) continue        // 0 = 暂时无数据，继续等
-                    total += read
-                    if (total > MAX_DOWNLOAD_BYTES) {
-                        throw IllegalStateException(
-                            "WebDAV 下载超过单文件上限 $MAX_DOWNLOAD_BYTES 字节（$remoteFileName）"
-                        )
-                    }
-                    write(buffer, 0, read)
+            val lengthAllowed = expectedLength == null || expectedLength <= MAX_DOWNLOAD_BYTES
+            if (!response.status.isSuccess() || !lengthAllowed) {
+                if (!lengthAllowed) {
+                    AppLog.e(
+                        TAG,
+                        "WebDAV 下载被拒：声明长度 $expectedLength 超过上限 $MAX_DOWNLOAD_BYTES（$remoteFileName）"
+                    )
                 }
-            }
-
-            if (expectedLength != null && total != expectedLength) {
-                AppLog.e(
-                    TAG,
-                    "WebDAV 下载长度不符：期望 $expectedLength 实收 $total（$remoteFileName）"
-                )
                 return false
             }
-            success = true
-            true
-        } catch (e: kotlinx.coroutines.CancellationException) {
+
+            created = true
+            val total = streamResponseToFile(response.bodyAsChannel(), targetLocalPath, remoteFileName)
+            val lengthMatches = expectedLength == null || total == expectedLength
+            if (!lengthMatches) {
+                AppLog.e(TAG, "WebDAV 下载长度不符：期望 $expectedLength 实收 $total（$remoteFileName）")
+            }
+            success = lengthMatches
+            lengthMatches
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.e(TAG, "WebDAV 下载失败: $remoteFileName", e)
             false
         } finally {
-            // 失败时不留半截文件 —— 半截备份比没有备份更危险（会被当成完好的去恢复）。
             if (!success && created) {
-                try {
-                    FileSystem.SYSTEM.delete(targetLocalPath)
-                } catch (cleanupError: Exception) {
-                    AppLog.w(TAG, "删除下载失败的半截文件失败: ${targetLocalPath.name}", cleanupError)
-                }
+                cleanupPartialDownload(targetLocalPath)
             }
         }
     }
 
-    /**
-     * 删除远端文件 (DELETE)
-     *
-     * P2-11：云端备份改为「暂存目录 + 最后提交」后，需要在提交失败时清场；
-     * 也用于清理本次备份已不再包含的旧模块文件（否则旧模块会一直留在云端，
-     * 恢复时按 meta.json 取用，若某模块被删过则会取到**陈旧**数据）。
-     *
-     * 语义：**远端文件不存在也返回 true**（幂等，清理动作不该因「本来就没有」而失败）。
-     */
+    /** 删除远端目录（WebDAV DELETE collection）；目录不存在也返回 true。 */
+    suspend fun deleteDirectory(remoteDir: String): Boolean {
+        val clean = remoteDir.trim('/')
+        if (clean.isEmpty()) return false
+        val fullUrl = "${buildFullUrl(clean)}/"
+        return try {
+            val response = client.delete(fullUrl)
+            response.status.isSuccess() || response.status.value == HTTP_NOT_FOUND
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w(TAG, "删除远端目录失败: ${clean.substringAfterLast('/')}", e)
+            false
+        }
+    }
+
+    /** 删除远端文件 (DELETE)；远端不存在 (404) 亦视为幂等成功。 */
     suspend fun deleteFile(remoteFileName: String): Boolean {
         val fullUrl = buildFullUrl(remoteFileName)
         return try {
             val response = client.delete(fullUrl)
-            response.status.isSuccess() || response.status.value == 404
-        } catch (e: kotlinx.coroutines.CancellationException) {
+            response.status.isSuccess() || response.status.value == HTTP_NOT_FOUND
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w(TAG, "删除远端文件失败: ${remoteFileName.substringAfterLast('/')}", e)
@@ -300,18 +291,13 @@ class WebDavClient(
         val fullFrom = buildFullUrl(fromRemote)
         val fullTo = buildFullUrl(toRemote)
         return try {
-            // Ktor 的 HttpMethod 没有 Move 常量，按 WebDAV RFC 4918 用原始方法名。
-            val moveMethod = io.ktor.http.HttpMethod("MOVE")
             val response = client.request(fullFrom) {
-                method = moveMethod
-                header(io.ktor.http.HttpHeaders.Destination, fullTo)
+                method = HttpMethod("MOVE")
+                header(HttpHeaders.Destination, fullTo)
                 header("Overwrite", "T")
             }
-            if (response.status.isSuccess()) return true
-
-            // MOVE 后的 HEAD 无法证明目标在请求前不存在，失败时保留正式目标。
-            false
-        } catch (e: kotlinx.coroutines.CancellationException) {
+            response.status.isSuccess()
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w(
@@ -336,14 +322,11 @@ class WebDavClient(
                 method = HttpMethod("PROPFIND")
                 header("Depth", "1")
                 header(HttpHeaders.ContentType, "application/xml; charset=utf-8")
-                setBody(
-                    """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop></d:propfind>"""
-                )
+                setBody(PROPFIND_REQUEST_BODY)
             }
-            if (response.status.value != 207 && !response.status.isSuccess()) return null
-            val xml = response.bodyAsText()
-            parsePropfindEntries(xml, expectedDirPath)
-        } catch (e: kotlinx.coroutines.CancellationException) {
+            if (response.status.value != HTTP_MULTI_STATUS && !response.status.isSuccess()) return null
+            parsePropfindEntries(response.bodyAsText(), expectedDirPath)
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w(TAG, "列举远端目录失败: ${dirPath.substringAfterLast('/')}", e)
@@ -351,64 +334,115 @@ class WebDavClient(
         }
     }
 
-    /** 删除远端目录（WebDAV DELETE collection）；目录不存在也返回 true。 */
-    suspend fun deleteDirectory(remoteDir: String): Boolean {
-        val clean = remoteDir.trim('/')
-        if (clean.isEmpty()) return false
-        val fullUrl = "${buildFullUrl(clean)}/"
-        return try {
-            val response = client.delete(fullUrl)
-            response.status.isSuccess() || response.status.value == 404
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            AppLog.w(TAG, "删除远端目录失败: ${clean.substringAfterLast('/')}", e)
-            false
-        }
-    }
-
     fun close() = client.close()
 }
 
+private suspend fun streamResponseToFile(
+    byteChannel: ByteReadChannel,
+    targetLocalPath: Path,
+    remoteFileName: String
+): Long {
+    val buffer = ByteArray(DOWNLOAD_BUFFER_SIZE)
+    var total = 0L
+    FileSystem.SYSTEM.write(targetLocalPath) {
+        var read = byteChannel.readAvailable(buffer)
+        while (read != -1) {
+            if (read > 0) {
+                total += read
+                if (total > MAX_DOWNLOAD_BYTES) {
+                    throw IllegalStateException(
+                        "WebDAV 下载超过单文件上限 $MAX_DOWNLOAD_BYTES 字节（$remoteFileName）"
+                    )
+                }
+                write(buffer, 0, read)
+            }
+            read = byteChannel.readAvailable(buffer)
+        }
+    }
+    return total
+}
+
+private fun cleanupPartialDownload(targetLocalPath: Path) {
+    // 失败时不留半截文件 —— 半截备份比没有备份更危险（会被当成完好的去恢复）。
+    try {
+        FileSystem.SYSTEM.delete(targetLocalPath)
+    } catch (cleanupError: IOException) {
+        AppLog.w(TAG, "删除下载失败的半截文件失败: ${targetLocalPath.name}", cleanupError)
+    }
+}
+
+private const val PROPFIND_REQUEST_BODY =
+    """<?xml version="1.0" encoding="utf-8"?>""" +
+        """<d:propfind xmlns:d="DAV:">""" +
+        """<d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/></d:prop>""" +
+        """</d:propfind>"""
+
 private val PROPFIND_RESPONSE_SPLIT = Regex("""<(?:\w+:)?response\b""", RegexOption.IGNORE_CASE)
-private val PROPFIND_HREF = Regex("""<(?:\w+:)?href[^>]*>(.*?)</(?:\w+:)?href>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+private val PROPFIND_HREF = Regex(
+    """<(?:\w+:)?href[^>]*>(.*?)</(?:\w+:)?href>""",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+)
 private val PROPFIND_COLLECTION = Regex("""<(?:\w+:)?collection\b""", RegexOption.IGNORE_CASE)
-private val PROPFIND_LENGTH = Regex("""<(?:\w+:)?getcontentlength[^>]*>\s*(\d+)\s*</(?:\w+:)?getcontentlength>""", RegexOption.IGNORE_CASE)
-private val PROPFIND_MODIFIED = Regex("""<(?:\w+:)?getlastmodified[^>]*>(.*?)</(?:\w+:)?getlastmodified>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+private val PROPFIND_LENGTH = Regex(
+    """<(?:\w+:)?getcontentlength[^>]*>\s*(\d+)\s*</(?:\w+:)?getcontentlength>""",
+    RegexOption.IGNORE_CASE
+)
+private val PROPFIND_MODIFIED = Regex(
+    """<(?:\w+:)?getlastmodified[^>]*>(.*?)</(?:\w+:)?getlastmodified>""",
+    setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+)
 
 internal fun parsePropfindEntries(xml: String, expectedDirPath: String): List<WebDavRemoteEntry> {
     val normDir = expectedDirPath.trimEnd('/')
-    val chunks = xml.split(PROPFIND_RESPONSE_SPLIT).drop(1)
-    val result = mutableListOf<WebDavRemoteEntry>()
-    for (chunk in chunks) {
-        val rawHref = PROPFIND_HREF.find(chunk)?.groupValues?.get(1)?.trim() ?: continue
-        val hrefPath = runCatching {
-            if (rawHref.contains("://")) Url(rawHref).encodedPath else rawHref
-        }.getOrDefault(rawHref).trimEnd('/')
-        if (hrefPath == normDir || hrefPath.isEmpty()) continue
-        val segment = hrefPath.substringAfterLast('/')
-        if (segment.isEmpty() || segment == "." || segment == "..") continue
-        val decodedName = runCatching { segment.decodeURLPart() }.getOrDefault(segment)
-        val isDir = PROPFIND_COLLECTION.containsMatchIn(chunk)
-        val len = PROPFIND_LENGTH.find(chunk)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-        val mod = PROPFIND_MODIFIED.find(chunk)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
-        result += WebDavRemoteEntry(
-            name = decodedName,
-            isDirectory = isDir,
-            contentLength = len,
-            lastModified = mod
+    return xml.split(PROPFIND_RESPONSE_SPLIT)
+        .drop(1)
+        .mapNotNull { chunk -> parsePropfindEntry(chunk, normDir) }
+}
+
+private fun parsePropfindEntry(chunk: String, normDir: String): WebDavRemoteEntry? {
+    val rawHref = PROPFIND_HREF.find(chunk)?.groupValues?.get(1)?.trim() ?: return null
+    val hrefPath = runCatching {
+        if (rawHref.contains("://")) Url(rawHref).encodedPath else rawHref
+    }.getOrDefault(rawHref).trimEnd('/')
+    val segment = hrefPath.substringAfterLast('/')
+    val isInvalid = hrefPath == normDir ||
+        hrefPath.isEmpty() ||
+        segment.isEmpty() ||
+        segment == "." ||
+        segment == ".."
+    return if (isInvalid) {
+        null
+    } else {
+        WebDavRemoteEntry(
+            name = runCatching { segment.decodeURLPart() }.getOrDefault(segment),
+            isDirectory = PROPFIND_COLLECTION.containsMatchIn(chunk),
+            contentLength = PROPFIND_LENGTH.find(chunk)?.groupValues?.get(1)?.toLongOrNull() ?: 0L,
+            lastModified = PROPFIND_MODIFIED.find(chunk)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
         )
     }
-    return result
 }
 
 /** 日志模块标签。 */
 private const val TAG = "WebDavClient"
 
+private const val IPV4_SEGMENT_COUNT = 4
+private const val IPV4_MAX_OCTET = 255
+private const val PRIVATE_NET_10 = 10
+private const val LOOPBACK_NET_127 = 127
+private const val PRIVATE_NET_172 = 172
+private const val PRIVATE_NET_172_MIN_SECOND = 16
+private const val PRIVATE_NET_172_MAX_SECOND = 31
+private const val PRIVATE_NET_192 = 192
+private const val PRIVATE_NET_168 = 168
+
+private const val CONNECT_TIMEOUT_MS = 15_000L
+private const val REQUEST_TIMEOUT_MS = 300_000L
+private const val DOWNLOAD_BUFFER_SIZE = 8192
+private const val HTTP_NOT_FOUND = 404
+private const val HTTP_MULTI_STATUS = 207
+
 /**
  * 单个备份文件允许下载的上限（无编号-34）。
- *
- * 取 128 MiB：远高于任何真实备份模块（同仓 zip 路径的单条上限是 32 MiB），
- * 只为拦住「恶意/异常服务端无限流」这一情形。超限即中止并删除半截文件。
+ * 取 128 MiB：远高于任何真实备份模块（同仓 zip 路径的单条上限是 32 MiB）。
  */
 private const val MAX_DOWNLOAD_BYTES = 128L * 1024 * 1024

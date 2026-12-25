@@ -44,7 +44,7 @@ internal val NATIVE_NETWORK_ERROR_MARKERS: List<String> = listOf(
     "quic_",
 )
 
-private val CJK_PATTERN = Regex("[\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff]")
+private val CJK_PATTERN = Regex("""[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]""")
 
 /**
  * 该错误消息是否只是浏览器原生网络错误（无任何用户可操作信息）。

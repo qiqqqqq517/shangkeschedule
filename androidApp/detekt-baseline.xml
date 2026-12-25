@@ -16,6 +16,5 @@
     <ID>PackageNaming:NextCourseNativeRenderer.kt:package com.shangkeschedule.widget.next_course</ID>
     <ID>PackageNaming:WeekCoursesNativeProvider.kt:package com.shangkeschedule.widget.week_courses</ID>
     <ID>PackageNaming:WeekCoursesNativeRenderer.kt:package com.shangkeschedule.widget.week_courses</ID>
-    <ID>TooManyFunctions:DynamicIslandService.kt:DynamicIslandService : ServiceKoinComponent</ID>
   </CurrentIssues>
 </SmellBaseline>

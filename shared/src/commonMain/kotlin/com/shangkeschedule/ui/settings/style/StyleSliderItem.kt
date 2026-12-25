@@ -197,24 +197,27 @@ private fun StyleSliderControl(
                         var scrolling = false
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull() ?: continue
-                            if (!change.pressed) {
+                            val change = event.changes.firstOrNull()
+                            if (change == null) {
+                                // 暂无指针事件时等待下一帧
+                            } else if (!change.pressed) {
                                 accX = 0f; accY = 0f; scrolling = false
-                                continue
-                            }
-                            val delta = change.position - change.previousPosition
-                            if (delta == Offset.Zero) continue
-                            accX += abs(delta.x)
-                            accY += abs(delta.y)
-                            if (!scrolling &&
-                                accY > VERTICAL_SCROLL_SLOP &&
-                                accY > accX * VERTICAL_DOMINANCE_RATIO
-                            ) {
-                                scrolling = true
-                            }
-                            if (scrolling) {
-                                st.dispatchRawDelta(-delta.y)
-                                change.consume()
+                            } else {
+                                val delta = change.position - change.previousPosition
+                                if (delta != Offset.Zero) {
+                                    accX += abs(delta.x)
+                                    accY += abs(delta.y)
+                                    if (!scrolling &&
+                                        accY > VERTICAL_SCROLL_SLOP &&
+                                        accY > accX * VERTICAL_DOMINANCE_RATIO
+                                    ) {
+                                        scrolling = true
+                                    }
+                                    if (scrolling) {
+                                        st.dispatchRawDelta(-delta.y)
+                                        change.consume()
+                                    }
+                                }
                             }
                         }
                     }

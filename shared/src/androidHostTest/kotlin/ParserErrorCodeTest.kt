@@ -40,16 +40,18 @@ class ParserErrorCodeTest {
 
     @Test
     fun successCarriesFormatCode() {
-        val ics = "BEGIN:VCALENDAR\n" +
-            "VERSION:2.0\n" +
-            "BEGIN:VEVENT\n" +
-            "SUMMARY:高等数学\n" +
-            "DTSTART:20250901T080000\n" +
-            "DTEND:20250901T094000\n" +
-            "RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1\n" +
-            "LOCATION:教学楼101\n" +
-            "END:VEVENT\n" +
-            "END:VCALENDAR\n"
+        val ics = """
+            |BEGIN:VCALENDAR
+            |VERSION:2.0
+            |BEGIN:VEVENT
+            |SUMMARY:高等数学
+            |DTSTART:20250901T080000
+            |DTEND:20250901T094000
+            |RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1
+            |LOCATION:教学楼101
+            |END:VEVENT
+            |END:VCALENDAR
+        """.trimMargin("|") + "\n"
         val r = UniversalScheduleParser.parseAuto(ics)
         assertTrue(r is UniversalScheduleParser.ParseResult.Success, "期望 Success，实际 = $r")
         assertEquals(

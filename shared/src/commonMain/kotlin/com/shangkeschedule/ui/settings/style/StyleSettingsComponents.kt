@@ -228,7 +228,7 @@ fun SettingsListContent(
             onClick = { showResetDialog = true },
             modifier = Modifier.fillMaxWidth().then(dimmed),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = appColors().danger),
-            border = BorderStroke(1.dp, appColors().danger.copy(alpha = 0.5f))
+            border = BorderStroke(1.dp, appColors().danger.copy(alpha = RESET_BORDER_ALPHA))
         ) {
             Text(stringResource(Res.string.action_reset_style))
         }
@@ -252,96 +252,189 @@ fun SettingsListContent(
             }
             viewModel.updateScheduleMode(targetMode)
         }
-        StyleSwitchItem(stringResource(Res.string.label_hide_section_time), currentStyle.hideSectionTime, modifier = dimmed) { viewModel.updateHideSectionTime(it) }
-        StyleSwitchItem(stringResource(Res.string.label_hide_date_under_day), currentStyle.hideDateUnderDay, modifier = dimmed) { viewModel.updateHideDateUnderDay(it) }
-        StyleSwitchItem(label = stringResource(Res.string.label_hide_grid_lines), checked = currentStyle.hideGridLines, modifier = dimmed) { viewModel.updateHideGridLines(it) }
+        StyleSwitchItem(
+            stringResource(Res.string.label_hide_section_time),
+            currentStyle.hideSectionTime,
+            modifier = dimmed
+        ) { viewModel.updateHideSectionTime(it) }
+        StyleSwitchItem(
+            stringResource(Res.string.label_hide_date_under_day),
+            currentStyle.hideDateUnderDay,
+            modifier = dimmed
+        ) { viewModel.updateHideDateUnderDay(it) }
+        StyleSwitchItem(
+            label = stringResource(Res.string.label_hide_grid_lines),
+            checked = currentStyle.hideGridLines,
+            modifier = dimmed
+        ) { viewModel.updateHideGridLines(it) }
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp).then(dimmed), color = appColors().divider, thickness = 0.5.dp)
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 4.dp).then(dimmed),
+            color = appColors().divider,
+            thickness = 0.5.dp
+        )
 
         AppSectionHeader(stringResource(Res.string.style_category_grid_size), modifier = dimmed)
-        StyleSliderItem(
-            stringResource(Res.string.label_section_height), currentStyle.sectionHeight.value, 40f..120f,
-            sliderId = "section_height",
-            onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("section_height", active) } },
-            modifier = visOf("section_height"),
-            isFocused = isFocused("section_height"),
-            isInteractive = interactiveOf("section_height")
-        ) { viewModel.updateSectionHeight(it) }
-        StyleSliderItem(
-            stringResource(Res.string.label_time_column_width), currentStyle.timeColumnWidth.value, 20f..80f,
-            sliderId = "time_column_width",
-            onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("time_column_width", active) } },
-            modifier = visOf("time_column_width"),
-            isFocused = isFocused("time_column_width"),
-            isInteractive = interactiveOf("time_column_width")
-        ) { viewModel.updateTimeColumnWidth(it) }
-        StyleSliderItem(
-            stringResource(Res.string.label_day_header_height), currentStyle.dayHeaderHeight.value, 30f..80f,
-            sliderId = "day_header_height",
-            onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("day_header_height", active) } },
-            modifier = visOf("day_header_height"),
-            isFocused = isFocused("day_header_height"),
-            isInteractive = interactiveOf("day_header_height")
-        ) { viewModel.updateDayHeaderHeight(it) }
+        GridSizeStyleSliders(
+            currentStyle = currentStyle,
+            viewModel = viewModel,
+            activeSliderId = activeSliderId,
+            onSliderDragState = onSliderDragState
+        )
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp).then(dimmed), color = appColors().divider, thickness = 0.5.dp)
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 4.dp).then(dimmed),
+            color = appColors().divider,
+            thickness = 0.5.dp
+        )
 
         AppSectionHeader(stringResource(Res.string.style_category_course_block), modifier = dimmed)
-        StyleSwitchItem(stringResource(Res.string.label_show_start_time), currentStyle.showStartTime, modifier = dimmed) { viewModel.updateShowStartTime(it) }
-        StyleSwitchItem(stringResource(Res.string.label_hide_location), currentStyle.hideLocation, modifier = dimmed) { viewModel.updateHideLocation(it) }
-        StyleSwitchItem(stringResource(Res.string.label_hide_teacher), currentStyle.hideTeacher, modifier = dimmed) { viewModel.updateHideTeacher(it) }
-        StyleSwitchItem(stringResource(Res.string.label_remove_location_at), currentStyle.removeLocationAt, modifier = dimmed) { viewModel.updateRemoveLocationAt(it) }
-        StyleSwitchItem(stringResource(Res.string.label_text_align_center_h), currentStyle.textAlignCenterHorizontal, modifier = dimmed) { viewModel.updateTextAlignCenterHorizontal(it) }
-        StyleSwitchItem(stringResource(Res.string.label_text_align_center_v), currentStyle.textAlignCenterVertical, modifier = dimmed) { viewModel.updateTextAlignCenterVertical(it) }
-        BorderTypeSelector(currentStyle.borderType, modifier = dimmed) { viewModel.updateBorderType(it) }
-
-        StyleSliderItem(
-            stringResource(Res.string.label_font_scale), currentStyle.fontScale, 0.5f..2.0f, 0.1f,
-            sliderId = "font_scale",
-            onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("font_scale", active) } },
-            modifier = visOf("font_scale"),
-            isFocused = isFocused("font_scale"),
-            isInteractive = interactiveOf("font_scale")
-        ) { viewModel.updateCourseBlockFontScale(it) }
-        StyleSliderItem(
-            stringResource(Res.string.label_corner_radius), currentStyle.courseBlockCornerRadius.value, 0f..24f, 1f,
-            sliderId = "corner_radius",
-            onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("corner_radius", active) } },
-            modifier = visOf("corner_radius"),
-            isFocused = isFocused("corner_radius"),
-            isInteractive = interactiveOf("corner_radius")
-        ) { viewModel.updateCornerRadius(it) }
-        StyleSliderItem(
-            stringResource(Res.string.label_inner_padding), currentStyle.courseBlockInnerPadding.value, 0f..12f, 1f,
-            sliderId = "inner_padding",
-            onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("inner_padding", active) } },
-            modifier = visOf("inner_padding"),
-            isFocused = isFocused("inner_padding"),
-            isInteractive = interactiveOf("inner_padding")
-        ) { viewModel.updateInnerPadding(it) }
-        StyleSliderItem(
-            stringResource(Res.string.label_outer_padding), currentStyle.courseBlockOuterPadding.value, 0f..8f, 1f,
-            sliderId = "outer_padding",
-            onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("outer_padding", active) } },
-            modifier = visOf("outer_padding"),
-            isFocused = isFocused("outer_padding"),
-            isInteractive = interactiveOf("outer_padding")
-        ) { viewModel.updateOuterPadding(it) }
-        // 下限 = MIN_BLOCK_ALPHA（0.5）：再低会让浅色模式的方块填充掉到「透明」（见该常量注释），
-        // 与读取侧 toCompose() 的夹取保持同一口径。
-        StyleSliderItem(
-            stringResource(Res.string.label_opacity),
-            currentStyle.courseBlockAlpha,
-            ScheduleGridStyle.MIN_BLOCK_ALPHA..1f,
-            0.05f,
-            sliderId = "opacity",
-            onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("opacity", active) } },
-            modifier = visOf("opacity"),
-            isFocused = isFocused("opacity"),
-            isInteractive = interactiveOf("opacity")
-        ) { viewModel.updateAlpha(it) }
+        CourseBlockStyleControls(
+            currentStyle = currentStyle,
+            viewModel = viewModel,
+            dimmed = dimmed,
+            activeSliderId = activeSliderId,
+            onSliderDragState = onSliderDragState
+        )
         Spacer(modifier = Modifier.height(appSpacing().contentBottom))
     }
+}
+
+private const val RESET_BORDER_ALPHA = 0.5f
+private const val COLOR_INDEX_TEXT_ALPHA = 0.6f
+private const val UNSET_STATUS_TEXT_ALPHA = 0.6f
+private const val UNSET_WALLPAPER_ICON_ALPHA = 0.5f
+private const val DAYS_IN_WEEK_LAST_INDEX = 6
+
+@Composable
+private fun GridSizeStyleSliders(
+    currentStyle: ScheduleGridStyleComposed,
+    viewModel: StyleSettingsViewModel,
+    activeSliderId: String?,
+    onSliderDragState: ((String, Boolean) -> Unit)?
+) {
+    fun visOf(id: String): Modifier =
+        if (activeSliderId == null || activeSliderId == id) Modifier else Modifier.alpha(0f)
+
+    fun isFocused(id: String): Boolean = activeSliderId == id
+    fun interactiveOf(id: String): Boolean = activeSliderId == null || activeSliderId == id
+
+    StyleSliderItem(
+        stringResource(Res.string.label_section_height), currentStyle.sectionHeight.value, 40f..120f,
+        sliderId = "section_height",
+        onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("section_height", active) } },
+        modifier = visOf("section_height"),
+        isFocused = isFocused("section_height"),
+        isInteractive = interactiveOf("section_height")
+    ) { viewModel.updateSectionHeight(it) }
+    StyleSliderItem(
+        stringResource(Res.string.label_time_column_width), currentStyle.timeColumnWidth.value, 20f..80f,
+        sliderId = "time_column_width",
+        onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("time_column_width", active) } },
+        modifier = visOf("time_column_width"),
+        isFocused = isFocused("time_column_width"),
+        isInteractive = interactiveOf("time_column_width")
+    ) { viewModel.updateTimeColumnWidth(it) }
+    StyleSliderItem(
+        stringResource(Res.string.label_day_header_height), currentStyle.dayHeaderHeight.value, 30f..80f,
+        sliderId = "day_header_height",
+        onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("day_header_height", active) } },
+        modifier = visOf("day_header_height"),
+        isFocused = isFocused("day_header_height"),
+        isInteractive = interactiveOf("day_header_height")
+    ) { viewModel.updateDayHeaderHeight(it) }
+}
+
+@Composable
+private fun CourseBlockStyleControls(
+    currentStyle: ScheduleGridStyleComposed,
+    viewModel: StyleSettingsViewModel,
+    dimmed: Modifier,
+    activeSliderId: String?,
+    onSliderDragState: ((String, Boolean) -> Unit)?
+) {
+    fun visOf(id: String): Modifier =
+        if (activeSliderId == null || activeSliderId == id) Modifier else Modifier.alpha(0f)
+
+    fun isFocused(id: String): Boolean = activeSliderId == id
+    fun interactiveOf(id: String): Boolean = activeSliderId == null || activeSliderId == id
+
+    StyleSwitchItem(
+        stringResource(Res.string.label_show_start_time),
+        currentStyle.showStartTime,
+        modifier = dimmed
+    ) { viewModel.updateShowStartTime(it) }
+    StyleSwitchItem(
+        stringResource(Res.string.label_hide_location),
+        currentStyle.hideLocation,
+        modifier = dimmed
+    ) { viewModel.updateHideLocation(it) }
+    StyleSwitchItem(
+        stringResource(Res.string.label_hide_teacher),
+        currentStyle.hideTeacher,
+        modifier = dimmed
+    ) { viewModel.updateHideTeacher(it) }
+    StyleSwitchItem(
+        stringResource(Res.string.label_remove_location_at),
+        currentStyle.removeLocationAt,
+        modifier = dimmed
+    ) { viewModel.updateRemoveLocationAt(it) }
+    StyleSwitchItem(
+        stringResource(Res.string.label_text_align_center_h),
+        currentStyle.textAlignCenterHorizontal,
+        modifier = dimmed
+    ) { viewModel.updateTextAlignCenterHorizontal(it) }
+    StyleSwitchItem(
+        stringResource(Res.string.label_text_align_center_v),
+        currentStyle.textAlignCenterVertical,
+        modifier = dimmed
+    ) { viewModel.updateTextAlignCenterVertical(it) }
+    BorderTypeSelector(currentStyle.borderType, modifier = dimmed) { viewModel.updateBorderType(it) }
+
+    StyleSliderItem(
+        stringResource(Res.string.label_font_scale), currentStyle.fontScale, 0.5f..2.0f, 0.1f,
+        sliderId = "font_scale",
+        onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("font_scale", active) } },
+        modifier = visOf("font_scale"),
+        isFocused = isFocused("font_scale"),
+        isInteractive = interactiveOf("font_scale")
+    ) { viewModel.updateCourseBlockFontScale(it) }
+    StyleSliderItem(
+        stringResource(Res.string.label_corner_radius), currentStyle.courseBlockCornerRadius.value, 0f..24f, 1f,
+        sliderId = "corner_radius",
+        onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("corner_radius", active) } },
+        modifier = visOf("corner_radius"),
+        isFocused = isFocused("corner_radius"),
+        isInteractive = interactiveOf("corner_radius")
+    ) { viewModel.updateCornerRadius(it) }
+    StyleSliderItem(
+        stringResource(Res.string.label_inner_padding), currentStyle.courseBlockInnerPadding.value, 0f..12f, 1f,
+        sliderId = "inner_padding",
+        onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("inner_padding", active) } },
+        modifier = visOf("inner_padding"),
+        isFocused = isFocused("inner_padding"),
+        isInteractive = interactiveOf("inner_padding")
+    ) { viewModel.updateInnerPadding(it) }
+    StyleSliderItem(
+        stringResource(Res.string.label_outer_padding), currentStyle.courseBlockOuterPadding.value, 0f..8f, 1f,
+        sliderId = "outer_padding",
+        onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("outer_padding", active) } },
+        modifier = visOf("outer_padding"),
+        isFocused = isFocused("outer_padding"),
+        isInteractive = interactiveOf("outer_padding")
+    ) { viewModel.updateOuterPadding(it) }
+    // 下限 = MIN_BLOCK_ALPHA（0.5）：与读取侧 toCompose() 的夹取保持同一口径。
+    StyleSliderItem(
+        stringResource(Res.string.label_opacity),
+        currentStyle.courseBlockAlpha,
+        ScheduleGridStyle.MIN_BLOCK_ALPHA..1f,
+        0.05f,
+        sliderId = "opacity",
+        onDragStateChange = onSliderDragState?.let { cb -> { active: Boolean -> cb("opacity", active) } },
+        modifier = visOf("opacity"),
+        isFocused = isFocused("opacity"),
+        isInteractive = interactiveOf("opacity")
+    ) { viewModel.updateAlpha(it) }
 }
 
 @Composable
@@ -357,7 +450,11 @@ fun BorderTypeSelector(
     )
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(stringResource(Res.string.label_border_type), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
+        Text(
+            stringResource(Res.string.label_border_type),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
         // 复用全局分段控件（与 24h 模式切换等分段语言一致）
         AppSegmentedControl(
             options = types.map { it.second },
@@ -379,11 +476,20 @@ fun ColorSchemeSection(
     // 是对池底色的对照色，不随主题 token 变化，属有意的功能性固定色。
     val contentColor = if (isDarkSection) Color.White else Color.Black
 
-    Column(modifier = Modifier.fillMaxWidth().clip(appShapes().chip).background(bgColor).padding(appSpacing().cardInner)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(appShapes().chip)
+            .background(bgColor)
+            .padding(appSpacing().cardInner)
+    ) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = contentColor)
         Spacer(modifier = Modifier.height(appSpacing().cardGap))
 
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(appSpacing().sectionTitleGap)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(appSpacing().sectionTitleGap)
+        ) {
             colors.forEachIndexed { index, color ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // AC2（v3.69.2）：色块可点击打开取色器，但块内没有文字 ——
@@ -401,7 +507,12 @@ fun ColorSchemeSection(
                             }
                             .clickable { onEditColor(index) }
                     )
-                    Text("${index + 1}", style = MaterialTheme.typography.labelSmall, color = contentColor.copy(0.6f), modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        "${index + 1}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor.copy(COLOR_INDEX_TEXT_ALPHA),
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
                 }
             }
         }
@@ -420,7 +531,7 @@ fun ScheduleGridContent(
         while (startOfWeek.dayOfWeek != targetDayOfWeek) {
             startOfWeek = startOfWeek.minus(1, DateTimeUnit.DAY)
         }
-        (0..6).map { startOfWeek.plus(it, DateTimeUnit.DAY) }
+        (0..DAYS_IN_WEEK_LAST_INDEX).map { startOfWeek.plus(it, DateTimeUnit.DAY) }
     }
     val currentYearString = remember(today) { today.year.toString() }
     val dummyDates = remember(localDates) {
@@ -545,7 +656,11 @@ fun WallpaperItem(
         Icon(
             imageVector = vectorResource(Res.drawable.image_24px),
             contentDescription = null,
-            tint = if (hasWallpaper) MaterialTheme.colorScheme.primary else appColors().divider.copy(alpha = 0.5f)
+            tint = if (hasWallpaper) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                appColors().divider.copy(alpha = UNSET_WALLPAPER_ICON_ALPHA)
+            }
         )
     }
 }
@@ -586,7 +701,7 @@ fun ColorPickerItem(
             Text(
                 text = stringResource(Res.string.status_not_set),
                 style = MaterialTheme.typography.labelMedium,
-                color = appColors().textSecondary.copy(alpha = 0.6f)
+                color = appColors().textSecondary.copy(alpha = UNSET_STATUS_TEXT_ALPHA)
             )
         }
     }
@@ -608,13 +723,21 @@ fun ColorPickerItem(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = label, style = MaterialTheme.typography.titleLarge, fontWeight = appType().emphasisWeight)
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = appType().emphasisWeight
+                    )
 
                     TextButton(onClick = {
                         onReset()
                         showSheet = false
                     }) {
-                        Icon(vectorResource(Res.drawable.refresh_24px), contentDescription = null, modifier = Modifier.size(appIconSize().small))
+                        Icon(
+                            vectorResource(Res.drawable.refresh_24px),
+                            contentDescription = null,
+                            modifier = Modifier.size(appIconSize().small)
+                        )
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(Res.string.action_reset))
                     }

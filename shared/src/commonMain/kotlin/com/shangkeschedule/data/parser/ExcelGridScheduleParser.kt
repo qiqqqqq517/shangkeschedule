@@ -6,6 +6,57 @@ import com.shangkeschedule.data.parser.UniversalScheduleParser.ParseErrorCode
 import com.shangkeschedule.data.parser.UniversalScheduleParser.ParseFormatCode
 import com.shangkeschedule.data.parser.UniversalScheduleParser.ParseResult
 
+private const val MIN_HEADER_DAY_COLUMNS = 2
+private const val MAX_DAY_HEADER_LENGTH = 5
+private const val EN_DAY_PREFIX_LEN = 3
+private const val MAX_COURSE_NAME_LENGTH = 30
+private const val MAX_SECTION_LABEL_LENGTH = 8
+private const val CHINESE_TEN = 10
+private const val DEFAULT_POSITION_COL = 2
+private const val DEFAULT_DAY_COL = 3
+private const val DEFAULT_SECTION_COL = 4
+private const val DEFAULT_WEEKS_COL = 5
+private const val MIN_DIAMOND_SEGS_WITH_ROOM = 3
+private const val DIAMOND_TEACHER_SEG_IDX = 3
+private const val DAYS_PER_WEEK = 7
+
+private val RE_DAY_HEADER_CN = Regex("""^(?:星期|周|週|礼拜)?\s*([一二三四五六日天])$""")
+private val RE_SECTION_LABEL_RANGE = Regex("""第?\s*(\d{1,2})\s*[-~至到]\s*(\d{1,2})\s*节?""")
+private val RE_SECTION_LABEL_ADJACENT = Regex("""第\s*(\d{1,2})\s+(\d{1,2})\s*节""")
+private val RE_SECTION_LABEL_SINGLE = Regex("""第\s*(\d{1,2})\s*节""")
+private val RE_SECTION_LABEL_CN = Regex("""第([一二三四五六七八九十]+)节""")
+private val RE_DIGIT_DASH_DIGIT = Regex("""\d\s*[-~]\s*\d""")
+private val RE_PRACTICE_PREFIX = Regex("""^实践(?:课程|环节|课)?[:：]\s*(.+)$""")
+private val RE_CREDIT_SUFFIX = Regex("""^(.*?)\s*[（(]([^()（）]*学分[^()（）]*)[)）]\s*$""")
+private val RE_CREDIT_VALUE = Regex("""([0-9]+(?:\.[0-9]+)?)\s*学分""")
+private val RE_WEEK_SECTION_TOKEN = Regex("""^(\d{1,2})\s*[-~]\s*(\d{1,2})\s*[（(]\s*([^()（）]*)\s*[)）]$""")
+private val RE_WEEK_RANGE = Regex("""(\d{1,2})\s*[-~至到]\s*(\d{1,2})\s*周""")
+private val RE_CN_BRACKET = Regex("""【[^】]*】""")
+private val RE_SECTION_RANGE_LABEL = Regex("""第?\s*(\d{1,2})\s*[-~至到]\s*(\d{1,2})\s*节""")
+private val RE_TOKEN_SPLIT = Regex("""[\s,，、|]+""")
+private val RE_ROOM_HINT = Regex("""(楼|室|馆|厅|栋|层|教[\-A-Z0-9]|#|栋)""")
+private val RE_DIGITS_ALL = Regex("""\d+""")
+
+private val CN_DAY_MAP = mapOf("一" to 1, "二" to 2, "三" to 3, "四" to 4, "五" to 5, "六" to 6, "日" to 7, "天" to 7)
+private val EN_DAY_MAP = mapOf(
+    "mon" to 1, "tue" to 2, "wed" to 3, "thu" to 4, "fri" to 5, "sat" to 6, "sun" to 7
+)
+private val CHINESE_DIGITS = mapOf(
+    '一' to 1, '二' to 2, '三' to 3, '四' to 4, '五' to 5, '六' to 6, '七' to 7, '八' to 8, '九' to 9
+)
+private val LIST_SKIP_KEYWORDS = listOf(
+    "节次", "星期", "课程名", "课程", "教师", "教室", "name", "teacher", "上午", "下午", "晚上"
+)
+
+private data class ListColumnIndices(
+    val nameIdx: Int,
+    val teacherIdx: Int,
+    val positionIdx: Int,
+    val dayIdx: Int,
+    val sectionIdx: Int,
+    val weeksIdx: Int
+)
+
 /**
  * Excel 二维网格与列表课表解析器（自 `UniversalScheduleParser` 拆分）。
  *
@@ -13,247 +64,93 @@ import com.shangkeschedule.data.parser.UniversalScheduleParser.ParseResult
  * 策略二：列表式课表（有表头按关键字映射，无表头按固定列位置映射）。
  */
 internal object ExcelGridScheduleParser {
-    private val RE_DAY_HEADER_CN = Regex("""^(?:星期|周|週|礼拜)?\s*([一二三四五六日天])$""")
-    private val RE_SECTION_LABEL_RANGE = Regex("""第?\s*(\d{1,2})\s*[-~至到]\s*(\d{1,2})\s*节?""")
-    private val RE_SECTION_LABEL_ADJACENT = Regex("""第\s*(\d{1,2})\s+(\d{1,2})\s*节""")
-    private val RE_SECTION_LABEL_SINGLE = Regex("""第\s*(\d{1,2})\s*节""")
-    private val RE_SECTION_LABEL_CN = Regex("""第([一二三四五六七八九十]+)节""")
-    private val RE_DIGIT_DASH_DIGIT = Regex("""\d\s*[-~]\s*\d""")
-    private val RE_PRACTICE_PREFIX = Regex("""^实践(?:课程|环节|课)?[:：]\s*(.+)$""")
-    private val RE_CREDIT_SUFFIX = Regex("""^(.*?)\s*[（(]([^()（）]*学分[^()（）]*)[)）]\s*$""")
-    private val RE_CREDIT_VALUE = Regex("""([0-9]+(?:\.[0-9]+)?)\s*学分""")
-    private val RE_WEEK_SECTION_TOKEN = Regex("""^(\d{1,2})\s*[-~]\s*(\d{1,2})\s*[（(]\s*([^()（）]*)\s*[)）]$""")
-    private val RE_WEEK_RANGE = Regex("""(\d{1,2})\s*[-~至到]\s*(\d{1,2})\s*周""")
-    private val RE_CN_BRACKET = Regex("""【[^】]*】""")
-    private val RE_SECTION_RANGE_LABEL = Regex("""第?\s*(\d{1,2})\s*[-~至到]\s*(\d{1,2})\s*节""")
-    private val RE_TOKEN_SPLIT = Regex("""[\s,，、|]+""")
-    private val RE_ROOM_HINT = Regex("""(楼|室|馆|厅|栋|层|教[\-A-Z0-9]|#|栋)""")
-    private val RE_DIGITS_ALL = Regex("""\d+""")
-
-    private val cnDayMap = mapOf("一" to 1, "二" to 2, "三" to 3, "四" to 4, "五" to 5, "六" to 6, "日" to 7, "天" to 7)
-    private val enDayMap = mapOf("mon" to 1, "tue" to 2, "wed" to 3, "thu" to 4, "fri" to 5, "sat" to 6, "sun" to 7)
 
     /** 策略一：网格式课表。 */
     fun parseGridTimetable(grid: List<List<String>>): ParseResult {
         val headerRowIndex = grid.indexOfFirst { row ->
-            row.count { dayOfHeaderStrict(it) != null } >= 2
+            row.count { dayOfHeaderStrict(it) != null } >= MIN_HEADER_DAY_COLUMNS
         }
-        if (headerRowIndex == -1) return ParseResult.Error("未识别为网格课表", ParseErrorCode.GRID_NOT_TIMETABLE)
-
         val dayColumns = sortedMapOf<Int, Int>()
-        grid[headerRowIndex].forEachIndexed { col, cell ->
-            dayOfHeaderStrict(cell)?.let { day -> dayColumns[col] = day }
-        }
-        if (dayColumns.isEmpty()) return ParseResult.Error("未识别为网格课表", ParseErrorCode.GRID_NOT_TIMETABLE)
-
-        val firstDayCol = dayColumns.firstKey()
-        val maxLabelCol = firstDayCol - 1
-
-        val courses = mutableListOf<ImportCourseJsonModel>()
-        for (r in (headerRowIndex + 1) until grid.size) {
-            val row = grid[r]
-            if (row.all { it.isBlank() }) continue
-
-            var labelSections: Pair<Int, Int>? = null
-            for (c in 0..maxLabelCol) {
-                val labelText = row.getOrElse(c) { "" }
-                if (labelText.isNotBlank()) {
-                    parseSectionLabel(labelText)?.let { labelSections = it }
-                }
-            }
-
-            for ((col, day) in dayColumns) {
-                val cellText = row.getOrElse(col) { "" }
-                if (cellText.isBlank()) continue
-                cellText.split('\n')
-                    .map { it.trim() }
-                    .filter { it.isNotBlank() }
-                    .forEach { line ->
-                        parseGridCellLine(line, day, labelSections)?.let { courses.add(it) }
-                    }
+        if (headerRowIndex != -1) {
+            grid[headerRowIndex].forEachIndexed { col, cell ->
+                dayOfHeaderStrict(cell)?.let { day -> dayColumns[col] = day }
             }
         }
-
-        val uniqueCourses = courses
-            .filter { it.name.isNotBlank() && it.day in 1..7 }
+        if (dayColumns.isEmpty()) {
+            return ParseResult.Error("未识别为网格课表", ParseErrorCode.GRID_NOT_TIMETABLE)
+        }
+        val maxLabelCol = dayColumns.firstKey() - 1
+        val uniqueCourses = grid.drop(headerRowIndex + 1)
+            .flatMap { row -> extractGridRowCourses(row, maxLabelCol, dayColumns) }
+            .filter { it.name.isNotBlank() && it.day in 1..DAYS_PER_WEEK }
             .distinctBy { "${it.name}|${it.day}|${it.startSection}|${it.endSection}|${it.weeks}" }
 
-        if (uniqueCourses.isEmpty()) return ParseResult.Error("网格课表中未识别到课程", ParseErrorCode.GRID_NO_COURSES)
-        return ParseResult.Success(CourseTableImportModel(courses = uniqueCourses), "Excel 网格课表", ParseFormatCode.EXCEL_GRID)
+        return if (uniqueCourses.isEmpty()) {
+            ParseResult.Error("网格课表中未识别到课程", ParseErrorCode.GRID_NO_COURSES)
+        } else {
+            ParseResult.Success(
+                CourseTableImportModel(courses = uniqueCourses),
+                "Excel 网格课表",
+                ParseFormatCode.EXCEL_GRID
+            )
+        }
     }
 
     /** 策略二：列表式课表（一行一门课）。 */
     fun parseExcelAsList(grid: List<List<String>>): ParseResult {
-        val headerIdx = grid.indexOfFirst { row ->
-            row.any { it.contains("课程") || it.lowercase().contains("name") || it.contains("教师") || it.lowercase().contains("teacher") }
-        }
+        val headerIdx = grid.indexOfFirst(::isExcelListHeaderRow)
+        val cols = if (headerIdx >= 0) resolveExcelListColumns(grid[headerIdx]) else defaultExcelListColumns()
+        val dataRows = if (headerIdx >= 0) grid.drop(headerIdx + 1) else grid
+        val courses = dataRows.mapNotNull { row -> parseExcelListRow(row, cols) }
 
-        val nameIdx: Int; val teacherIdx: Int; val positionIdx: Int
-        val dayIdx: Int; val sectionIdx: Int; val weeksIdx: Int
-        val dataRows: List<List<String>>
-
-        if (headerIdx >= 0) {
-            val header = grid[headerIdx].map { it.trim().lowercase() }
-            nameIdx = header.indexOfFirst { it.contains("课程") || it.contains("课名") || it.contains("name") }
-            teacherIdx = header.indexOfFirst { it.contains("教师") || it.contains("老师") || it.contains("teacher") }
-            positionIdx = header.indexOfFirst { it.contains("教室") || it.contains("地点") || it.contains("位置") || it.contains("场地") || it.contains("location") || it.contains("room") }
-            dayIdx = header.indexOfFirst { it.contains("星期") || it.contains("礼拜") || it.contains("周几") || it.contains("day") }
-            sectionIdx = header.indexOfFirst { it.contains("节次") || it.contains("节") || it.contains("section") }
-            weeksIdx = UniversalScheduleParser.resolveWeeksColumnIndex(header, dayIdx)
-            dataRows = grid.drop(headerIdx + 1)
+        return if (courses.isEmpty()) {
+            ParseResult.Error("Excel 中未识别到课程（请确认是课表文件）", ParseErrorCode.EXCEL_NO_COURSES)
         } else {
-            nameIdx = 0; teacherIdx = 1; positionIdx = 2; dayIdx = 3; sectionIdx = 4; weeksIdx = 5
-            dataRows = grid
-        }
-
-        val skipKeywords = listOf("节次", "星期", "课程名", "课程", "教师", "教室", "name", "teacher", "上午", "下午", "晚上")
-        val courses = dataRows.mapNotNull { row ->
-            val get = { idx: Int -> if (idx >= 0) row.getOrElse(idx) { "" } else "" }
-            val name = get(nameIdx).trim()
-            if (name.isBlank() || name.length > 30) return@mapNotNull null
-            if (skipKeywords.any { name.contains(it) }) return@mapNotNull null
-
-            val day = UniversalScheduleParser.parseDay(get(dayIdx))
-            if (day !in 1..7) return@mapNotNull null
-
-            val (startSec, endSec) = UniversalScheduleParser.parseSectionRange(get(sectionIdx))
-            val weeks = UniversalScheduleParser.parseWeeksSimple(get(weeksIdx))
-
-            ImportCourseJsonModel(
-                name = name,
-                teacher = get(teacherIdx).trim(),
-                position = get(positionIdx).trim().ifBlank { "待定" },
-                day = day,
-                startSection = startSec,
-                endSection = endSec,
-                weeks = weeks.ifEmpty { (1..DEFAULT_WEEKS_WHEN_UNSPECIFIED).toList() }
+            ParseResult.Success(
+                CourseTableImportModel(courses = courses),
+                if (headerIdx >= 0) "Excel 列表课表" else "Excel 位置映射",
+                if (headerIdx >= 0) ParseFormatCode.EXCEL_LIST else ParseFormatCode.EXCEL_POSITION_MAP
             )
         }
-
-        if (courses.isEmpty()) return ParseResult.Error("Excel 中未识别到课程（请确认是课表文件）", ParseErrorCode.EXCEL_NO_COURSES)
-        return ParseResult.Success(
-            CourseTableImportModel(courses = courses),
-            if (headerIdx >= 0) "Excel 列表课表" else "Excel 位置映射",
-            if (headerIdx >= 0) ParseFormatCode.EXCEL_LIST else ParseFormatCode.EXCEL_POSITION_MAP,
-        )
     }
 
-    /** 严格匹配表头单元格：星期一 / 周一 / 礼拜天 / Mon 等；防止把课程内容误判为表头 */
     private fun dayOfHeaderStrict(s: String): Int? {
         val t = s.trim()
-        if (t.isEmpty() || t.length > 5) return null
-        RE_DAY_HEADER_CN.find(t)?.let { m ->
-            return cnDayMap[m.groupValues[1]] ?: 0
+        val cnMatch = if (t.isNotEmpty() && t.length <= MAX_DAY_HEADER_LENGTH) RE_DAY_HEADER_CN.find(t) else null
+        return when {
+            t.isEmpty() || t.length > MAX_DAY_HEADER_LENGTH -> null
+            cnMatch != null -> CN_DAY_MAP[cnMatch.groupValues[1]] ?: 0
+            else -> EN_DAY_MAP[t.lowercase().take(EN_DAY_PREFIX_LEN)]
         }
-        val lower = t.lowercase()
-        return enDayMap[lower.take(3)]
     }
 
-    /** 节次标签解析：第一二节 → 1..2；第11 12节 → 11..12；第九十节 → 9..10；第3节 → 3..3 */
-    private fun parseSectionLabel(text: String): Pair<Int, Int>? {
-        val t = text.trim()
-        RE_SECTION_LABEL_RANGE.find(t)?.let {
-            val a = it.groupValues[1].toInt()
-            val b = it.groupValues[2].toInt()
-            return minOf(a, b) to maxOf(a, b)
-        }
-        RE_SECTION_LABEL_ADJACENT.find(t)?.let {
-            return it.groupValues[1].toInt() to it.groupValues[2].toInt()
-        }
-        RE_SECTION_LABEL_SINGLE.find(t)?.let {
-            val n = it.groupValues[1].toInt()
-            return n to n
-        }
-        RE_SECTION_LABEL_CN.find(t)?.let {
-            val nums = chineseSectionNumbers(it.groupValues[1])
-            if (nums.isNotEmpty()) return nums.first() to nums.last()
-        }
-        return null
-    }
-
-    /** 中文节次序列 → 节次号列表。 */
-    private fun chineseSectionNumbers(s: String): List<Int> {
-        val digits = mapOf('一' to 1, '二' to 2, '三' to 3, '四' to 4, '五' to 5, '六' to 6, '七' to 7, '八' to 8, '九' to 9)
-        val out = mutableListOf<Int>()
-        var i = 0
-        while (i < s.length) {
-            val c = s[i]
-            when {
-                c == '十' -> {
-                    val next = if (i + 1 < s.length) s[i + 1] else ' '
-                    val nextDigit = digits[next]
-                    if (nextDigit != null) {
-                        out.add(10 + nextDigit)
-                        i++
-                    } else {
-                        out.add(10)
-                    }
-                }
-                else -> digits[c]?.let { out.add(it) }
-            }
-            i++
-        }
-        return out
-    }
-
-    /** 单元格单行课程解析（◇ 分隔格式优先，其次通用松散提取） */
     private fun parseGridCellLine(line: String, day: Int, fallbackSections: Pair<Int, Int>?): ImportCourseJsonModel? {
         val text = line.trim()
-        if (text.isBlank()) return null
-        val looksLikeSectionLabel = !text.contains('◇') && text.length <= 8 && text.contains('节')
-        if (looksLikeSectionLabel && !text.contains(RE_DIGIT_DASH_DIGIT)) return null
-
-        return if (text.contains('◇')) parseDiamondCourse(text, day, fallbackSections)
-        else parseLooseCourse(text, day, fallbackSections)
+        val looksLikeSectionLabel = !text.contains('◇') &&
+            text.length <= MAX_SECTION_LABEL_LENGTH &&
+            text.contains('节') &&
+            !text.contains(RE_DIGIT_DASH_DIGIT)
+        return when {
+            text.isBlank() || looksLikeSectionLabel -> null
+            text.contains('◇') -> parseDiamondCourse(text, day, fallbackSections)
+            else -> parseLooseCourse(text, day, fallbackSections)
+        }
     }
 
-    /** ◇ 分隔格式：名称(56学时,3.5学分)◇1-12(1,2)◇教5-305【普通教室】◇薛丹 */
     private fun parseDiamondCourse(text: String, day: Int, fallbackSections: Pair<Int, Int>?): ImportCourseJsonModel? {
         val segs = text.split('◇').map { it.trim() }.filter { it.isNotBlank() }
-        if (segs.isEmpty()) return null
-
-        var name = segs[0]
-        var remark: String? = null
-        RE_PRACTICE_PREFIX.find(name)?.let { m ->
-            remark = "实践课程"
-            name = m.groupValues[1].trim()
-        }
-
-        var credit: String? = null
-        RE_CREDIT_SUFFIX.find(name)?.let { m ->
-            name = m.groupValues[1].trim()
-            credit = RE_CREDIT_VALUE.find(m.groupValues[2])?.groupValues?.get(1)
-        }
+        val (name, remark, credit) = if (segs.isNotEmpty()) parseDiamondNameMeta(segs[0]) else Triple("", null, null)
         if (name.isBlank()) return null
 
-        var weeks: List<Int> = emptyList()
-        var sections: Pair<Int, Int>? = fallbackSections
-
-        val wkSec = RE_WEEK_SECTION_TOKEN.find(segs.getOrElse(1) { "" })
-        if (wkSec != null) {
-            val a = wkSec.groupValues[1].toInt()
-            val b = wkSec.groupValues[2].toInt()
-            weeks = (minOf(a, b)..maxOf(a, b)).toList()
-            val token = wkSec.groupValues[3].trim()
-            weeks = UniversalScheduleParser.applyOddEvenFilter(weeks, token)
-            parseSectionToken(token)?.let { sections = it }
-        } else {
-            RE_WEEK_RANGE.find(text)?.let { m ->
-                val a = m.groupValues[1].toInt()
-                val b = m.groupValues[2].toInt()
-                weeks = (minOf(a, b)..maxOf(a, b)).toList()
-            }
+        val (weeks, sections) = parseDiamondWeeksAndSections(text, segs.getOrElse(1) { "" }, fallbackSections)
+        val (position, teacher) = when {
+            segs.size >= MIN_DIAMOND_SEGS_WITH_ROOM ->
+                segs[DEFAULT_POSITION_COL].replace(RE_CN_BRACKET, "").trim() to
+                    segs.getOrElse(DIAMOND_TEACHER_SEG_IDX) { "" }.trim()
+            segs.size == MIN_HEADER_DAY_COLUMNS ->
+                "" to segs[1].substringBefore('(').substringBefore('（').trim()
+            else -> "" to ""
         }
-
-        var position = ""
-        var teacher = ""
-        if (segs.size >= 3) {
-            position = segs[2].replace(RE_CN_BRACKET, "").trim()
-            teacher = segs.getOrElse(3) { "" }.trim()
-        } else if (segs.size == 2) {
-            teacher = segs[1].substringBefore('(').substringBefore('（').trim()
-        }
-
         return ImportCourseJsonModel(
             name = name,
             teacher = teacher,
@@ -267,20 +164,15 @@ internal object ExcelGridScheduleParser {
         )
     }
 
-    /** 非 ◇ 单元格：名称 周次 节次 教室 教师 松散提取 */
     private fun parseLooseCourse(text: String, day: Int, fallbackSections: Pair<Int, Int>?): ImportCourseJsonModel? {
         var working = text
-
         var weeks: List<Int> = emptyList()
         RE_WEEK_RANGE.find(working)?.let { m ->
             val a = m.groupValues[1].toInt()
             val b = m.groupValues[2].toInt()
-            // v4.64.23：与 parseWeeksSimple 同步补 (单)/(双) 过滤。
-            val parsed = (minOf(a, b)..maxOf(a, b)).toList()
-            weeks = UniversalScheduleParser.applyOddEvenFilter(parsed, working)
+            weeks = UniversalScheduleParser.applyOddEvenFilter((minOf(a, b)..maxOf(a, b)).toList(), working)
             working = working.replace(m.value, " ")
         }
-
         var sections: Pair<Int, Int>? = fallbackSections
         RE_SECTION_RANGE_LABEL.find(working)?.let { m ->
             val a = m.groupValues[1].toInt()
@@ -288,15 +180,10 @@ internal object ExcelGridScheduleParser {
             sections = minOf(a, b) to maxOf(a, b)
             working = working.replace(m.value, " ")
         }
-
         val tokens = working.split(RE_TOKEN_SPLIT).filter { it.isNotBlank() }
-        val name = tokens.firstOrNull() ?: return null
-        if (name.length > 30) return null
-
-        val roomHint = RE_ROOM_HINT
-        val position = tokens.drop(1).firstOrNull { roomHint.containsMatchIn(it) } ?: ""
+        val name = tokens.firstOrNull()?.takeIf { it.length <= MAX_COURSE_NAME_LENGTH } ?: return null
+        val position = tokens.drop(1).firstOrNull { RE_ROOM_HINT.containsMatchIn(it) } ?: ""
         val teacher = tokens.drop(1).filter { it != position }.joinToString(" ")
-
         return ImportCourseJsonModel(
             name = name,
             teacher = teacher,
@@ -308,13 +195,170 @@ internal object ExcelGridScheduleParser {
         )
     }
 
-    /** 节次 token 解析：1,2 → 1..2；3 → 3..3；单/双 → null（仅用于周次过滤） */
-    private fun parseSectionToken(token: String): Pair<Int, Int>? {
-        val digits = RE_DIGITS_ALL.findAll(token).map { it.value.toInt() }.toList()
-        return when {
-            digits.size >= 2 -> minOf(digits.first(), digits.last()) to maxOf(digits.first(), digits.last())
-            digits.size == 1 -> digits[0] to digits[0]
-            else -> null
+    private fun extractGridRowCourses(
+        row: List<String>,
+        maxLabelCol: Int,
+        dayColumns: Map<Int, Int>
+    ): List<ImportCourseJsonModel> {
+        if (row.all { it.isBlank() }) return emptyList()
+        var labelSections: Pair<Int, Int>? = null
+        for (c in 0..maxLabelCol) {
+            val labelText = row.getOrElse(c) { "" }
+            if (labelText.isNotBlank()) {
+                parseSectionLabel(labelText)?.let { labelSections = it }
+            }
         }
+        return dayColumns.flatMap { (col, day) ->
+            row.getOrElse(col) { "" }
+                .split('\n')
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .mapNotNull { line -> parseGridCellLine(line, day, labelSections) }
+        }
+    }
+}
+
+private fun isExcelListHeaderRow(row: List<String>): Boolean = row.any { cell ->
+    val lower = cell.lowercase()
+    cell.contains("课程") || lower.contains("name") || cell.contains("教师") || lower.contains("teacher")
+}
+
+private fun defaultExcelListColumns() = ListColumnIndices(
+    nameIdx = 0,
+    teacherIdx = 1,
+    positionIdx = DEFAULT_POSITION_COL,
+    dayIdx = DEFAULT_DAY_COL,
+    sectionIdx = DEFAULT_SECTION_COL,
+    weeksIdx = DEFAULT_WEEKS_COL
+)
+
+private fun resolveExcelListColumns(headerRow: List<String>): ListColumnIndices {
+    val header = headerRow.map { it.trim().lowercase() }
+    val dayIdx = header.indexOfFirstKeyword("星期", "礼拜", "周几", "day")
+    return ListColumnIndices(
+        nameIdx = header.indexOfFirstKeyword("课程", "课名", "name"),
+        teacherIdx = header.indexOfFirstKeyword("教师", "老师", "teacher"),
+        positionIdx = header.indexOfFirstKeyword("教室", "地点", "位置", "场地", "location", "room"),
+        dayIdx = dayIdx,
+        sectionIdx = header.indexOfFirstKeyword("节次", "节", "section"),
+        weeksIdx = UniversalScheduleParser.resolveWeeksColumnIndex(header, dayIdx)
+    )
+}
+
+private fun List<String>.indexOfFirstKeyword(vararg keywords: String): Int =
+    indexOfFirst { cell -> keywords.any { cell.contains(it) } }
+
+private fun parseExcelListRow(row: List<String>, cols: ListColumnIndices): ImportCourseJsonModel? {
+    fun get(idx: Int): String = if (idx >= 0) row.getOrElse(idx) { "" } else ""
+    val name = get(cols.nameIdx).trim()
+    val day = UniversalScheduleParser.parseDay(get(cols.dayIdx))
+    val skip = name.isBlank() ||
+        name.length > MAX_COURSE_NAME_LENGTH ||
+        LIST_SKIP_KEYWORDS.any { name.contains(it) } ||
+        day !in 1..DAYS_PER_WEEK
+    return if (skip) {
+        null
+    } else {
+        val (startSec, endSec) = UniversalScheduleParser.parseSectionRange(get(cols.sectionIdx))
+        val weeks = UniversalScheduleParser.parseWeeksSimple(get(cols.weeksIdx))
+        ImportCourseJsonModel(
+            name = name,
+            teacher = get(cols.teacherIdx).trim(),
+            position = get(cols.positionIdx).trim().ifBlank { "待定" },
+            day = day,
+            startSection = startSec,
+            endSection = endSec,
+            weeks = weeks.ifEmpty { (1..DEFAULT_WEEKS_WHEN_UNSPECIFIED).toList() }
+        )
+    }
+}
+
+private fun parseSectionLabel(text: String): Pair<Int, Int>? {
+    val t = text.trim()
+    val range = RE_SECTION_LABEL_RANGE.find(t)
+    val adjacent = RE_SECTION_LABEL_ADJACENT.find(t)
+    val single = RE_SECTION_LABEL_SINGLE.find(t)
+    val cnNums = RE_SECTION_LABEL_CN.find(t)?.let { chineseSectionNumbers(it.groupValues[1]) }
+    return when {
+        range != null -> {
+            val a = range.groupValues[1].toInt()
+            val b = range.groupValues[2].toInt()
+            minOf(a, b) to maxOf(a, b)
+        }
+        adjacent != null -> adjacent.groupValues[1].toInt() to adjacent.groupValues[2].toInt()
+        single != null -> single.groupValues[1].toInt().let { it to it }
+        !cnNums.isNullOrEmpty() -> cnNums.first() to cnNums.last()
+        else -> null
+    }
+}
+
+private fun chineseSectionNumbers(s: String): List<Int> {
+    val out = mutableListOf<Int>()
+    var i = 0
+    while (i < s.length) {
+        val c = s[i]
+        if (c == '十') {
+            val next = if (i + 1 < s.length) s[i + 1] else ' '
+            val nextDigit = CHINESE_DIGITS[next]
+            if (nextDigit != null) {
+                out.add(CHINESE_TEN + nextDigit)
+                i++
+            } else {
+                out.add(CHINESE_TEN)
+            }
+        } else {
+            CHINESE_DIGITS[c]?.let { out.add(it) }
+        }
+        i++
+    }
+    return out
+}
+
+private fun parseDiamondNameMeta(rawSegment: String): Triple<String, String?, String?> {
+    var name = rawSegment
+    var remark: String? = null
+    RE_PRACTICE_PREFIX.find(name)?.let { m ->
+        remark = "实践课程"
+        name = m.groupValues[1].trim()
+    }
+    var credit: String? = null
+    RE_CREDIT_SUFFIX.find(name)?.let { m ->
+        name = m.groupValues[1].trim()
+        credit = RE_CREDIT_VALUE.find(m.groupValues[2])?.groupValues?.get(1)
+    }
+    return Triple(name, remark, credit)
+}
+
+private fun parseDiamondWeeksAndSections(
+    fullText: String,
+    secondSegment: String,
+    fallbackSections: Pair<Int, Int>?
+): Pair<List<Int>, Pair<Int, Int>?> {
+    val wkSec = RE_WEEK_SECTION_TOKEN.find(secondSegment)
+    var weeks: List<Int> = emptyList()
+    var sections: Pair<Int, Int>? = fallbackSections
+    if (wkSec != null) {
+        val a = wkSec.groupValues[1].toInt()
+        val b = wkSec.groupValues[2].toInt()
+        val token = wkSec.groupValues[3].trim()
+        weeks = UniversalScheduleParser.applyOddEvenFilter((minOf(a, b)..maxOf(a, b)).toList(), token)
+        parseSectionToken(token)?.let { sections = it }
+    } else {
+        RE_WEEK_RANGE.find(fullText)?.let { m ->
+            val a = m.groupValues[1].toInt()
+            val b = m.groupValues[2].toInt()
+            weeks = (minOf(a, b)..maxOf(a, b)).toList()
+        }
+    }
+    return weeks to sections
+}
+
+private fun parseSectionToken(token: String): Pair<Int, Int>? {
+    val digits = RE_DIGITS_ALL.findAll(token).map { it.value.toInt() }.toList()
+    return when {
+        digits.size >= MIN_HEADER_DAY_COLUMNS ->
+            minOf(digits.first(), digits.last()) to maxOf(digits.first(), digits.last())
+        digits.size == 1 -> digits[0] to digits[0]
+        else -> null
     }
 }

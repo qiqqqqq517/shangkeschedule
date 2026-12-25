@@ -48,7 +48,10 @@ class GradeStudyParsingTest {
 
     @Test
     fun `制表符分隔与表头行`() {
-        val text = "课程名称\t学分\t成绩\n线性代数\t3\t88"
+        val text = """
+            课程名称${'\t'}学分${'\t'}成绩
+            线性代数${'\t'}3${'\t'}88
+        """.trimIndent()
         val parsed = parsePastedGradeText(text)
         assertEquals(1, parsed.size)
         assertEquals("线性代数", parsed.single().courseName)

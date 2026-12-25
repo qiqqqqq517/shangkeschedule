@@ -179,16 +179,15 @@ private fun parseSingleGradeLine(rawLine: String): ParsedGrade? {
     val scoreIndex = if (tokens.size >= 2) findScoreTokenIndex(tokens) else -1
     if (scoreIndex <= 0) return null
 
-    var credit: Double? = null
-    var nameEnd = scoreIndex
-    for (i in (scoreIndex - 1) downTo 1) {
-        val value = tokens[i].toDoubleOrNull() ?: continue
-        if (value > 0.0 && value <= MAX_PASTE_CREDIT) {
-            credit = value
-            nameEnd = i
-            break
+    val creditMatch = ((scoreIndex - 1) downTo 1)
+        .asSequence()
+        .mapNotNull { i ->
+            val value = tokens[i].toDoubleOrNull()
+            if (value != null && value > 0.0 && value <= MAX_PASTE_CREDIT) i to value else null
         }
-    }
+        .firstOrNull()
+    val credit = creditMatch?.second
+    val nameEnd = creditMatch?.first ?: scoreIndex
 
     val nameParts = tokens.subList(0, nameEnd).filterNot { token ->
         token.toDoubleOrNull() != null || token == "学分" || token == "成绩" || token == "分数"

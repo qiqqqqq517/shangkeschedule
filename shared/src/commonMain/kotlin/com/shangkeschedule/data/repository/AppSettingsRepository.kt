@@ -75,15 +75,17 @@ class AppSettingsRepository(
         settingsScope.coroutineContext[Job]?.cancelAndJoin()
     }
 
-    private val COURSE_CONFIG_TEMPLATE = CourseTableConfig(
-        courseTableId = "",
-        showWeekends = false,
-        semesterStartDate = null,
-        semesterTotalWeeks = 20,
-        defaultClassDuration = 45,
-        defaultBreakDuration = 10,
-        firstDayOfWeek = DayOfWeek.MONDAY.isoDayNumber
-    )
+    companion object {
+        private val COURSE_CONFIG_TEMPLATE = CourseTableConfig(
+            courseTableId = "",
+            showWeekends = false,
+            semesterStartDate = null,
+            semesterTotalWeeks = 20,
+            defaultClassDuration = 45,
+            defaultBreakDuration = 10,
+            firstDayOfWeek = DayOfWeek.MONDAY.isoDayNumber
+        )
+    }
 
     // ─── 全局设置流 (DataStore) ───
 

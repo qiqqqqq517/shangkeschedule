@@ -186,10 +186,12 @@ object ReminderEngine {
 
         // 按天收集「需要静音的区间」；解析失败的条目直接丢弃（与旧实现行为一致）。
         val windowsByDate = LinkedHashMap<LocalDate, MutableList<ClosedRange<LocalTime>>>()
-        for (course in effective) {
-            val date = runCatching { LocalDate.parse(course.date) }.getOrNull() ?: continue
-            val start = parseTime(course.startTime) ?: continue
-            val end = parseTime(course.endTime) ?: continue
+        effective.mapNotNull { course ->
+            val date = runCatching { LocalDate.parse(course.date) }.getOrNull()
+            val start = parseTime(course.startTime)
+            val end = parseTime(course.endTime)
+            if (date != null && start != null && end != null) Triple(date, start, end) else null
+        }.forEach { (date, start, end) ->
             windowsByDate.getOrPut(date) { mutableListOf() } += start..end
         }
 

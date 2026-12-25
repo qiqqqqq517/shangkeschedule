@@ -184,48 +184,16 @@ class AdapterRemoteUpdater(
             return AdapterSyncResult.Failed("manifest-too-large")
         }
 
-        var updated = 0
-        var failed = 0
-        var firstVerificationFailure: String? = null
-
-        // P2-6：逐条目**记录**失败而不是整轮中止 —— 一个坏条目不得让其余合法更新永不生效。
-        for (entry in manifest.files) {
-            if (entry.sha256.isBlank()) {
-                failed++
-                if (firstVerificationFailure == null) firstVerificationFailure = entry.path
-                continue
-            }
-            val localPath = resolveLocalPath(entry.path)
-            if (localPath == null) {
-                failed++
-                if (firstVerificationFailure == null) firstVerificationFailure = entry.path
-                continue
-            }
-
-            if (localHashMatches(localPath, entry.sha256)) continue
-
-            val bytes = try {
-                fetchBytes("$baseUrl/${entry.path}", appSecret)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                failed++
-                continue
-            }
-
-            val actual = bytes.toByteString().sha256().hex()
-            if (!actual.equals(entry.sha256, ignoreCase = true)) {
-                failed++
-                if (firstVerificationFailure == null) firstVerificationFailure = entry.path
-                continue
-            }
-
-            if (writeAtomically(localPath, bytes)) {
-                updated += 1
-            } else {
-                failed++
-            }
-        }
+        val stats = syncManifestEntries(
+            files = manifest.files,
+            resolvePath = ::resolveLocalPath,
+            matchesHash = ::localHashMatches,
+            fetchEntry = { path -> fetchBytes("$baseUrl/$path", appSecret) },
+            installEntry = ::writeAtomically
+        )
+        val updated = stats.updated
+        val failed = stats.failed
+        val firstVerificationFailure = stats.firstVerificationFailure
 
         // 有校验失败时优先如实回报（用户需要知道有文件被丢弃）；
         // 其余失败只要本轮成功更新过，就按「部分成功」汇报，而不是整轮判失败。
@@ -361,7 +329,7 @@ class AdapterRemoteUpdater(
                 runCatching { if (fileSystem.exists(temp)) fileSystem.delete(temp) }
             }
             true
-        } catch (e: Exception) {
+        } catch (e: okio.IOException) {
             AppLog.e(TAG, "写入适配文件失败：${target.name}", e)
             false
         }
@@ -378,5 +346,75 @@ class AdapterRemoteUpdater(
                 ToastManager.show(message)
             }
         }
+    }
+}
+
+private data class EntrySyncStats(
+    val updated: Int,
+    val failed: Int,
+    val firstVerificationFailure: String?
+)
+
+private enum class SingleEntryResult { UPDATED, SKIPPED, FAILED, VERIFICATION_FAILED }
+
+// P2-6：逐条目记录失败而不是整轮中止 —— 一个坏条目不得让其余合法更新永不生效。
+private suspend fun syncManifestEntries(
+    files: List<AdapterManifestEntry>,
+    resolvePath: (String) -> Path?,
+    matchesHash: (Path, String) -> Boolean,
+    fetchEntry: suspend (String) -> ByteArray,
+    installEntry: (Path, ByteArray) -> Boolean
+): EntrySyncStats {
+    var updated = 0
+    var failed = 0
+    var firstVerificationFailure: String? = null
+    for (entry in files) {
+        val outcome = syncSingleEntry(entry, resolvePath, matchesHash, fetchEntry, installEntry)
+        when (outcome) {
+            SingleEntryResult.UPDATED -> updated++
+            SingleEntryResult.SKIPPED -> Unit
+            SingleEntryResult.FAILED -> failed++
+            SingleEntryResult.VERIFICATION_FAILED -> {
+                failed++
+                if (firstVerificationFailure == null) firstVerificationFailure = entry.path
+            }
+        }
+    }
+    return EntrySyncStats(updated, failed, firstVerificationFailure)
+}
+
+private suspend fun syncSingleEntry(
+    entry: AdapterManifestEntry,
+    resolvePath: (String) -> Path?,
+    matchesHash: (Path, String) -> Boolean,
+    fetchEntry: suspend (String) -> ByteArray,
+    installEntry: (Path, ByteArray) -> Boolean
+): SingleEntryResult {
+    val localPath = if (entry.sha256.isNotBlank()) resolvePath(entry.path) else null
+    return when {
+        localPath == null -> SingleEntryResult.VERIFICATION_FAILED
+        matchesHash(localPath, entry.sha256) -> SingleEntryResult.SKIPPED
+        else -> downloadAndInstallEntry(entry, localPath, fetchEntry, installEntry)
+    }
+}
+
+private suspend fun downloadAndInstallEntry(
+    entry: AdapterManifestEntry,
+    localPath: Path,
+    fetchEntry: suspend (String) -> ByteArray,
+    installEntry: (Path, ByteArray) -> Boolean
+): SingleEntryResult {
+    val bytes = try {
+        fetchEntry(entry.path)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        return SingleEntryResult.FAILED
+    }
+    val actual = bytes.toByteString().sha256().hex()
+    return when {
+        !actual.equals(entry.sha256, ignoreCase = true) -> SingleEntryResult.VERIFICATION_FAILED
+        installEntry(localPath, bytes) -> SingleEntryResult.UPDATED
+        else -> SingleEntryResult.FAILED
     }
 }

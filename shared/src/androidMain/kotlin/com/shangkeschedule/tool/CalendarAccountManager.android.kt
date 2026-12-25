@@ -492,13 +492,14 @@ actual object CalendarAccountManager : KoinComponent {
                 // 2b. 删除已不存在的带键本应用事件 + 清理将被新格式替代的旧无键本应用事件
                 var skippedForeign = 0
                 for ((key, old) in existing.byKey) {
-                    if (key in desired) continue
-                    if (!old.ownedByUs) {
-                        skippedForeign++
-                        continue
+                    if (key !in desired) {
+                        if (old.ownedByUs) {
+                            ops.add(deleteOp(old.eventId))
+                            deleted++
+                        } else {
+                            skippedForeign++
+                        }
                     }
-                    ops.add(deleteOp(old.eventId))
-                    deleted++
                 }
                 for ((_, old) in existing.byStart) {
                     if (!old.ownedByUs) {

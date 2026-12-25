@@ -177,7 +177,10 @@ class AiImportClientTest {
 
     @Test
     fun `文字里的引号与换行不会破坏 JSON`() {
-        val tricky = "第一行 \"带引号\" 的课\n第二行 反斜杠 \\ 与制表\t符"
+        val tricky = """
+            第一行 "带引号" 的课
+            第二行 反斜杠 \ 与制表${'\t'}符
+        """.trimIndent()
         val body = buildAiChatRequestJson(
             config = AiApiConfig("https://x.cn/v1", "m", "k"),
             userText = tricky,

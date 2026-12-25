@@ -131,8 +131,10 @@ class NativeBridge(private val handler: WebBridgeHandler) {
  * 若此处另起一份，出现「日志写 A、实际按 B 执行」的偏差比缺字段更难排查。
  * 正则失配只会让该日志字段变成 `?`，不影响消息处理。
  */
+private val BRIDGE_ACTION_REGEX = Regex(""""action"\s*:\s*"([^"]{0,64})${'"'}""")
+
 private fun bridgeActionOf(jsonMessage: String): String {
-    val m = Regex("\\\"action\\\"\\s*:\\s*\\\"([^\\\"]{0,64})\\\"").find(jsonMessage)
+    val m = BRIDGE_ACTION_REGEX.find(jsonMessage)
     return m?.groupValues?.get(1) ?: "?"
 }
 

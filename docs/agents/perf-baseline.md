@@ -11,8 +11,8 @@
 
 | 主题 | 页面 | 说明 |
 |---|---|---|
-| 柔绘 / 书卷 / 通透 | 课表 | 历史最差场景在「柔绘·课表」，必须每次都测 |
-| 柔绘 / 书卷 / 通透 | 今日 | 与课表页对照，用于区分「玻璃底栏」与「列表内容」的开销 |
+| 冰川 / 松雾 / 墨卷 | 课表 | 历史最差场景在「松雾·课表」（原名「柔绘·课表」），必须每次都测 |
+| 冰川 / 松雾 / 墨卷 | 今日 | 与课表页对照，用于区分「玻璃底栏」与「列表内容」的开销 |
 
 负载固定为：每页上滑 / 下滑各 8 次（`SWIPE_PAIRS = 8`，`SWIPE_DY = 1100`，`SWIPE_MS = 160`），
 采集 `adb shell dumpsys gfxinfo com.shangkeschedule`。
@@ -102,7 +102,7 @@
 
 ```bash
 python scripts/perf_jank.py                    # 采集 6 场景，落盘 JSON + Markdown
-python scripts/perf_jank.py --scenes 柔绘-课表   # 只采指定场景
+python scripts/perf_jank.py --scenes 松雾-课表   # 只采指定场景（兼容旧名 柔绘/书卷/通透）
 python scripts/perf_jank.py --save-baseline     # 把本轮结果固化为回归基线
 python scripts/perf_jank.py --check-baseline    # 与基线比对，有回归则退出码 1
 ```

@@ -38,10 +38,12 @@ class SchoolRepository(
     @Named("FilesDir") private val filesDir: Path
 ) {
 
-    // 定义需要在一级菜单中显示的教务类别。
-    // 由分类口径（SchoolCategoryTab）反推，避免「口径清单」和「类别清单」两处各写一份而对不上。
-    private val RELEVANT_MENU_CATEGORIES: Set<AdapterCategory> =
-        SchoolCategoryTab.entries.flatMapTo(mutableSetOf()) { it.categories }
+    companion object {
+        // 定义需要在一级菜单中显示的教务类别。
+        // 由分类口径（SchoolCategoryTab）反推，避免「口径清单」和「类别清单」两处各写一份而对不上。
+        private val RELEVANT_MENU_CATEGORIES: Set<AdapterCategory> =
+            SchoolCategoryTab.entries.flatMapTo(mutableSetOf()) { it.categories }
+    }
 
     /**
      * 索引内存缓存：避免每次查询都重新读盘并 decode 全量 school_index.pb。

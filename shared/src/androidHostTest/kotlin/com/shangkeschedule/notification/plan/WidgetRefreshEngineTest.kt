@@ -188,7 +188,7 @@ class WidgetRefreshEngineTest {
     fun allocatedCodesAllFallInsideNamespace() {
         // 两天各 4 节课，**合并成一份**后一次分配（与平台层用法一致）
         val days = listOf(date, date.plus(1L, DateTimeUnit.DAY))
-        val points = days.flatMap { WidgetRefreshEngine.scheduleFor(MANY_COURSES, it) }
+        val points = days.flatMap { WidgetRefreshEngine.scheduleFor(manyCourses, it) }
         val all = WidgetRefreshEngine.allocate(points, now, codeBase, codeLimit)
         assertTrue("应排出若干闹钟", all.isNotEmpty())
         all.forEach {
@@ -265,7 +265,7 @@ class WidgetRefreshEngineTest {
 
     @Test
     fun allocationIsContiguousFromBase() {
-        val points = WidgetRefreshEngine.refreshPoints(MANY_COURSES, date)
+        val points = WidgetRefreshEngine.refreshPoints(manyCourses, date)
         val allocated = WidgetRefreshEngine.allocate(points, now, codeBase, codeLimit)
         allocated.forEachIndexed { i, item ->
             assertEquals("第 $i 个码必须是 base + $i", codeBase + i, item.requestCode)
@@ -274,7 +274,7 @@ class WidgetRefreshEngineTest {
 
     @Test
     fun pastPointsAreNotScheduled() {
-        val points = WidgetRefreshEngine.refreshPoints(MANY_COURSES, date)
+        val points = WidgetRefreshEngine.refreshPoints(manyCourses, date)
         // 把 now 设到当天 23:59 ⇒ 全部刷新点都已过去
         val allocated = WidgetRefreshEngine.allocate(
             points,
@@ -287,7 +287,7 @@ class WidgetRefreshEngineTest {
 
     @Test
     fun allocationIsTruncatedAtLimit() {
-        val points = WidgetRefreshEngine.refreshPoints(MANY_COURSES, date)
+        val points = WidgetRefreshEngine.refreshPoints(manyCourses, date)
         val allocated = WidgetRefreshEngine.allocate(points, now, codeBase, codeLimit = 3)
         assertEquals("超出上限的部分必须截断，不得越界", 3, allocated.size)
         assertTrue(allocated.last().requestCode < codeBase + 3)
@@ -295,7 +295,7 @@ class WidgetRefreshEngineTest {
 
     @Test
     fun allocatedTriggerTimesMatchTheirPoints() {
-        val points = WidgetRefreshEngine.refreshPoints(MANY_COURSES, date)
+        val points = WidgetRefreshEngine.refreshPoints(manyCourses, date)
         val allocated = WidgetRefreshEngine.allocate(points, now, codeBase, codeLimit)
         assertEquals(
             allocated.map { it.triggerAt.time }.toSet(),
@@ -406,7 +406,7 @@ class WidgetRefreshEngineTest {
     }
 
     /** 四节课固定落在 [date] 当天（供只关心单日行为的测试用）。 */
-    private val MANY_COURSES = listOf(
+    private val manyCourses = listOf(
         course("a", "08:00", "09:40"),
         course("b", "10:00", "11:40"),
         course("c", "14:00", "15:40"),

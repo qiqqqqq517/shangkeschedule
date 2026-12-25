@@ -65,14 +65,13 @@ object ReminderPlan {
         val codeByKey = mutableMapOf<String, Int>()
         var remaining = availableSlots
 
-        for (course in courses) {
-            val date = runCatching { LocalDate.parse(course.date) }.getOrNull() ?: continue
-            val (reminderDate, reminderTime) =
-                ReminderEngine.reminderDateTime(course, date, leadMinutes) ?: continue
-
-            val triggerAt = LocalDateTime(reminderDate, reminderTime)
-            if (triggerAt <= now) continue
-
+        val upcoming = courses.mapNotNull { course ->
+            val date = runCatching { LocalDate.parse(course.date) }.getOrNull()
+            val reminder = date?.let { ReminderEngine.reminderDateTime(course, it, leadMinutes) }
+            val triggerAt = reminder?.let { (d, t) -> LocalDateTime(d, t) }
+            if (triggerAt != null && triggerAt > now) course to triggerAt else null
+        }
+        for ((course, triggerAt) in upcoming) {
             val key = NotificationIds.occurrenceKey(course)
             val code = codeByKey[key] ?: run {
                 if (remaining <= 0) return selected
@@ -95,19 +94,17 @@ object ReminderPlan {
         courses: List<WidgetCourse>,
         leadMinutes: Int,
         now: LocalDateTime
-    ): Set<String> {
-        val keep = mutableSetOf<String>()
-        for (course in courses) {
-            val date = runCatching { LocalDate.parse(course.date) }.getOrNull() ?: continue
-            val startTime = ReminderEngine.parseTime(course.startTime) ?: continue
-            val (reminderDate, reminderTime) =
-                ReminderEngine.reminderDateTime(course, date, leadMinutes) ?: continue
-            val triggerAt = LocalDateTime(reminderDate, reminderTime)
+    ): Set<String> = courses.mapNotNull { course ->
+        val date = runCatching { LocalDate.parse(course.date) }.getOrNull()
+        val startTime = ReminderEngine.parseTime(course.startTime)
+        val reminder = date?.let { ReminderEngine.reminderDateTime(course, it, leadMinutes) }
+        val isActive = if (date != null && startTime != null && reminder != null) {
+            val triggerAt = LocalDateTime(reminder.first, reminder.second)
             val classStart = LocalDateTime(date, startTime)
-            if (triggerAt <= now && now < classStart) {
-                keep += NotificationIds.occurrenceKey(course)
-            }
+            triggerAt <= now && now < classStart
+        } else {
+            false
         }
-        return keep
-    }
+        if (isActive) NotificationIds.occurrenceKey(course) else null
+    }.toSet()
 }

@@ -56,17 +56,23 @@ object MorningAlarmSemesterProjection {
                 schemes.firstOrNull { it.isActiveAt(monthDay) }?.schemeId ?: table.currentSchemeId
             } else table.currentSchemeId
             val slots = slotsByScheme[activeScheme].orEmpty().associateBy { it.number }
-            for (entry in courses) {
+            val dayStr = day.toString()
+            val matchingEntries = if (dayStr in skippedDates) {
+                emptyList()
+            } else {
+                courses.filter { entry ->
+                    entry.course.day == day.dayOfWeek.isoDayNumber && entry.weeks.any { it.weekNumber == week }
+                }
+            }
+            for (entry in matchingEntries) {
                 val course = entry.course
-                if (course.day != day.dayOfWeek.isoDayNumber || entry.weeks.none { it.weekNumber == week }) continue
-                if (day.toString() in skippedDates) continue
                 val startText = if (course.isCustomTime) course.customStartTime else slots[course.startSection]?.startTime
                 val endText = if (course.isCustomTime) course.customEndTime else slots[course.endSection]?.endTime
                 val startTime = ReminderEngine.parseTime(startText) ?: return Result.incomplete()
                 val endTime = ReminderEngine.parseTime(endText) ?: return Result.incomplete()
                 if (endTime <= startTime) return Result.incomplete()
                 expanded.add(WidgetCourse("${course.id}-$day", course.name, course.teacher, course.position,
-                    startTime.toString(), endTime.toString(), false, day.toString(), course.colorInt))
+                    startTime.toString(), endTime.toString(), false, dayStr, course.colorInt))
             }
             day = day.plus(1, DateTimeUnit.DAY)
         }

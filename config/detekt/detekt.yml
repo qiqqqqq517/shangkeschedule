@@ -44,7 +44,19 @@ potential-bugs:
 style:
   MagicNumber:
     active: true
-    # 豁免 Color(0xFF...) 等属性/伴生对象声明及测试代码
+    # 豁免 Color(0xFF...) 等属性/伴生对象声明及测试代码；显式补全 KMP androidHostTest
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/androidHostTest/**'
+      - '**/jsTest/**'
+      - '**/iosTest/**'
+      - '**/commonTestFixtures/**'
+      - '**/testFixtures/**'
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
     ignoreConstantDeclaration: true

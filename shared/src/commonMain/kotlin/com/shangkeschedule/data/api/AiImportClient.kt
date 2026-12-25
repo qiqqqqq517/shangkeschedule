@@ -1,6 +1,7 @@
 package com.shangkeschedule.data.api
 
 import com.shangkeschedule.tool.HttpClientFactory
+import com.shangkeschedule.tool.runSuspendCatching
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -99,18 +100,17 @@ sealed interface AiRecognitionResult {
  * 这里必须与 `TextImportFormat.PLAIN` 的格式约定保持一致
  * （`课程名 教师 教室 星期 节次 周次`），否则模型输出得再漂亮也解析不出来。
  */
-internal const val AI_IMPORT_SYSTEM_PROMPT: String =
-    "你是课表整理助手。用户会给你一张课表截图，或一段课表文字。" +
-        "请把它整理成每行一门课的纯文本，字段之间用一个空格分隔，顺序为：\n" +
-        "课程名 教师 教室 星期 节次 周次\n" +
-        "要求：\n" +
-        "1. 星期写作「周一」「周二」…「周日」；节次写作「1-2节」；周次写作「1-16周」，" +
-        "单周写「3周」，不连续的周次写作「1-8,10-16周」。\n" +
-        "2. 教师或教室看不出来时写「待定」，不要编造。\n" +
-        "3. 只输出课程行本身：不要表头、不要序号、不要解释、不要 Markdown 代码块。\n" +
-        "4. 拿不准的内容宁可少写一行，也不要猜。\n" +
-        "示例：\n" +
-        "高等数学 张三 教5-103 周一 1-2节 1-16周"
+internal val AI_IMPORT_SYSTEM_PROMPT: String = """
+    你是课表整理助手。用户会给你一张课表截图，或一段课表文字。请把它整理成每行一门课的纯文本，字段之间用一个空格分隔，顺序为：
+    课程名 教师 教室 星期 节次 周次
+    要求：
+    1. 星期写作「周一」「周二」…「周日」；节次写作「1-2节」；周次写作「1-16周」，单周写「3周」，不连续的周次写作「1-8,10-16周」。
+    2. 教师或教室看不出来时写「待定」，不要编造。
+    3. 只输出课程行本身：不要表头、不要序号、不要解释、不要 Markdown 代码块。
+    4. 拿不准的内容宁可少写一行，也不要猜。
+    示例：
+    高等数学 张三 教5-103 周一 1-2节 1-16周
+""".trimIndent()
 
 /** 只发图片时的默认指令（用户没另外输入文字）。 */
 internal const val AI_IMPORT_IMAGE_INSTRUCTION: String = "请识别这张课表截图里的全部课程。"
@@ -148,6 +148,10 @@ internal fun buildAiChatEndpoint(baseUrl: String): String {
     return if (base.endsWith("/chat/completions")) base else "$base/chat/completions"
 }
 
+private const val BYTE_MASK = 0xFF
+private val PNG_MAGIC = intArrayOf(0x89, 0x50, 0x4E, 0x47)
+private val JPEG_MAGIC = intArrayOf(0xFF, 0xD8, 0xFF)
+private val GIF_MAGIC = intArrayOf(0x47, 0x49, 0x46, 0x38)
 private val WEBP_RIFF_MAGIC = intArrayOf(0x52, 0x49, 0x46, 0x46)
 private val WEBP_TAG_MAGIC = intArrayOf(0x57, 0x45, 0x42, 0x50)
 private const val WEBP_TAG_OFFSET = 8
@@ -155,26 +159,22 @@ private const val WEBP_MIN_HEADER_BYTES = 12
 
 private fun ByteArray.matchesMagicAt(offset: Int, magic: IntArray): Boolean =
     size >= offset + magic.size &&
-        magic.indices.all { i -> (this[offset + i].toInt() and 0xFF) == magic[i] }
+        magic.indices.all { i -> (this[offset + i].toInt() and BYTE_MASK) == magic[i] }
 
 /**
  * 按魔数判断图片类型（不看文件名后缀：截图从聊天工具转存常常是错的）。
  * 认不出返回 null，界面据此提示「只支持 PNG / JPG / WebP 截图」。
  */
 internal fun sniffImageMimeType(bytes: ByteArray): String? {
-    fun startsWith(vararg signature: Int): Boolean = bytes.matchesMagicAt(0, signature)
-
-    // RIFF....WEBP：前 4 字节 RIFF、第 8-11 字节 WEBP，中间 4 字节是长度。
-    // 使用纯字节比较，不依赖 JVM 专属 Charsets.US_ASCII（保证 iOS Kotlin/Native 可编译）。
-    fun isWebp(): Boolean = bytes.size >= WEBP_MIN_HEADER_BYTES &&
+    val isWebp = bytes.size >= WEBP_MIN_HEADER_BYTES &&
         bytes.matchesMagicAt(0, WEBP_RIFF_MAGIC) &&
         bytes.matchesMagicAt(WEBP_TAG_OFFSET, WEBP_TAG_MAGIC)
 
     return when {
-        startsWith(0x89, 0x50, 0x4E, 0x47) -> "image/png"
-        startsWith(0xFF, 0xD8, 0xFF) -> "image/jpeg"
-        startsWith(0x47, 0x49, 0x46, 0x38) -> "image/gif"
-        isWebp() -> "image/webp"
+        bytes.matchesMagicAt(0, PNG_MAGIC) -> "image/png"
+        bytes.matchesMagicAt(0, JPEG_MAGIC) -> "image/jpeg"
+        bytes.matchesMagicAt(0, GIF_MAGIC) -> "image/gif"
+        isWebp -> "image/webp"
         else -> null
     }
 }
@@ -249,11 +249,10 @@ internal fun buildAiChatRequestJson(
  * 取不到返回 null，由调用方转成 [AiFailureKind.PARSE] / [AiFailureKind.EMPTY_RESULT]。
  */
 internal fun parseAiChatResponse(body: String): String? {
-    val root = runCatching { AI_IMPORT_JSON.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
-    val choices = root["choices"] as? JsonArray ?: return null
-    val first = choices.firstOrNull() as? JsonObject ?: return null
-    val message = first["message"] as? JsonObject ?: return null
-    return extractContentText(message["content"])
+    val root = runCatching { AI_IMPORT_JSON.parseToJsonElement(body) }.getOrNull() as? JsonObject
+    val first = (root?.get("choices") as? JsonArray)?.firstOrNull() as? JsonObject
+    val message = first?.get("message") as? JsonObject
+    return extractContentText(message?.get("content"))
 }
 
 /**
@@ -326,90 +325,68 @@ class AiImportClient {
         userText: String?,
         imageBytes: ByteArray?,
     ): AiRecognitionResult {
-        if (!config.isConfigured) {
-            return AiRecognitionResult.Failure(AiFailureKind.NOT_CONFIGURED)
-        }
+        val validationError = validateRecognizeInput(config, userText, imageBytes)
+        if (validationError != null) return validationError
         val endpoint = buildAiChatEndpoint(config.baseUrl)
-        if (endpoint.isEmpty()) {
-            return AiRecognitionResult.Failure(AiFailureKind.NOT_CONFIGURED)
-        }
-        val hasText = !userText.isNullOrBlank()
-        if (!hasText && imageBytes == null) {
-            return AiRecognitionResult.Failure(AiFailureKind.EMPTY_INPUT)
-        }
-
-        // 图片先校验再编码：编成 base64 后再发现格式不对，白花内存。
-        if (imageBytes != null) {
-            if (imageBytes.size > MAX_IMAGE_BYTES) {
-                return AiRecognitionResult.Failure(AiFailureKind.IMAGE_TOO_LARGE)
-            }
-            if (sniffImageMimeType(imageBytes) == null) {
-                return AiRecognitionResult.Failure(AiFailureKind.UNSUPPORTED_IMAGE)
-            }
-        }
-
-        // base64 编码（单张最大 8 MB）+ 拼整段请求 JSON 是纯 CPU/内存操作，必须在后台线程
-        // 做：调用方是 viewModelScope（Main），同步构造大截图会直接卡住界面。
+        // base64 编码 + 拼整段请求 JSON 在后台线程执行，避免阻塞主线程。
         val requestJson = withContext(Dispatchers.Default) {
             val dataUrl = imageBytes?.let { bytes ->
                 buildImageDataUrl(bytes, sniffImageMimeType(bytes).orEmpty())
             }
-            buildAiChatRequestJson(
-                config = config,
-                userText = userText,
-                imageDataUrl = dataUrl,
-            )
+            buildAiChatRequestJson(config = config, userText = userText, imageDataUrl = dataUrl)
         }
+        return withContext(Dispatchers.IO) { executeRecognizeRequest(endpoint, config.apiKey.trim(), requestJson) }
+    }
 
-        return withContext(Dispatchers.IO) {
-            val response = try {
-                httpClient.post(endpoint) {
-                    contentType(ContentType.Application.Json)
-                    header(HttpHeaders.Authorization, "Bearer ${config.apiKey.trim()}")
-                    header(HttpHeaders.Accept, "application/json")
-                    setBody(requestJson)
-                }
-            } catch (t: Throwable) {
-                if (t is kotlinx.coroutines.CancellationException) throw t
-                return@withContext AiRecognitionResult.Failure(
-                    kind = AiFailureKind.NETWORK,
-                    detail = t.message.orEmpty(),
-                )
-            }
+    private fun validateRecognizeInput(
+        config: AiApiConfig,
+        userText: String?,
+        imageBytes: ByteArray?
+    ): AiRecognitionResult.Failure? = when {
+        !config.isConfigured || buildAiChatEndpoint(config.baseUrl).isEmpty() ->
+            AiRecognitionResult.Failure(AiFailureKind.NOT_CONFIGURED)
+        userText.isNullOrBlank() && imageBytes == null ->
+            AiRecognitionResult.Failure(AiFailureKind.EMPTY_INPUT)
+        imageBytes != null && imageBytes.size > MAX_IMAGE_BYTES ->
+            AiRecognitionResult.Failure(AiFailureKind.IMAGE_TOO_LARGE)
+        imageBytes != null && sniffImageMimeType(imageBytes) == null ->
+            AiRecognitionResult.Failure(AiFailureKind.UNSUPPORTED_IMAGE)
+        else -> null
+    }
 
-            val body = try {
-                readBounded(response)
-            } catch (t: Throwable) {
-                if (t is kotlinx.coroutines.CancellationException) throw t
-                return@withContext AiRecognitionResult.Failure(
-                    kind = AiFailureKind.NETWORK,
-                    detail = t.message.orEmpty(),
-                )
-            }
+    private suspend fun executeRecognizeRequest(
+        endpoint: String,
+        apiKey: String,
+        requestJson: String
+    ): AiRecognitionResult = runSuspendCatching {
+        val response = httpClient.post(endpoint) {
+            contentType(ContentType.Application.Json)
+            header(HttpHeaders.Authorization, "Bearer $apiKey")
+            header(HttpHeaders.Accept, "application/json")
+            setBody(requestJson)
+        }
+        parseRecognizeResponse(response.status.value, readBounded(response))
+    }.getOrElse { error ->
+        AiRecognitionResult.Failure(kind = AiFailureKind.NETWORK, detail = error.message.orEmpty())
+    }
 
-            if (response.status.value !in 200..299) {
-                return@withContext AiRecognitionResult.Failure(
-                    kind = AiFailureKind.HTTP,
-                    httpCode = response.status.value,
-                    detail = parseAiErrorMessage(body),
-                )
-            }
-
-            val text = parseAiChatResponse(body)
-            if (text == null) {
-                return@withContext AiRecognitionResult.Failure(
-                    kind = AiFailureKind.PARSE,
-                    detail = parseAiErrorMessage(body),
-                )
-            }
-            val trimmed = text.trim()
-            if (trimmed.isEmpty()) {
-                return@withContext AiRecognitionResult.Failure(
-                    kind = AiFailureKind.EMPTY_RESULT,
-                    detail = parseAiErrorMessage(body),
-                )
-            }
-            AiRecognitionResult.Success(trimmed)
+    private fun parseRecognizeResponse(statusCode: Int, body: String): AiRecognitionResult {
+        val text = if (statusCode in 200..299) parseAiChatResponse(body) else null
+        return when {
+            statusCode !in 200..299 -> AiRecognitionResult.Failure(
+                kind = AiFailureKind.HTTP,
+                httpCode = statusCode,
+                detail = parseAiErrorMessage(body)
+            )
+            text == null -> AiRecognitionResult.Failure(
+                kind = AiFailureKind.PARSE,
+                detail = parseAiErrorMessage(body)
+            )
+            text.isBlank() -> AiRecognitionResult.Failure(
+                kind = AiFailureKind.EMPTY_RESULT,
+                detail = parseAiErrorMessage(body)
+            )
+            else -> AiRecognitionResult.Success(text.trim())
         }
     }
 

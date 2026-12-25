@@ -2,14 +2,11 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$private suspend fun runSync: AdapterSyncResult</ID>
     <ID>CyclomaticComplexMethod:AddEditCourseScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun AddEditCourseScreen</ID>
     <ID>CyclomaticComplexMethod:AddEditCourseViewModel.kt:AddEditCourseViewModel$fun onSave</ID>
     <ID>CyclomaticComplexMethod:AddEditCourseViewModel.kt:AddEditCourseViewModel$private fun loadData</ID>
-    <ID>CyclomaticComplexMethod:AdvancedColorPicker.kt:@Composable fun AdvancedColorPicker</ID>
     <ID>CyclomaticComplexMethod:AgendaCreateSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun AgendaCreateSheet</ID>
     <ID>CyclomaticComplexMethod:AgendaEntryComponents.kt:@OptIn(ExperimentalFoundationApi::class) @Composable internal fun AgendaEntryRow</ID>
-    <ID>CyclomaticComplexMethod:AiImportClient.kt:AiImportClient$suspend fun recognize: AiRecognitionResult</ID>
     <ID>CyclomaticComplexMethod:App.kt:@Composable private fun DestinationContent</ID>
     <ID>CyclomaticComplexMethod:AppMotion.kt:private fun MotionTokens.gatedBy: MotionTokens</ID>
     <ID>CyclomaticComplexMethod:AppSettingsComponents.kt:@Composable fun AppSettingRow</ID>
@@ -19,8 +16,6 @@
     <ID>CyclomaticComplexMethod:BackupScreen.kt:@Composable private fun BackupDialogs</ID>
     <ID>CyclomaticComplexMethod:BackupScreen.kt:@Composable private fun BackupServiceConfigCard</ID>
     <ID>CyclomaticComplexMethod:BackupScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun BackupScreen</ID>
-    <ID>CyclomaticComplexMethod:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$@OptIn(ExperimentalSerializationApi::class) suspend fun restoreAppSettingsBytes: Result&lt;Unit&gt;</ID>
-    <ID>CyclomaticComplexMethod:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$@OptIn(ExperimentalSerializationApi::class) suspend fun restoreUserDataBytes: Result&lt;Unit&gt;</ID>
     <ID>CyclomaticComplexMethod:BackupViewModel.kt:BackupViewModel$fun restoreFromWebDav</ID>
     <ID>CyclomaticComplexMethod:CalendarAccountManager.android.kt:CalendarAccountManager$actual suspend fun syncCurrentTableToSystemCalendar: Boolean</ID>
     <ID>CyclomaticComplexMethod:CoupleFreeTimeViewModel.kt:CoupleFreeTimeViewModel$private fun addBusy</ID>
@@ -38,19 +33,14 @@
     <ID>CyclomaticComplexMethod:CourseTableRepository.kt:CourseTableRepository$suspend fun tweakCoursesOnDate: Boolean</ID>
     <ID>CyclomaticComplexMethod:CurriculumRepository.kt:internal fun parsePastedCurriculumText: ParsedCurriculum</ID>
     <ID>CyclomaticComplexMethod:EditableCourseDetailSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun EditableCourseDetailContent</ID>
-    <ID>CyclomaticComplexMethod:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$fun parseExcelAsList: ParseResult</ID>
-    <ID>CyclomaticComplexMethod:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$fun parseGridTimetable: ParseResult</ID>
     <ID>CyclomaticComplexMethod:FeedbackScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FeedbackScreen</ID>
     <ID>CyclomaticComplexMethod:FileManager.android.kt:@Composable actual fun rememberFileManager: FileManager</ID>
     <ID>CyclomaticComplexMethod:GeneralSettingsCard.kt:@Composable fun GeneralSettingsCard</ID>
     <ID>CyclomaticComplexMethod:GradeDialogs.kt:@Composable internal fun GradeEditDialog</ID>
     <ID>CyclomaticComplexMethod:GradeRepository.kt:GradeRepository$suspend fun importGrades</ID>
     <ID>CyclomaticComplexMethod:GradeScoreParser.kt:private fun mapStandardLevelPoint: Double?</ID>
-    <ID>CyclomaticComplexMethod:GradeScoreParser.kt:private fun parseSingleGradeLine: ParsedGrade?</ID>
     <ID>CyclomaticComplexMethod:GradeScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun GradeScreen</ID>
     <ID>CyclomaticComplexMethod:IcsExportTool.kt:IcsExportTool$inline fun processCourseInstances</ID>
-    <ID>CyclomaticComplexMethod:IcsScheduleParser.kt:IcsScheduleParser$fun parseIcs: ParseResult</ID>
-    <ID>CyclomaticComplexMethod:IcsScheduleParser.kt:IcsScheduleParser$private fun parseIcsWeeksAndDates: Pair&lt;List&lt;Int&gt;, List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:ImportEntryScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ImportEntryScreen</ID>
     <ID>CyclomaticComplexMethod:ImportPreviewComponents.kt:@Composable internal fun ImportDestinationForm</ID>
     <ID>CyclomaticComplexMethod:LegacyLiquidGlass.kt:@Composable fun Modifier.legacyHazeGlass: Modifier</ID>
@@ -65,9 +55,6 @@
     <ID>CyclomaticComplexMethod:NumberPicker.kt:@Composable fun &lt;T&gt; NativeNumberPicker</ID>
     <ID>CyclomaticComplexMethod:ProjectAuditRegressionTest.kt:ProjectAuditRegressionTest$private suspend fun withCloud</ID>
     <ID>CyclomaticComplexMethod:QuickDeleteViewModel.kt:QuickDeleteViewModel$private fun refreshPreview</ID>
-    <ID>CyclomaticComplexMethod:ScheduleGrid.kt:@Composable private fun AutoEdgeScrollEffect</ID>
-    <ID>CyclomaticComplexMethod:ScheduleGrid.kt:@Composable private fun BoxScope.ExpandedCourseResizeHandles</ID>
-    <ID>CyclomaticComplexMethod:ScheduleGrid.kt:@Composable private fun ScheduleGridCourseItem</ID>
     <ID>CyclomaticComplexMethod:ScheduleGrid.kt:@Suppress("COMPOSE_APPLIER_CALL_MISMATCH") @Composable fun ScheduleGrid</ID>
     <ID>CyclomaticComplexMethod:ScheduleGridComponents.kt:@Composable fun TimeColumn</ID>
     <ID>CyclomaticComplexMethod:ScheduleGridStyle.kt:fun ScheduleGridStyleProto.toCompose: ScheduleGridStyle</ID>
@@ -76,7 +63,6 @@
     <ID>CyclomaticComplexMethod:StudyProgressDialogs.kt:@Composable internal fun StudyRequirementDialog</ID>
     <ID>CyclomaticComplexMethod:StudyProgressScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun StudyProgressScreen</ID>
     <ID>CyclomaticComplexMethod:StyleComponents.kt:@Composable fun AppSegmentedControl</ID>
-    <ID>CyclomaticComplexMethod:StyleSettingsComponents.kt:@Composable fun SettingsListContent</ID>
     <ID>CyclomaticComplexMethod:StyleSliderItem.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun StyleSliderControl</ID>
     <ID>CyclomaticComplexMethod:TextImportViewModel.kt:TextImportViewModel$private fun errorResOf</ID>
     <ID>CyclomaticComplexMethod:TimeSlotManagementScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TimeSlotManagementScreen</ID>
@@ -87,15 +73,8 @@
     <ID>CyclomaticComplexMethod:TodayTimelineComponents.kt:@Composable internal fun TodayTimelineCard</ID>
     <ID>CyclomaticComplexMethod:TweakScheduleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TweakScheduleScreen</ID>
     <ID>CyclomaticComplexMethod:TweakScheduleViewModel.kt:TweakScheduleViewModel$fun moveCourses</ID>
-    <ID>CyclomaticComplexMethod:UniversalScheduleParser.kt:UniversalScheduleParser$private fun parseCsv: ParseResult</ID>
-    <ID>CyclomaticComplexMethod:UniversalScheduleParser.kt:UniversalScheduleParser$private fun parseWakeUpJson: ParseResult</ID>
     <ID>CyclomaticComplexMethod:WebBridgeHandler.kt:WebBridgeHandler$fun onMessageReceived</ID>
-    <ID>CyclomaticComplexMethod:WebDavClient.kt:WebDavClient$suspend fun downloadFile: Boolean</ID>
     <ID>CyclomaticComplexMethod:WebView.android.kt:@SuppressLint("JavascriptInterface", "SetJavaScriptEnabled") @Composable actual fun PlatformWebView</ID>
-    <ID>CyclomaticComplexMethod:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$fun intercept: WebResourceResponse?</ID>
-    <ID>CyclomaticComplexMethod:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$private fun forwardWithKtor: WebResourceResponse?</ID>
-    <ID>CyclomaticComplexMethod:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$private fun isStaticAsset: Boolean</ID>
-    <ID>CyclomaticComplexMethod:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$private fun isValidUtf8: Boolean</ID>
     <ID>CyclomaticComplexMethod:WebViewScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun WebViewScreen</ID>
     <ID>CyclomaticComplexMethod:WeeklyScheduleScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun WeeklyScheduleScreen</ID>
     <ID>CyclomaticComplexMethod:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel$fun updateCourseTimeByFloatingGesture</ID>
@@ -110,7 +89,6 @@
     <ID>LongMethod:AnimationSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun AnimationSettingsScreen</ID>
     <ID>LongMethod:AppSettingsComponents.kt:@Composable fun AppSettingRow</ID>
     <ID>LongMethod:BackupScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun BackupScreen</ID>
-    <ID>LongMethod:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$@OptIn(ExperimentalSerializationApi::class) suspend fun restoreUserDataBytes: Result&lt;Unit&gt;</ID>
     <ID>LongMethod:CalendarAccountManager.android.kt:CalendarAccountManager$actual suspend fun syncCurrentTableToSystemCalendar: Boolean</ID>
     <ID>LongMethod:CertExamScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CertExamScreen</ID>
     <ID>LongMethod:CoupleScheduleSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CoupleScheduleSettingsScreen</ID>
@@ -140,7 +118,6 @@
     <ID>LongMethod:NotificationSettingsScreen.android.kt:@Composable actual fun PlatformGeneralSettingsSection</ID>
     <ID>LongMethod:NumberPicker.kt:@Composable fun &lt;T&gt; NativeNumberPicker</ID>
     <ID>LongMethod:ProfileInfoScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ProfileInfoScreen</ID>
-    <ID>LongMethod:ScheduleGrid.kt:@Composable private fun ScheduleGridCourseItem</ID>
     <ID>LongMethod:ScheduleGrid.kt:@Suppress("COMPOSE_APPLIER_CALL_MISMATCH") @Composable fun ScheduleGrid</ID>
     <ID>LongMethod:ScheduleGridComponents.kt:@Composable fun TimeColumn</ID>
     <ID>LongMethod:ScheduleListView.kt:@OptIn(ExperimentalFoundationApi::class) @Composable private fun ScheduleListViewBlock</ID>
@@ -149,7 +126,6 @@
     <ID>LongMethod:StudyProgressDialogs.kt:@Composable internal fun CurriculumCourseDialog</ID>
     <ID>LongMethod:StudyProgressDialogs.kt:@Composable internal fun StudyRequirementDialog</ID>
     <ID>LongMethod:StudyProgressScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun StudyProgressScreen</ID>
-    <ID>LongMethod:StyleSettingsComponents.kt:@Composable fun SettingsListContent</ID>
     <ID>LongMethod:StyleSliderItem.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun StyleSliderControl</ID>
     <ID>LongMethod:Theme.kt:@Composable fun ShangKeScheduleTheme</ID>
     <ID>LongMethod:ThemeShareScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ThemeShareScreen</ID>
@@ -161,37 +137,12 @@
     <ID>LongMethod:TodayTimelineComponents.kt:@Composable internal fun TodayTimelineCard</ID>
     <ID>LongMethod:TweakScheduleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TweakScheduleScreen</ID>
     <ID>LongMethod:WebViewBars.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun WebViewTopBar</ID>
-    <ID>LongMethod:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$private fun forwardWithKtor: WebResourceResponse?</ID>
     <ID>LongMethod:WebViewScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun WebViewScreen</ID>
     <ID>LongMethod:WeeklyScheduleChrome.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun WeeklyScheduleTopBar</ID>
     <ID>LongMethod:WeeklyScheduleScreen.kt:@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun WeeklyScheduleScreen</ID>
     <ID>LongMethod:WidgetTroubleshootScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun WidgetTroubleshootScreen</ID>
-    <ID>LoopWithTooManyJumpStatements:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$for</ID>
-    <ID>LoopWithTooManyJumpStatements:BackupRepository.kt:BackupRepository$for</ID>
-    <ID>LoopWithTooManyJumpStatements:CalendarAccountManager.android.kt:CalendarAccountManager$for</ID>
-    <ID>LoopWithTooManyJumpStatements:ExcelScheduleParser.kt:ExcelScheduleParser$for</ID>
-    <ID>LoopWithTooManyJumpStatements:GradeScoreParser.kt:for</ID>
-    <ID>LoopWithTooManyJumpStatements:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$for</ID>
-    <ID>LoopWithTooManyJumpStatements:ReminderEngine.kt:ReminderEngine$for</ID>
-    <ID>LoopWithTooManyJumpStatements:ReminderPlan.kt:ReminderPlan$for</ID>
-    <ID>LoopWithTooManyJumpStatements:StyleSliderItem.kt:while</ID>
-    <ID>LoopWithTooManyJumpStatements:UniversalScheduleParser.kt:UniversalScheduleParser$for</ID>
-    <ID>LoopWithTooManyJumpStatements:WebDavClient.kt:WebDavClient$while</ID>
-    <ID>LoopWithTooManyJumpStatements:WebDavClient.kt:for</ID>
-    <ID>LoopWithTooManyJumpStatements:WidgetRefreshEngine.kt:WidgetRefreshEngine$for</ID>
     <ID>MagicNumber:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$36</ID>
     <ID>MagicNumber:AddEditCourseViewModel.kt:AddEditCourseViewModel$300</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:0.01f</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:100</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:255</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:ColorInternalUtils$120f</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:ColorInternalUtils$180f</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:ColorInternalUtils$240f</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:ColorInternalUtils$300f</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:ColorInternalUtils$360f</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:ColorInternalUtils$4f</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:ColorInternalUtils$60f</ID>
-    <ID>MagicNumber:AdvancedColorPicker.kt:ColorInternalUtils$6f</ID>
     <ID>MagicNumber:AgendaCalendarPanel.kt:0.35f</ID>
     <ID>MagicNumber:AgendaCalendarPanel.kt:0.45f</ID>
     <ID>MagicNumber:AgendaCalendarPanel.kt:180f</ID>
@@ -202,23 +153,6 @@
     <ID>MagicNumber:AgendaTimeHelpers.kt:60</ID>
     <ID>MagicNumber:AgendaViewModel.kt:AgendaUiState$2000</ID>
     <ID>MagicNumber:AgendaViewModel.kt:MonthKey$12</ID>
-    <ID>MagicNumber:AiImportClient.kt:0x38</ID>
-    <ID>MagicNumber:AiImportClient.kt:0x46</ID>
-    <ID>MagicNumber:AiImportClient.kt:0x47</ID>
-    <ID>MagicNumber:AiImportClient.kt:0x49</ID>
-    <ID>MagicNumber:AiImportClient.kt:0x4E</ID>
-    <ID>MagicNumber:AiImportClient.kt:0x50</ID>
-    <ID>MagicNumber:AiImportClient.kt:0x89</ID>
-    <ID>MagicNumber:AiImportClient.kt:0xD8</ID>
-    <ID>MagicNumber:AiImportClient.kt:0xFF</ID>
-    <ID>MagicNumber:AiImportClientTest.kt:AiImportClientTest$0x0A</ID>
-    <ID>MagicNumber:AiImportClientTest.kt:AiImportClientTest$0x47</ID>
-    <ID>MagicNumber:AiImportClientTest.kt:AiImportClientTest$0x4E</ID>
-    <ID>MagicNumber:AiImportClientTest.kt:AiImportClientTest$0x50</ID>
-    <ID>MagicNumber:AiImportClientTest.kt:AiImportClientTest$10</ID>
-    <ID>MagicNumber:AiImportClientTest.kt:AiImportClientTest$8</ID>
-    <ID>MagicNumber:AiPromptPlainTextContractTest.kt:AiPromptPlainTextContractTest$3</ID>
-    <ID>MagicNumber:AiPromptPlainTextContractTest.kt:AiPromptPlainTextContractTest$5</ID>
     <ID>MagicNumber:AnimationSettingsScreen.kt:0.45f</ID>
     <ID>MagicNumber:AppBasicComponents.kt:0.22f</ID>
     <ID>MagicNumber:AppBasicComponents.kt:0.32f</ID>
@@ -239,28 +173,8 @@
     <ID>MagicNumber:AppSettingsComponents.kt:0xFFF4E0D5</ID>
     <ID>MagicNumber:AppSettingsPreferenceWriters.kt:AppSettingsPreferenceWriters$180</ID>
     <ID>MagicNumber:AppSettingsPreferenceWriters.kt:AppSettingsPreferenceWriters$45</ID>
-    <ID>MagicNumber:AuditPlatformRegressionTest.kt:AuditPlatformRegressionTest$3L</ID>
-    <ID>MagicNumber:AutoModePlanTest.kt:AutoModePlanTest$2026</ID>
-    <ID>MagicNumber:AutoModePlanTest.kt:AutoModePlanTest$28</ID>
-    <ID>MagicNumber:AutoModePlanTest.kt:AutoModePlanTest$8</ID>
-    <ID>MagicNumber:AutoModePlanTest.kt:AutoModePlanTest$9</ID>
     <ID>MagicNumber:BackupScreen.kt:3</ID>
-    <ID>MagicNumber:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$10000</ID>
-    <ID>MagicNumber:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$3</ID>
-    <ID>MagicNumber:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$5</ID>
-    <ID>MagicNumber:BoundedStreamReaderTest.kt:BoundedStreamReaderTest$1024</ID>
-    <ID>MagicNumber:BoundedStreamReaderTest.kt:BoundedStreamReaderTest$4096</ID>
-    <ID>MagicNumber:BoundedStreamReaderTest.kt:BoundedStreamReaderTest$8L</ID>
     <ID>MagicNumber:CalendarAccountManager.android.kt:CalendarAccountManager$4</ID>
-    <ID>MagicNumber:CalendarEventIndexTest.kt:CalendarEventIndexTest$10</ID>
-    <ID>MagicNumber:CalendarEventIndexTest.kt:CalendarEventIndexTest$100L</ID>
-    <ID>MagicNumber:CalendarEventIndexTest.kt:CalendarEventIndexTest$200L</ID>
-    <ID>MagicNumber:CalendarEventIndexTest.kt:CalendarEventIndexTest$3L</ID>
-    <ID>MagicNumber:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$100L</ID>
-    <ID>MagicNumber:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$41</ID>
-    <ID>MagicNumber:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$41L</ID>
-    <ID>MagicNumber:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$55L</ID>
-    <ID>MagicNumber:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest.Store$100</ID>
     <ID>MagicNumber:CalendarMath.kt:10</ID>
     <ID>MagicNumber:CalendarMath.kt:11</ID>
     <ID>MagicNumber:CalendarMath.kt:12</ID>
@@ -274,28 +188,7 @@
     <ID>MagicNumber:CalendarMath.kt:7</ID>
     <ID>MagicNumber:CalendarMath.kt:8</ID>
     <ID>MagicNumber:CalendarMath.kt:9</ID>
-    <ID>MagicNumber:CategoryCreditAlignmentTest.kt:CategoryCreditAlignmentTest$3</ID>
     <ID>MagicNumber:CoupleFreeTimeCalculator.kt:CoupleFreeTimeCalculator$60</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$10</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$11</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$12</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$14</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$15</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$18</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$23</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$240</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$25</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$3</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$30</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$390</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$5</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$50</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$55</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$59</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$60</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$600</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$8</ID>
-    <ID>MagicNumber:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$9</ID>
     <ID>MagicNumber:CoupleFreeTimeViewModel.kt:CoupleFreeTimeViewModel$18</ID>
     <ID>MagicNumber:CoupleFreeTimeViewModel.kt:CoupleFreeTimeViewModel$60</ID>
     <ID>MagicNumber:CoupleFreeTimeViewModel.kt:CoupleFreeTimeViewModel$8</ID>
@@ -306,27 +199,12 @@
     <ID>MagicNumber:CourseConversionRepository.kt:CourseConversionRepository$7</ID>
     <ID>MagicNumber:CourseDetailRows.kt:0.85f</ID>
     <ID>MagicNumber:CourseDetailRows.kt:5</ID>
-    <ID>MagicNumber:CourseNameLineBudgetTest.kt:CourseNameLineBudgetTest$18</ID>
-    <ID>MagicNumber:CourseNameLineBudgetTest.kt:CourseNameLineBudgetTest$4</ID>
     <ID>MagicNumber:CourseNoteRepository.kt:CourseNoteRepository$1024</ID>
     <ID>MagicNumber:CourseNoteRepository.kt:CourseNoteRepository$16L</ID>
     <ID>MagicNumber:CourseOtherSelectors.kt:6</ID>
     <ID>MagicNumber:CourseShareCodec.kt:CourseShareCodec$0xFF</ID>
     <ID>MagicNumber:CourseShareCodec.kt:CourseShareCodec$16</ID>
     <ID>MagicNumber:CourseShareCodec.kt:CourseShareCodec$8</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$11</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$15</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$18</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$20</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$2_953</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$3</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$4</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$4_000</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$5</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$6_000</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$7</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$8</ID>
-    <ID>MagicNumber:CourseShareCodecTest.kt:CourseShareCodecTest$9</ID>
     <ID>MagicNumber:CourseTablePickerDialog.kt:8</ID>
     <ID>MagicNumber:CourseTableRepository.kt:CourseTableRepository$99</ID>
     <ID>MagicNumber:CourseTimeDialogs.kt:23</ID>
@@ -336,12 +214,6 @@
     <ID>MagicNumber:CurriculumRepository.kt:30.0</ID>
     <ID>MagicNumber:DeveloperAndIconComponents.kt:0.82f</ID>
     <ID>MagicNumber:DeveloperAndIconComponents.kt:5</ID>
-    <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$10</ID>
-    <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$3</ID>
-    <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$30</ID>
-    <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$4</ID>
-    <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$5</ID>
-    <ID>MagicNumber:ExcelMergedCellTest.kt:ExcelMergedCellTest$3</ID>
     <ID>MagicNumber:ExcelScheduleParser.kt:ExcelScheduleParser$16</ID>
     <ID>MagicNumber:ExcelScheduleParser.kt:ExcelScheduleParser$26</ID>
     <ID>MagicNumber:ExcelScheduleParser.kt:ExcelScheduleParser$4</ID>
@@ -354,33 +226,6 @@
     <ID>MagicNumber:GlassInteractions.kt:DampedDragAnimation$1000L</ID>
     <ID>MagicNumber:GlassInteractions.kt:DampedDragAnimation$60L</ID>
     <ID>MagicNumber:GlassPlatform.android.kt:3</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$1.5</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$100.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$120.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$1e-9</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$2.50</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$2.7</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$2.70</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$23.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$3</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$3.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$3.50</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$3.62</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$3.7</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$3.73</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$4.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$4.00</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$4.50</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$4.90</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$5.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$5.00</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$59.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$60.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$75.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$80.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$85.90</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$95.0</ID>
-    <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$99.0</ID>
     <ID>MagicNumber:GradeRepository.kt:GradeRepository$100</ID>
     <ID>MagicNumber:GradeRowComponents.kt:10</ID>
     <ID>MagicNumber:GradeScoreParser.kt:1.5</ID>
@@ -390,41 +235,7 @@
     <ID>MagicNumber:GradeScoreParser.kt:4.0</ID>
     <ID>MagicNumber:GradeScoreParser.kt:5.0</ID>
     <ID>MagicNumber:GradeScreen.kt:0.5f</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$10</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$12</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$14</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$3</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$3.0</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$4</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$41.0</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$5</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$5.0</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$6.0</ID>
-    <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$7</ID>
     <ID>MagicNumber:GradeViewModel.kt:GradeViewModel$60.0</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$10</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$2000</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$2026</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$2027</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$2028</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$2099</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$28</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$3</ID>
-    <ID>MagicNumber:HolidayRangeTest.kt:HolidayRangeTest$7</ID>
-    <ID>MagicNumber:IcsParseTest.kt:IcsParseTest$26</ID>
-    <ID>MagicNumber:IcsParseTest.kt:IcsParseTest$3</ID>
-    <ID>MagicNumber:IcsParseTest.kt:IcsParseTest$4</ID>
-    <ID>MagicNumber:IcsParseTest.kt:IcsParseTest$5</ID>
-    <ID>MagicNumber:IcsParseTest.kt:IcsParseTest$6</ID>
-    <ID>MagicNumber:IcsParseTest.kt:IcsParseTest$9</ID>
-    <ID>MagicNumber:IcsScheduleParser.kt:IcsScheduleParser$12</ID>
-    <ID>MagicNumber:IcsScheduleParser.kt:IcsScheduleParser$146097</ID>
-    <ID>MagicNumber:IcsScheduleParser.kt:IcsScheduleParser$4</ID>
-    <ID>MagicNumber:IcsScheduleParser.kt:IcsScheduleParser$5</ID>
-    <ID>MagicNumber:IcsScheduleParser.kt:IcsScheduleParser$60</ID>
-    <ID>MagicNumber:IcsScheduleParser.kt:IcsScheduleParser$7</ID>
-    <ID>MagicNumber:IcsScheduleParser.kt:IcsScheduleParser$719468</ID>
-    <ID>MagicNumber:IcsScheduleParser.kt:IcsScheduleParser$8</ID>
     <ID>MagicNumber:ImageCropper.android.kt:90</ID>
     <ID>MagicNumber:ImageCropper.kt:10f</ID>
     <ID>MagicNumber:ImportPreviewComponents.kt:50</ID>
@@ -447,7 +258,6 @@
     <ID>MagicNumber:LiquidGlassTabs.kt:0.2f</ID>
     <ID>MagicNumber:LiquidGlassTabs.kt:1.2f</ID>
     <ID>MagicNumber:LiquidGlassTabs.kt:50</ID>
-    <ID>MagicNumber:LocalSecretsMigrationTest.kt:LocalSecretsMigrationTest$3</ID>
     <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$0x10000</ID>
     <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$0x8</ID>
     <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$100</ID>
@@ -457,67 +267,15 @@
     <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$30</ID>
     <ID>MagicNumber:ManageCourseTablesViewModel.kt:ManageCourseTablesViewModel$100</ID>
     <ID>MagicNumber:ManageCourseTablesViewModel.kt:SemesterInfo$9</ID>
-    <ID>MagicNumber:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$15</ID>
-    <ID>MagicNumber:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$2026</ID>
-    <ID>MagicNumber:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$28</ID>
-    <ID>MagicNumber:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$7</ID>
-    <ID>MagicNumber:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$8</ID>
-    <ID>MagicNumber:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$9</ID>
     <ID>MagicNumber:MorningAlarmMode.kt:MorningAlarmWeeklyTimes$3</ID>
     <ID>MagicNumber:MorningAlarmMode.kt:MorningAlarmWeeklyTimes$4</ID>
     <ID>MagicNumber:MorningAlarmMode.kt:MorningAlarmWeeklyTimes$5</ID>
     <ID>MagicNumber:MorningAlarmPlan.kt:MorningAlarmPlan$10</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$15</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$2026</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$23</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$26</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$30</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$35</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$45</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$7</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$8</ID>
-    <ID>MagicNumber:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$9</ID>
-    <ID>MagicNumber:MorningAlarmSettingsTest.kt:MorningAlarmSettingsTest$60</ID>
-    <ID>MagicNumber:MorningAlarmWeeklyRiskTest.kt:MorningAlarmWeeklyRiskTest$10</ID>
-    <ID>MagicNumber:MorningAlarmWeeklyRiskTest.kt:MorningAlarmWeeklyRiskTest$11</ID>
-    <ID>MagicNumber:MorningAlarmWeeklyRiskTest.kt:MorningAlarmWeeklyRiskTest$2026</ID>
-    <ID>MagicNumber:MorningAlarmWeeklyRiskTest.kt:MorningAlarmWeeklyRiskTest$28</ID>
-    <ID>MagicNumber:MorningAlarmWeeklyRiskTest.kt:MorningAlarmWeeklyRiskTest$8</ID>
-    <ID>MagicNumber:MorningAlarmWeeklyRiskTest.kt:MorningAlarmWeeklyRiskTest$9</ID>
-    <ID>MagicNumber:MorningWeeklyUiRiskTest.kt:MorningWeeklyUiRiskTest$15</ID>
-    <ID>MagicNumber:MorningWeeklyUiRiskTest.kt:MorningWeeklyUiRiskTest$3</ID>
-    <ID>MagicNumber:MorningWeeklyUiRiskTest.kt:MorningWeeklyUiRiskTest$7</ID>
-    <ID>MagicNumber:MorningWeeklyUiRiskTest.kt:MorningWeeklyUiRiskTest$8</ID>
     <ID>MagicNumber:NotificationDialogs.kt:60</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$10</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$11</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$13</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$14</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$15</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$20</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$2026</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$23</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$27</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$28</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$29</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$3</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$30</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$35</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$4</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$45</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$46</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$5</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$59</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$60_000</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$7</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$8</ID>
-    <ID>MagicNumber:NotificationEngineTest.kt:NotificationEngineTest$9</ID>
     <ID>MagicNumber:NotificationIds.kt:NotificationIds$0x01000193</ID>
     <ID>MagicNumber:NotificationIds.kt:NotificationIds$0x7FFFFFFF</ID>
     <ID>MagicNumber:NotificationIds.kt:NotificationIds$0xFF</ID>
     <ID>MagicNumber:NumberPicker.kt:3</ID>
-    <ID>MagicNumber:OfflineRepoArchiveTest.kt:OfflineRepoArchiveTest$100</ID>
-    <ID>MagicNumber:OfflineRepoArchiveTest.kt:OfflineRepoArchiveTest$2000</ID>
     <ID>MagicNumber:ProfileInfoScreen.kt:0xFF3A3F46</ID>
     <ID>MagicNumber:ProfileInfoScreen.kt:0xFF98A1AC</ID>
     <ID>MagicNumber:ProfileInfoScreen.kt:0xFF9BA3AE</ID>
@@ -525,46 +283,18 @@
     <ID>MagicNumber:QuickDeleteScreen.kt:7</ID>
     <ID>MagicNumber:ReminderEngine.kt:ReminderEngine$3600</ID>
     <ID>MagicNumber:ReminderEngine.kt:ReminderEngine$60</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$1000</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$2026</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$23</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$27</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$28</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$35</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$40</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$7</ID>
-    <ID>MagicNumber:ReminderPlanTest.kt:ReminderPlanTest$9</ID>
-    <ID>MagicNumber:RunSuspendCatchingTest.kt:RunSuspendCatchingTest$42</ID>
     <ID>MagicNumber:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$0.01f</ID>
     <ID>MagicNumber:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$0.1f</ID>
     <ID>MagicNumber:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$10</ID>
     <ID>MagicNumber:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$8</ID>
-    <ID>MagicNumber:ScheduleGrid.kt:0.001f</ID>
-    <ID>MagicNumber:ScheduleGrid.kt:0.5f</ID>
     <ID>MagicNumber:ScheduleGridComponents.kt:1000</ID>
     <ID>MagicNumber:ScheduleGridComponents.kt:100f</ID>
     <ID>MagicNumber:ScheduleGridComponents.kt:5</ID>
     <ID>MagicNumber:ScheduleGridComponents.kt:7</ID>
     <ID>MagicNumber:ScheduleGridComponents.kt:700f</ID>
-    <ID>MagicNumber:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$3</ID>
-    <ID>MagicNumber:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$99</ID>
     <ID>MagicNumber:SettingsCardComponents.kt:4</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.05f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.1f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.25f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.37f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.5f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.75f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.83f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.99f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$0.9f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$3f</ID>
-    <ID>MagicNumber:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$9f</ID>
-    <ID>MagicNumber:StrictJsonImportPriorityTest.kt:StrictJsonImportPriorityTest$18</ID>
-    <ID>MagicNumber:StudyNavigationTest.kt:StudyNavigationTest$3</ID>
     <ID>MagicNumber:StyleSettingsComponents.kt:0.05f</ID>
     <ID>MagicNumber:StyleSettingsComponents.kt:0.1f</ID>
-    <ID>MagicNumber:StyleSettingsComponents.kt:0.6f</ID>
     <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$3</ID>
     <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$4</ID>
     <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$5</ID>
@@ -577,9 +307,6 @@
     <ID>MagicNumber:ThemeShareCodec.kt:ThemeShareCodec$0xFF</ID>
     <ID>MagicNumber:ThemeShareCodec.kt:ThemeShareCodec$16</ID>
     <ID>MagicNumber:ThemeShareCodec.kt:ThemeShareCodec$8</ID>
-    <ID>MagicNumber:ThemeShareCodecTest.kt:ThemeShareCodecTest$0xFF</ID>
-    <ID>MagicNumber:ThemeShareCodecTest.kt:ThemeShareCodecTest$16</ID>
-    <ID>MagicNumber:ThemeShareCodecTest.kt:ThemeShareCodecTest$8</ID>
     <ID>MagicNumber:TimeSlotComponents.kt:0.7f</ID>
     <ID>MagicNumber:TimeSlotDialogs.kt:100</ID>
     <ID>MagicNumber:TimeSlotEditSheet.kt:23</ID>
@@ -588,86 +315,22 @@
     <ID>MagicNumber:TimeSlotEditSheet.kt:60</ID>
     <ID>MagicNumber:TimeSlotScheme.kt:TimeSlotScheme.Companion$100</ID>
     <ID>MagicNumber:TimeTextUtils.kt:TimeTextUtils$60</ID>
-    <ID>MagicNumber:TimeTextUtilsTest.kt:TimeTextUtilsTest$1439</ID>
-    <ID>MagicNumber:TimeTextUtilsTest.kt:TimeTextUtilsTest$480</ID>
-    <ID>MagicNumber:TimeTextUtilsTest.kt:TimeTextUtilsTest$485</ID>
     <ID>MagicNumber:TodayScheduleScreen.kt:520</ID>
     <ID>MagicNumber:TodayScheduleScreen.kt:60_000</ID>
     <ID>MagicNumber:TodaySecondarySections.kt:0.5f</ID>
     <ID>MagicNumber:TodayTimelineComponents.kt:45f</ID>
     <ID>MagicNumber:TodayTimelineComponents.kt:60</ID>
-    <ID>MagicNumber:UniversalScheduleParser.kt:UniversalScheduleParser$3</ID>
-    <ID>MagicNumber:UniversalScheduleParser.kt:UniversalScheduleParser$4</ID>
-    <ID>MagicNumber:UniversalScheduleParser.kt:UniversalScheduleParser$500</ID>
-    <ID>MagicNumber:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$3</ID>
-    <ID>MagicNumber:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$419</ID>
-    <ID>MagicNumber:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$420</ID>
     <ID>MagicNumber:WallpaperLuminance.android.kt:0xFF</ID>
     <ID>MagicNumber:WallpaperLuminance.android.kt:16</ID>
     <ID>MagicNumber:WallpaperLuminance.android.kt:8</ID>
     <ID>MagicNumber:WallpaperTextColor.kt:0.114</ID>
     <ID>MagicNumber:WallpaperTextColor.kt:0.299</ID>
     <ID>MagicNumber:WallpaperTextColor.kt:0.587</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$0.001f</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$0.2f</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$0.49f</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$0.51f</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$0.8f</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$10</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$100</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$5f</ID>
-    <ID>MagicNumber:WallpaperTextColorTest.kt:WallpaperTextColorTest$9f</ID>
-    <ID>MagicNumber:WebDavClient.kt:10</ID>
-    <ID>MagicNumber:WebDavClient.kt:127</ID>
-    <ID>MagicNumber:WebDavClient.kt:168</ID>
-    <ID>MagicNumber:WebDavClient.kt:172</ID>
-    <ID>MagicNumber:WebDavClient.kt:192</ID>
-    <ID>MagicNumber:WebDavClient.kt:4</ID>
-    <ID>MagicNumber:WebDavClient.kt:WebDavClient$207</ID>
-    <ID>MagicNumber:WebDavClient.kt:WebDavClient$404</ID>
     <ID>MagicNumber:WebHostRules.kt:3</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$200</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$3</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0x80</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0x8F</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0x90</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0x9F</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xA0</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xBF</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xC2</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xDF</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xE0</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xED</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xEF</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xF0</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xF4</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0xFF</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$3</ID>
-    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$4</ID>
-    <ID>MagicNumber:WeeklyAlarmConfirmationStoreTest.kt:WeeklyAlarmConfirmationStoreTest$15</ID>
-    <ID>MagicNumber:WeeklyAlarmConfirmationStoreTest.kt:WeeklyAlarmConfirmationStoreTest$7</ID>
-    <ID>MagicNumber:WeeklyAlarmConfirmationStoreTest.kt:WeeklyAlarmConfirmationStoreTest$8</ID>
     <ID>MagicNumber:WeeklyScheduleChrome.kt:0.5f</ID>
     <ID>MagicNumber:WeeklyScheduleScreen.kt:7</ID>
     <ID>MagicNumber:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel$60_000</ID>
-    <ID>MagicNumber:WidgetProviderRouteCoverageTest.kt:WidgetProviderRouteCoverageTest$8</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$10</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$11</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$12</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$15</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$20</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$2026</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$2027</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$23</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$24</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$3</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$31</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$4</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$59</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$6</ID>
-    <ID>MagicNumber:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$60</ID>
     <ID>MatchingDeclarationName:AdapterSelectionScreen.kt:AdapterWithFolder</ID>
-    <ID>MatchingDeclarationName:AdvancedColorPicker.kt:ColorPickerConfig</ID>
     <ID>MatchingDeclarationName:AppNavTransitions.kt:AppNavTransitionSpecs</ID>
     <ID>MatchingDeclarationName:AppStateCard.kt:AppStateKind</ID>
     <ID>MatchingDeclarationName:BackupScreen.kt:BackupTarget</ID>
@@ -703,17 +366,6 @@
     <ID>MaxLineLength:AddEditCourseViewModel.kt:AddEditCourseViewModel$assessmentMethod = if (assessmentMethodEdited) state.assessmentMethod else lastScheme?.assessmentMethod.orEmpty()</ID>
     <ID>MaxLineLength:AddEditCourseViewModel.kt:AddEditCourseViewModel$customStartTime = if (isCustom &amp;&amp; scheme.customStartTime.isBlank()) TimeTextUtils.DEFAULT_CUSTOM_START_TIME else scheme.customStartTime</ID>
     <ID>MaxLineLength:AddEditCourseViewModel.kt:AddEditCourseViewModel$customStartTime = initialPresetData?.customStartTime ?: TimeTextUtils.DEFAULT_CUSTOM_START_TIME</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:InternalGradientSlider(a, { updateHsv(h, s, v, it) }, 0f..1f, Brush.horizontalGradient(listOf(Color.Transparent, ColorInternalUtils.hsvToColor(h, s, v, 1f))))</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:InternalGradientSlider(h, { updateHsv(it, s, v, a) }, 0f..360f, Brush.horizontalGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)))</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:InternalGradientSlider(s, { updateHsv(h, it, v, a) }, 0f..1f, Brush.horizontalGradient(listOf(ColorInternalUtils.hsvToColor(h, 0f, v), ColorInternalUtils.hsvToColor(h, 1f, v))))</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:InternalGradientSlider(v, { updateHsv(h, s, it, a) }, 0f..1f, Brush.horizontalGradient(listOf(Color.Black, ColorInternalUtils.hsvToColor(h, s, 1f))))</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:RgbInputField("A", (color.alpha * 255).toInt(), Modifier.weight(1f)) { onColorChanged(color.copy(alpha = it / 255f)) }</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:RgbInputField("B", (color.blue * 255).toInt(), Modifier.weight(1f)) { onColorChanged(color.copy(blue = it / 255f)) }</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:RgbInputField("G", (color.green * 255).toInt(), Modifier.weight(1f)) { onColorChanged(color.copy(green = it / 255f)) }</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:RgbInputField("R", (color.red * 255).toInt(), Modifier.weight(1f)) { onColorChanged(color.copy(red = it / 255f)) }</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:Text(text = ColorInternalUtils.colorToHex(currentColor), modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.titleSmall, fontWeight = appType().emphasisWeight)</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:drawCircle(Color.Gray.copy(alpha = 0.8f), radius = thumbRadiusInner, center = Offset(thumbX, centerY), style = Stroke(width = strokeWidthPx))</ID>
-    <ID>MaxLineLength:AdvancedColorPicker.kt:imageVector = if (isInputMode) vectorResource(Res.drawable.tune_24px) else vectorResource(Res.drawable.edit_24px)</ID>
     <ID>MaxLineLength:AgendaViewModel.kt:AgendaViewModel$combine</ID>
     <ID>MaxLineLength:AgendaViewModel.kt:AgendaViewModel$courseTableRepository.getCoursesForDay(coupleTable.id, weekIndex, dayOfWeek)</ID>
     <ID>MaxLineLength:AiImportClientTest.kt:AiImportClientTest$assertEquals("image/jpeg", sniffImageMimeType(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())))</ID>
@@ -735,14 +387,6 @@
     <ID>MaxLineLength:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$appSettingsRepository.insertOrUpdateAppSettings(settings.copy(currentCourseTableId = backupCurrentTableId))</ID>
     <ID>MaxLineLength:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$return@withContext Result.failure(IllegalStateException(getString(Res.string.backup_err_version_too_new)))</ID>
     <ID>MaxLineLength:BackupRepository.kt:BackupRepository$?:</ID>
-    <ID>MaxLineLength:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$animationStyle = runCatching { com.shangkeschedule.ui.theme.AnimationStyle.valueOf(bm.animationStyle) }.getOrNull() ?: currentSettings.animationStyle</ID>
-    <ID>MaxLineLength:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$autoControlMode = runCatching { AutoControlMode.valueOf(bm.autoControlMode) }.getOrNull() ?: currentSettings.autoControlMode</ID>
-    <ID>MaxLineLength:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$glassRefractionDepthEffect = bm.glassRefractionDepthEffect ?: currentSettings.glassRefractionDepthEffect</ID>
-    <ID>MaxLineLength:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$morningAlarmMode = MorningAlarmMode.parseOrNull(bm.morningAlarmMode) ?: currentSettings.morningAlarmMode</ID>
-    <ID>MaxLineLength:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$require</ID>
-    <ID>MaxLineLength:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$return@withContext Result.failure(IllegalStateException(getString(Res.string.backup_err_version_too_new)))</ID>
-    <ID>MaxLineLength:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$scheduleViewMode = runCatching { com.shangkeschedule.ui.schedule.ScheduleViewMode.valueOf(bm.scheduleViewMode) }.getOrNull() ?: currentSettings.scheduleViewMode</ID>
-    <ID>MaxLineLength:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$startScreen = runCatching { StartScreen.valueOf(bm.startScreen) }.getOrNull() ?: currentSettings.startScreen</ID>
     <ID>MaxLineLength:BackupViewModel.kt:BackupViewModel$onSuccess = { count -&gt; TestResult.PartialSuccess(getString(Res.string.backup_webdav_prune_done, count)) }</ID>
     <ID>MaxLineLength:BackupViewModel.kt:BackupViewModel$val errMsg = getString(Res.string.error_op_failed, saveResult.exceptionOrNull()?.message ?: "save failed")</ID>
     <ID>MaxLineLength:BackupViewModel.kt:BackupViewModel$validateWebDavUrl(config.baseUrl, config.allowInsecureHttp) is WebDavUrlValidation.RequiresInsecureConfirmation</ID>
@@ -806,17 +450,10 @@
     <ID>MaxLineLength:DeepAuditFixesRegressionTest.kt:DeepAuditFixesRegressionTest$val rawPartial = """{"courses":[{"name":"有效课","day":1,"startSection":1,"endSection":2,"weeks":[1]},{"name":"缺周课","day":2,"startSection":3,"endSection":4}]}"""</ID>
     <ID>MaxLineLength:DeepAuditFixesRegressionTest.kt:DeepAuditFixesRegressionTest$val state = withTimeout(5000) { vm.uiState.first { it.isLoaded &amp;&amp; it.selectedDate == date &amp;&amp; it.entries.size == 2 } }</ID>
     <ID>MaxLineLength:EmptyWeeksImportTest.kt:EmptyWeeksImportTest$val repo = read("shared/src/commonMain/kotlin/com/shangkeschedule/data/repository/CourseConversionRepository.kt")</ID>
-    <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$dayIdx = header.indexOfFirst { it.contains("星期") || it.contains("礼拜") || it.contains("周几") || it.contains("day") }</ID>
-    <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$positionIdx = header.indexOfFirst { it.contains("教室") || it.contains("地点") || it.contains("位置") || it.contains("场地") || it.contains("location") || it.contains("room") }</ID>
-    <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$return ParseResult.Success(CourseTableImportModel(courses = uniqueCourses), "Excel 网格课表", ParseFormatCode.EXCEL_GRID)</ID>
-    <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$row.any { it.contains("课程") || it.lowercase().contains("name") || it.contains("教师") || it.lowercase().contains("teacher") }</ID>
     <ID>MaxLineLength:ExcelScheduleParser.kt:ExcelScheduleParser$private val RE_SHEET_DATA = Regex("""&lt;sheetData(?:\s[^&gt;]*)?&gt;(.*?)&lt;/sheetData&gt;""", setOf(RegexOption.DOT_MATCHES_ALL))</ID>
     <ID>MaxLineLength:GeneralSettingsCard.kt:val expired = plannedAt != null &amp;&amp; plannedAt &lt;= Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())</ID>
     <ID>MaxLineLength:GlassBlurScreen.kt:HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = appColors().divider, thickness = 0.5.dp)</ID>
     <ID>MaxLineLength:GradeRowComponents.kt:Text(text = creditText, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)</ID>
-    <ID>MaxLineLength:IcsScheduleParser.kt:IcsScheduleParser$icsDaysFromYmd(dateStr.substring(0, 4).toInt(), dateStr.substring(4, 6).toInt(), dateStr.substring(6, 8).toInt())</ID>
-    <ID>MaxLineLength:IcsScheduleParser.kt:IcsScheduleParser$val rawBase = icsDaysFromYmd(baseDate.substring(0, 4).toInt(), baseDate.substring(4, 6).toInt(), baseDate.substring(6, 8).toInt())</ID>
-    <ID>MaxLineLength:IcsScheduleParser.kt:IcsScheduleParser$val ud = icsDaysFromYmd(untilM[1].substring(0, 4).toInt(), untilM[1].substring(4, 6).toInt(), untilM[1].substring(6, 8).toInt())</ID>
     <ID>MaxLineLength:ImageCropper.kt:val srcLeft = ((cropRect.left - imgStartX) / scale).roundToInt().coerceIn(0, imageBitmap.width)</ID>
     <ID>MaxLineLength:ImageCropper.kt:val srcTop = ((cropRect.top - imgStartY) / scale).roundToInt().coerceIn(0, imageBitmap.height)</ID>
     <ID>MaxLineLength:ImportPreviewComponents.kt:modifier = Modifier.padding(horizontal = appSpacing().cardInner, vertical = appSpacing().cardInner)</ID>
@@ -885,21 +522,6 @@
     <ID>MaxLineLength:SaveSafetyRegressionTest.kt:SaveSafetyRegressionTest$vm.onSaveSchemeDates("summer", "05-01", "10-01", onSuccess = { continued = true }, onError = { error.complete(it) })</ID>
     <ID>MaxLineLength:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$return buildMergedBlocks(courses, parsedSlots, parsedSlotsByTable, gridTableId, currentWeek, mode, showTimeRanges)</ID>
     <ID>MaxLineLength:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$val maxSection = if (mode == ScheduleModeProto.TIME_24H_MODE) 24f else (parsedSlots.maxOfOrNull { it.slot.number } ?: 0).toFloat()</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:.</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:actions.onGridCellClicked(mapDisplayIndexToDay(dayIdx, viewState.firstDayOfWeek), if (is24HourMode) secIdx else (secIdx + 1))</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:drawLine(gridLineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = strokeWidthPx)</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:drawLine(gridLineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokeWidthPx)</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:if (state.gridScrollState.value + scrollAmount &lt; 0) scrollAmount = -state.gridScrollState.value.toFloat()</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:proposedEnd = if (is24HourMode) (proposedEnd / 0.25f).roundToInt() * 0.25f else proposedEnd.roundToInt().toFloat()</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:proposedStart = if (is24HourMode) (proposedStart / 0.25f).roundToInt() * 0.25f else proposedStart.roundToInt().toFloat()</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:relativeBottom = item.endSection * sectionHeightPx + state.bottomHandleDragOffsetY - state.gridScrollState.value</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:relativeTop = item.startSection * sectionHeightPx + state.topHandleDragOffsetY - state.gridScrollState.value</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:return (intentOriginalX + state.bodyDragOffsetX).toInt() to (intentOriginalY + state.bodyDragOffsetY).toInt()</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:targetStart = if (is24HourMode) (targetStart / 0.25f).roundToInt() * 0.25f else targetStart.roundToInt().toFloat()</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:val dayIdx = (offset.x / (size.width / displayDaysCount)).toInt().coerceIn(0, displayDaysCount - 1)</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:val isExpanded = state.expandedItem != null &amp;&amp; state.expandedItem?.parentBlock === item.parentBlock</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:val originalX = item.columnIndex * cellWidth + (if (isExpanded) 0 else item.subColumnIndex * (cellWidth / item.subColumnCount))</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:}</ID>
     <ID>MaxLineLength:ScheduleGridComponents.kt:colors = listOf(activeLeftBorderColor.copy(alpha = highlightFraction), Color.Transparent)</ID>
     <ID>MaxLineLength:ScheduleGridComponents.kt:drawLine(lineColor, Offset(0f, size.height), Offset(size.width, size.height), strokeWidthPx)</ID>
     <ID>MaxLineLength:ScheduleGridComponents.kt:fontWeight = FontWeight((700f + 100f * highlightFraction).roundToInt().coerceIn(1, 1000))</ID>
@@ -908,22 +530,6 @@
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:Column</ID>
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:modifier = Modifier.padding(start = appSpacing().cardInner, end = appSpacing().cardInner, top = appSpacing().sectionTitleGap)</ID>
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:modifier = Modifier.padding(start = appSpacing().cardInner, top = appSpacing().listGap, bottom = 4.dp)</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:Column</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp).then(dimmed), color = appColors().divider, thickness = 0.5.dp)</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:Icon(vectorResource(Res.drawable.refresh_24px), contentDescription = null, modifier = Modifier.size(appIconSize().small))</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:Row</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(label = stringResource(Res.string.label_hide_grid_lines), checked = currentStyle.hideGridLines, modifier = dimmed) { viewModel.updateHideGridLines(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(stringResource(Res.string.label_hide_date_under_day), currentStyle.hideDateUnderDay, modifier = dimmed) { viewModel.updateHideDateUnderDay(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(stringResource(Res.string.label_hide_location), currentStyle.hideLocation, modifier = dimmed) { viewModel.updateHideLocation(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(stringResource(Res.string.label_hide_section_time), currentStyle.hideSectionTime, modifier = dimmed) { viewModel.updateHideSectionTime(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(stringResource(Res.string.label_hide_teacher), currentStyle.hideTeacher, modifier = dimmed) { viewModel.updateHideTeacher(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(stringResource(Res.string.label_remove_location_at), currentStyle.removeLocationAt, modifier = dimmed) { viewModel.updateRemoveLocationAt(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(stringResource(Res.string.label_show_start_time), currentStyle.showStartTime, modifier = dimmed) { viewModel.updateShowStartTime(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(stringResource(Res.string.label_text_align_center_h), currentStyle.textAlignCenterHorizontal, modifier = dimmed) { viewModel.updateTextAlignCenterHorizontal(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:StyleSwitchItem(stringResource(Res.string.label_text_align_center_v), currentStyle.textAlignCenterVertical, modifier = dimmed) { viewModel.updateTextAlignCenterVertical(it) }</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:Text("${index + 1}", style = MaterialTheme.typography.labelSmall, color = contentColor.copy(0.6f), modifier = Modifier.padding(top = 4.dp))</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:Text(stringResource(Res.string.label_border_type), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))</ID>
-    <ID>MaxLineLength:StyleSettingsComponents.kt:Text(text = label, style = MaterialTheme.typography.titleLarge, fontWeight = appType().emphasisWeight)</ID>
     <ID>MaxLineLength:StyleSettingsViewModel.kt:StyleSettingsViewModel$fun updateOuterPadding</ID>
     <ID>MaxLineLength:StyleSettingsViewModel.kt:StyleSettingsViewModel$tableId = dummyTableId</ID>
     <ID>MaxLineLength:TextImportViewModel.kt:TextImportViewModel$UniversalScheduleParser.ParseResult.Error(getString(Res.string.tivm_error_not_utf8_guidance))</ID>
@@ -962,25 +568,14 @@
     <ID>MaxLineLength:TweakScheduleScreen.kt:stringResource(sectionFormatRes, dayString, (course.startSection ?: 0).toString(), (course.endSection ?: 0).toString())</ID>
     <ID>MaxLineLength:TweakScheduleViewModel.kt:TweakScheduleViewModel$val currentFrom = courseTableRepository.getCoursesForDay(state.selectedCourseTable.id, fromWeek, fromDay).first()</ID>
     <ID>MaxLineLength:TweakScheduleViewModel.kt:TweakScheduleViewModel$val currentTo = courseTableRepository.getCoursesForDay(state.selectedCourseTable.id, toWeek, toDay).first()</ID>
-    <ID>MaxLineLength:UniversalScheduleParser.kt:UniversalScheduleParser$ExcelGridScheduleParser.parseGridTimetable(grid).let { result -&gt; if (result is ParseResult.Success) return result }</ID>
-    <ID>MaxLineLength:UniversalScheduleParser.kt:UniversalScheduleParser$if</ID>
-    <ID>MaxLineLength:UniversalScheduleParser.kt:UniversalScheduleParser$val dayIdx = header.indexOfFirst { it.contains("星期") || it.contains("礼拜") || it.contains("周几") || it.contains("day") }</ID>
-    <ID>MaxLineLength:UniversalScheduleParser.kt:UniversalScheduleParser$val positionIdx = header.indexOfFirst { it.contains("教室") || it.contains("位置") || it.contains("location") || it.contains("room") }</ID>
     <ID>MaxLineLength:WebBridgeHandler.kt:WebBridgeHandler$if (callbackId != null) rejectJsPromise(callbackId, getString(Res.string.wb_table_cancelled_or_unset))</ID>
     <ID>MaxLineLength:WebBridgeHandler.kt:WebBridgeHandler$val importedCoursesList = json.decodeFromString&lt;List&lt;CourseImportExport.ImportCourseJsonModel&gt;&gt;(coursesJsonString)</ID>
     <ID>MaxLineLength:WebBridgeHandler.kt:WebBridgeHandler$val importedTimeSlotsJson = json.decodeFromString&lt;List&lt;CourseImportExport.TimeSlotJsonModel&gt;&gt;(timeSlotsJsonString)</ID>
     <ID>MaxLineLength:WebCompatDelegate.kt:WebCompatDelegate.&lt;no name provided&gt;$if</ID>
     <ID>MaxLineLength:WebCompatDelegate.kt:WebCompatDelegate.&lt;no name provided&gt;$override</ID>
-    <ID>MaxLineLength:WebDavClient.kt:WebDavClient$"""&lt;?xml version="1.0" encoding="utf-8"?&gt;&lt;d:propfind xmlns:d="DAV:"&gt;&lt;d:prop&gt;&lt;d:resourcetype/&gt;&lt;d:getcontentlength/&gt;&lt;d:getlastmodified/&gt;&lt;/d:prop&gt;&lt;/d:propfind&gt;"""</ID>
-    <ID>MaxLineLength:WebDavClient.kt:private val PROPFIND_HREF = Regex("""&lt;(?:\w+:)?href[^&gt;]*&gt;(.*?)&lt;/(?:\w+:)?href&gt;""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))</ID>
-    <ID>MaxLineLength:WebDavClient.kt:private val PROPFIND_LENGTH = Regex("""&lt;(?:\w+:)?getcontentlength[^&gt;]*&gt;\s*(\d+)\s*&lt;/(?:\w+:)?getcontentlength&gt;""", RegexOption.IGNORE_CASE)</ID>
-    <ID>MaxLineLength:WebDavClient.kt:private val PROPFIND_MODIFIED = Regex("""&lt;(?:\w+:)?getlastmodified[^&gt;]*&gt;(.*?)&lt;/(?:\w+:)?getlastmodified&gt;""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))</ID>
     <ID>MaxLineLength:WebView.android.kt:webViewClient</ID>
     <ID>MaxLineLength:WebViewBars.kt:val switchIcon = vectorResource(if (isDesktopMode) Res.drawable.phone_android_24px else Res.drawable.desktop_windows_24px)</ID>
     <ID>MaxLineLength:WebViewBars.kt:val switchTextId = if (isDesktopMode) Res.string.action_switch_to_phone_mode else Res.string.action_switch_to_desktop_mode</ID>
-    <ID>MaxLineLength:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$AppLog.i("WebViewInterceptor", "ENC-CHECK declared=$encoding validUtf8=$validUtf8 -&gt; ${if (validUtf8) "UTF-8" else "keep"}")</ID>
-    <ID>MaxLineLength:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$AppLog.i("WebViewInterceptor", "MAIN $url CT=$contentTypeHeader enc=$encoding mime=$mimeType len=${rawBytes.size} first8=$preview")</ID>
-    <ID>MaxLineLength:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$val charsetParam = parsedHeader[0].params.find { it.name.equals("charset", ignoreCase = true) }</ID>
     <ID>MaxLineLength:WeeklyAlarmConfirmationStore.kt:WeeklyAlarmConfirmationStore$Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)</ID>
     <ID>MaxLineLength:WeeklyAlarmConfirmationStore.kt:WeeklyAlarmConfirmationStore$fun clear: Boolean</ID>
     <ID>MaxLineLength:WeeklyAlarmConfirmationStore.kt:val activity = context.packageManager.resolveActivity(Intent(AlarmClock.ACTION_SET_ALARM), 0) ?: return@runCatching null</ID>
@@ -1005,8 +600,6 @@
     <ID>ReturnCount:AdapterStatusScreen.kt:@Composable private fun syncSubtitle: String</ID>
     <ID>ReturnCount:AgendaTimeHelpers.kt:internal fun entryGroup: Int</ID>
     <ID>ReturnCount:AgendaTimeHelpers.kt:internal fun entryStatus: Int</ID>
-    <ID>ReturnCount:AiImportClient.kt:AiImportClient$suspend fun recognize: AiRecognitionResult</ID>
-    <ID>ReturnCount:AiImportClient.kt:internal fun parseAiChatResponse: String?</ID>
     <ID>ReturnCount:AlarmCodeBook.kt:AlarmCodeBook$fun codeFor: Int?</ID>
     <ID>ReturnCount:AppNavActions.kt:internal fun navigateInTabSegments</ID>
     <ID>ReturnCount:BackupModels.kt:internal fun migrateStyleProtoBytes: Result&lt;ByteArray&gt;</ID>
@@ -1018,12 +611,6 @@
     <ID>ReturnCount:CourseNameLineBudget.kt:CourseNameLineBudget$fun linesFor: Int</ID>
     <ID>ReturnCount:CourseShareCodec.kt:CourseShareCodec$@OptIn(ExperimentalEncodingApi::class, ExperimentalSerializationApi::class) fun decode: DecodeResult</ID>
     <ID>ReturnCount:DesktopSecretStore.kt:DesktopSecretStore$private fun readDpapiSecret: CharArray?</ID>
-    <ID>ReturnCount:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$fun parseGridTimetable: ParseResult</ID>
-    <ID>ReturnCount:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$private fun dayOfHeaderStrict: Int?</ID>
-    <ID>ReturnCount:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$private fun parseDiamondCourse: ImportCourseJsonModel?</ID>
-    <ID>ReturnCount:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$private fun parseGridCellLine: ImportCourseJsonModel?</ID>
-    <ID>ReturnCount:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$private fun parseLooseCourse: ImportCourseJsonModel?</ID>
-    <ID>ReturnCount:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$private fun parseSectionLabel: Pair&lt;Int, Int&gt;?</ID>
     <ID>ReturnCount:GlassBackdrop.kt:InverseLayerScope$private fun DrawTransform.inverseTransformAtTopLeft</ID>
     <ID>ReturnCount:GlassBackdrop.kt:LayerGlassBackdrop$override fun DrawScope.drawGlassBackdrop</ID>
     <ID>ReturnCount:GlassDecorations.kt:GlassInnerShadowNode$override fun ContentDrawScope.draw</ID>
@@ -1038,8 +625,6 @@
     <ID>ReturnCount:GradeScoreParser.kt:internal fun isValidGradeScoreText: Boolean</ID>
     <ID>ReturnCount:GradeScoreParser.kt:internal fun parseGradePercentScore: Double?</ID>
     <ID>ReturnCount:HolidayRange.kt:HolidayRange$fun expand: List&lt;String&gt;?</ID>
-    <ID>ReturnCount:IcsScheduleParser.kt:IcsScheduleParser$fun parseIcs: ParseResult</ID>
-    <ID>ReturnCount:IcsScheduleParser.kt:IcsScheduleParser$private fun parseIcsWeeksAndDates: Pair&lt;List&lt;Int&gt;, List&lt;String&gt;&gt;</ID>
     <ID>ReturnCount:ImportIdleWatchdogTest.kt:ImportIdleWatchdogTest$private fun balancedBlockAfter: String</ID>
     <ID>ReturnCount:ImportPreviewComponents.kt:private fun parseWeeksText: List&lt;Int&gt;?</ID>
     <ID>ReturnCount:LunarCalendar.kt:LunarCalendar$fun dayLabel: String</ID>
@@ -1056,7 +641,6 @@
     <ID>ReturnCount:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$fun timeToGridScale: Float</ID>
     <ID>ReturnCount:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$private fun formatCourseTimeRange: String?</ID>
     <ID>ReturnCount:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$private fun normalizeCourse: NormalizedCourse?</ID>
-    <ID>ReturnCount:ScheduleGrid.kt:private fun computeCourseItemPosition: Pair&lt;Int, Int&gt;</ID>
     <ID>ReturnCount:ScheduleListView.kt:private fun buildCourseTimeText: String</ID>
     <ID>ReturnCount:SchoolListEntry.kt:fun resolveEntryById: SchoolListEntry?</ID>
     <ID>ReturnCount:StyleSettingsRepository.kt:StyleSettingsRepository$suspend fun upgradeLegacyPresetPalette</ID>
@@ -1068,25 +652,13 @@
     <ID>ReturnCount:TimeTextUtils.kt:TimeTextUtils$fun parseMinutesOfDayOrNull: Int?</ID>
     <ID>ReturnCount:TodayNextCard.kt:internal fun resolveNextCardSlot: NextCardSlot</ID>
     <ID>ReturnCount:TodayTimelineComponents.kt:internal fun todayIsCourseOngoing: Boolean</ID>
-    <ID>ReturnCount:UniversalScheduleParser.kt:UniversalScheduleParser$fun parseAuto: ParseResult</ID>
-    <ID>ReturnCount:UniversalScheduleParser.kt:UniversalScheduleParser$fun parseExcelGrid: ParseResult</ID>
-    <ID>ReturnCount:UniversalScheduleParser.kt:UniversalScheduleParser$internal fun parseDay: Int</ID>
-    <ID>ReturnCount:UniversalScheduleParser.kt:UniversalScheduleParser$internal fun parseSectionRange: Pair&lt;Int?, Int?&gt;</ID>
-    <ID>ReturnCount:UniversalScheduleParser.kt:UniversalScheduleParser$private fun parseCsv: ParseResult</ID>
-    <ID>ReturnCount:UniversalScheduleParser.kt:UniversalScheduleParser$private fun parseHtmlTable: ParseResult</ID>
-    <ID>ReturnCount:UniversalScheduleParser.kt:UniversalScheduleParser$private fun parsePlainText: ParseResult</ID>
     <ID>ReturnCount:UpdateCheckClient.kt:internal fun evaluateUpdateManifest: UpdateCheckResult</ID>
     <ID>ReturnCount:WallpaperLuminance.android.kt:private fun sampleAverageLuminance: Float?</ID>
     <ID>ReturnCount:WebDavClient.kt:WebDavClient$private suspend fun ensureRemoteDirChainExists: Boolean</ID>
-    <ID>ReturnCount:WebDavClient.kt:WebDavClient$suspend fun downloadFile: Boolean</ID>
     <ID>ReturnCount:WebDavClient.kt:WebDavClient$suspend fun listDirectory: List&lt;WebDavRemoteEntry&gt;?</ID>
     <ID>ReturnCount:WebDavClient.kt:WebDavClient$suspend fun uploadFile: Boolean</ID>
-    <ID>ReturnCount:WebDavClient.kt:fun validateWebDavUrl: WebDavUrlValidation</ID>
-    <ID>ReturnCount:WebDavClient.kt:private fun isPrivateOrLoopbackHost: Boolean</ID>
     <ID>ReturnCount:WebHostRules.kt:internal fun hostOfUrl: String?</ID>
     <ID>ReturnCount:WebHostRules.kt:internal fun registrableDomainOf: String</ID>
-    <ID>ReturnCount:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$fun intercept: WebResourceResponse?</ID>
-    <ID>ReturnCount:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$private fun isValidUtf8: Boolean</ID>
     <ID>ReturnCount:WeeklyAlarmConfirmationStore.kt:WeeklyAlarmConfirmationStore$private fun encoded: String?</ID>
     <ID>ReturnCount:WeeklyAlarmConfirmationStore.kt:WeeklyAlarmConfirmationStore$suspend fun completeReviewSuspend: Boolean</ID>
     <ID>ReturnCount:WeeklyAlarmConfirmationStore.kt:fun pendingMorningAlarms: List&lt;MorningAlarmPlan.MorningAlarm&gt;</ID>
@@ -1096,20 +668,6 @@
     <ID>ReturnCount:WidgetRepository.kt:WidgetRepository$suspend fun replaceSnapshotIfChanged: Boolean</ID>
     <ID>ReturnCount:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$actual fun openOemStartupSettings: Boolean</ID>
     <ID>ReturnCount:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$actual fun requestPin: WidgetPinOutcome</ID>
-    <ID>StringShouldBeRawString:AdapterErrorText.kt:"[\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff]"</ID>
-    <ID>StringShouldBeRawString:AiImportClient.kt:"你是课表整理助手。用户会给你一张课表截图，或一段课表文字。" + "请把它整理成每行一门课的纯文本，字段之间用一个空格分隔，顺序为：\n" + "课程名 教师 教室 星期 节次 周次\n" + "要求：\n" + "1. 星期写作「周一」「周二」…「周日」；节次写作「1-2节」；周次写作「1-16周」，" + "单周写「3周」，不连续的周次写作「1-8,10-16周」。\n" + "2. 教师或教室看不出来时写「待定」，不要编造。\n" + "3. 只输出课程行本身：不要表头、不要序号、不要解释、不要 Markdown 代码块。\n" + "4. 拿不准的内容宁可少写一行，也不要猜。\n" + "示例：\n" + "高等数学 张三 教5-103 周一 1-2节 1-16周"</ID>
-    <ID>StringShouldBeRawString:AiImportClientTest.kt:AiImportClientTest$"第一行 \"带引号\" 的课\n第二行 反斜杠 \\ 与制表\t符"</ID>
-    <ID>StringShouldBeRawString:GradeStudyParsingTest.kt:GradeStudyParsingTest$"课程名称\t学分\t成绩\n线性代数\t3\t88"</ID>
-    <ID>StringShouldBeRawString:IcsParseTest.kt:IcsParseTest$"BEGIN:VCALENDAR\n" + "VERSION:2.0\n" + "BEGIN:VEVENT\n" + "SUMMARY:大学生心理健\n" + " 康教育\n" + // 行首一个空格 = 续行标记 "DTSTART:20250901T080000\n" + "DTEND:20250901T094000\n" + "RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1\n" + "LOCATION:教学楼101\n" + "END:VEVENT\n" + "END:VCALENDAR\n"</ID>
-    <ID>StringShouldBeRawString:IcsParseTest.kt:IcsParseTest$"BEGIN:VCALENDAR\n" + "VERSION:2.0\n" + "BEGIN:VEVENT\n" + "SUMMARY:实验\\\\n记录\n" + // ICS 正文 = 实验\\n记录（字面反斜杠 + n） "DTSTART:20250901T080000\n" + "DTEND:20250901T094000\n" + "RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1\n" + "LOCATION:教学楼101\n" + "END:VEVENT\n" + "END:VCALENDAR\n"</ID>
-    <ID>StringShouldBeRawString:IcsParseTest.kt:IcsParseTest$"BEGIN:VCALENDAR\n" + "VERSION:2.0\n" + "BEGIN:VEVENT\n" + "SUMMARY:高等数学 A\n" + "DTSTART:20250901T080000\n" + "DTEND:20250901T094000\n" + "RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1\n" + "LOCATION:教学楼101\n" + "END:VEVENT\n" + "END:VCALENDAR\n"</ID>
-    <ID>StringShouldBeRawString:IcsScheduleParser.kt:IcsScheduleParser$"第\\s*(\\d+)\\s*[-~至]\\s*(\\d+)\\s*节"</ID>
-    <ID>StringShouldBeRawString:ParserErrorCodeTest.kt:ParserErrorCodeTest$"BEGIN:VCALENDAR\n" + "VERSION:2.0\n" + "BEGIN:VEVENT\n" + "SUMMARY:高等数学\n" + "DTSTART:20250901T080000\n" + "DTEND:20250901T094000\n" + "RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1\n" + "LOCATION:教学楼101\n" + "END:VEVENT\n" + "END:VCALENDAR\n"</ID>
-    <ID>StringShouldBeRawString:StudyNavigationTest.kt:StudyNavigationTest$"共\\s*[（(]?\\s*(\\d+)"</ID>
-    <ID>StringShouldBeRawString:WebView.android.kt:"\\\"action\\\"\\s*:\\s*\\\"([^\\\"]{0,64})\\\""</ID>
-    <ID>StringShouldBeRawString:WidgetPinStringsTest.kt:WidgetPinStringsTest$"&lt;string name=\"([^\"]+)\"[^&gt;]*&gt;(.*?)&lt;/string&gt;"</ID>
-    <ID>TooGenericExceptionCaught:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AiImportClient.kt:AiImportClient$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:ApiDateImporter.kt:ApiDateImporter$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AppSettingsViewModel.kt:SettingsViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$e: Exception</ID>
@@ -1134,7 +692,6 @@
     <ID>TooGenericExceptionCaught:TweakScheduleViewModel.kt:TweakScheduleViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:UniversalScheduleParser.kt:UniversalScheduleParser$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WebBridgeHandler.kt:WebBridgeHandler$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WebDavClient.kt:WebDavClient$cleanupError: Exception</ID>
     <ID>TooGenericExceptionCaught:WebDavClient.kt:WebDavClient$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel$e: Exception</ID>
@@ -1164,13 +721,11 @@
     <ID>TooManyFunctions:GradeRepository.kt:GradeRepository</ID>
     <ID>TooManyFunctions:GradeScoreParser.kt:com.shangkeschedule.data.repository.GradeScoreParser.kt</ID>
     <ID>TooManyFunctions:GradeStudyParsingTest.kt:GradeStudyParsingTest</ID>
-    <ID>TooManyFunctions:IcsScheduleParser.kt:IcsScheduleParser</ID>
     <ID>TooManyFunctions:ManageCourseTablesViewModel.kt:ManageCourseTablesViewModel : ViewModel</ID>
     <ID>TooManyFunctions:NotificationEngineTest.kt:NotificationEngineTest</ID>
     <ID>TooManyFunctions:NotificationSettingsViewModel.kt:NotificationSettingsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:ReminderPlanTest.kt:ReminderPlanTest</ID>
     <ID>TooManyFunctions:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine</ID>
-    <ID>TooManyFunctions:ScheduleGrid.kt:com.shangkeschedule.ui.schedule.components.ScheduleGrid.kt</ID>
     <ID>TooManyFunctions:StyleComponents.kt:com.shangkeschedule.ui.components.StyleComponents.kt</ID>
     <ID>TooManyFunctions:StyleSettingsRepository.kt:StyleSettingsRepository</ID>
     <ID>TooManyFunctions:StyleSettingsViewModel.kt:StyleSettingsViewModel : ViewModel</ID>
@@ -1179,13 +734,9 @@
     <ID>TooManyFunctions:TimeSlotRepository.kt:TimeSlotRepository</ID>
     <ID>TooManyFunctions:TimeSlotViewModel.kt:TimeSlotViewModel : ViewModel</ID>
     <ID>TooManyFunctions:TodayTimelineComponents.kt:com.shangkeschedule.ui.today.TodayTimelineComponents.kt</ID>
-    <ID>TooManyFunctions:UniversalScheduleParser.kt:UniversalScheduleParser</ID>
     <ID>TooManyFunctions:UpdateCheckLogicTest.kt:UpdateCheckLogicTest</ID>
     <ID>TooManyFunctions:WebBridgeHandler.kt:WebBridgeHandler</ID>
     <ID>TooManyFunctions:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel : ViewModel</ID>
     <ID>TooManyFunctions:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest</ID>
-    <ID>VariableNaming:AppSettingsRepository.kt:AppSettingsRepository$private val COURSE_CONFIG_TEMPLATE = CourseTableConfig( courseTableId = "", showWeekends = false, semesterStartDate = null, semesterTotalWeeks = 20, defaultClassDuration = 45, defaultBreakDuration = 10, firstDayOfWeek = DayOfWeek.MONDAY.isoDayNumber )</ID>
-    <ID>VariableNaming:SchoolRepository.kt:SchoolRepository$// 定义需要在一级菜单中显示的教务类别。 // 由分类口径（SchoolCategoryTab）反推，避免「口径清单」和「类别清单」两处各写一份而对不上。 private val RELEVANT_MENU_CATEGORIES: Set&lt;AdapterCategory&gt; = SchoolCategoryTab.entries.flatMapTo(mutableSetOf()) { it.categories }</ID>
-    <ID>VariableNaming:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$/** 四节课固定落在 [date] 当天（供只关心单日行为的测试用）。 */ private val MANY_COURSES = listOf( course("a", "08:00", "09:40"), course("b", "10:00", "11:40"), course("c", "14:00", "15:40"), course("d", "16:00", "17:40") )</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -100,17 +100,19 @@ class IcsParseTest {
      */
     @Test
     fun foldedSummaryIsUnfoldedPerRfc5545() {
-        val ics = "BEGIN:VCALENDAR\n" +
-            "VERSION:2.0\n" +
-            "BEGIN:VEVENT\n" +
-            "SUMMARY:大学生心理健\n" +
-            " 康教育\n" +                       // 行首一个空格 = 续行标记
-            "DTSTART:20250901T080000\n" +
-            "DTEND:20250901T094000\n" +
-            "RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1\n" +
-            "LOCATION:教学楼101\n" +
-            "END:VEVENT\n" +
-            "END:VCALENDAR\n"
+        val ics = """
+            |BEGIN:VCALENDAR
+            |VERSION:2.0
+            |BEGIN:VEVENT
+            |SUMMARY:大学生心理健
+            | 康教育
+            |DTSTART:20250901T080000
+            |DTEND:20250901T094000
+            |RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1
+            |LOCATION:教学楼101
+            |END:VEVENT
+            |END:VCALENDAR
+        """.trimMargin("|") + "\n"
 
         val result = UniversalScheduleParser.parseAuto(ics)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "got: $result")
@@ -128,16 +130,18 @@ class IcsParseTest {
      */
     @Test
     fun escapedBackslashFollowedByNIsNotANewline() {
-        val ics = "BEGIN:VCALENDAR\n" +
-            "VERSION:2.0\n" +
-            "BEGIN:VEVENT\n" +
-            "SUMMARY:实验\\\\n记录\n" +          // ICS 正文 = 实验\\n记录（字面反斜杠 + n）
-            "DTSTART:20250901T080000\n" +
-            "DTEND:20250901T094000\n" +
-            "RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1\n" +
-            "LOCATION:教学楼101\n" +
-            "END:VEVENT\n" +
-            "END:VCALENDAR\n"
+        val ics = """
+            |BEGIN:VCALENDAR
+            |VERSION:2.0
+            |BEGIN:VEVENT
+            |SUMMARY:实验\\n记录
+            |DTSTART:20250901T080000
+            |DTEND:20250901T094000
+            |RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1
+            |LOCATION:教学楼101
+            |END:VEVENT
+            |END:VCALENDAR
+        """.trimMargin("|") + "\n"
 
         val result = UniversalScheduleParser.parseAuto(ics)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "got: $result")
@@ -154,16 +158,18 @@ class IcsParseTest {
      */
     @Test
     fun courseNameWithSpaceIsNotTruncated() {
-        val ics = "BEGIN:VCALENDAR\n" +
-            "VERSION:2.0\n" +
-            "BEGIN:VEVENT\n" +
-            "SUMMARY:高等数学 A\n" +
-            "DTSTART:20250901T080000\n" +
-            "DTEND:20250901T094000\n" +
-            "RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1\n" +
-            "LOCATION:教学楼101\n" +
-            "END:VEVENT\n" +
-            "END:VCALENDAR\n"
+        val ics = """
+            |BEGIN:VCALENDAR
+            |VERSION:2.0
+            |BEGIN:VEVENT
+            |SUMMARY:高等数学 A
+            |DTSTART:20250901T080000
+            |DTEND:20250901T094000
+            |RRULE:FREQ=WEEKLY;COUNT=4;INTERVAL=1
+            |LOCATION:教学楼101
+            |END:VEVENT
+            |END:VCALENDAR
+        """.trimMargin("|") + "\n"
 
         val result = UniversalScheduleParser.parseAuto(ics)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "got: $result")

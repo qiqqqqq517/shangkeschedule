@@ -53,7 +53,7 @@ class WidgetPinStringsTest {
         assertTrue("找不到 ${file.path}", file.exists())
         val text = file.readText()
         val out = LinkedHashMap<String, String>()
-        Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL)
+        Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
             .findAll(text)
             .forEach { m -> out[m.groupValues[1]] = m.groupValues[2].trim() }
         return out

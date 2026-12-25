@@ -109,7 +109,7 @@ class TweakScheduleViewModel(
         val semesterStartDateString = courseConfig?.semesterStartDate
         val semesterStartDate: LocalDate? = try {
             semesterStartDateString?.let { LocalDate.parse(it) }
-        } catch (_: Exception) {
+        } catch (_: IllegalArgumentException) {
             null
         }
         val isSemesterSet = semesterStartDate != null

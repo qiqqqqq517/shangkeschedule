@@ -195,7 +195,7 @@ class StudyNavigationTest {
         )
         // 钩子认的三个关键片段必须仍在真实文案里
         val ntu = read("shared/assets/offline_repo/schools/resources/NTU/ntu.js")
-        for (frag in listOf("课程平台)要求学分", "必修课程|选修课程|任选课程|限选课程", "共\\s*[（(]?\\s*(\\d+)")) {
+        for (frag in listOf("课程平台)要求学分", "必修课程|选修课程|任选课程|限选课程", """共\s*[（(]?\s*(\d+)""")) {
             assertTrue(frag.contains("\\") || ntu.contains(frag.replace("\\", "")) || ntu.contains(frag),
                 "钩子里的识别片段「$frag」已不在 ntu.js 中 —— 需按真实页面文案重新核对")
         }

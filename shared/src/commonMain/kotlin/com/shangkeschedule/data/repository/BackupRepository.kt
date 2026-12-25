@@ -304,11 +304,12 @@ class BackupRepository(
             .filter { !it.isCurrent && it.timestamp != null }
             .sortedByDescending { it.timestamp }
         val keepRollbackIds = confirmedRollback.take(effectiveKeep - 1).map { it.snapshotId }.toSet()
+        val expiredSnapshots = confirmedRollback.filter { snap ->
+            val ts = snap.timestamp
+            snap.snapshotId !in keepRollbackIds && ts != null && (now - ts >= minAgeMillis)
+        }
         var deleted = 0
-        for (snap in confirmedRollback) {
-            if (snap.snapshotId in keepRollbackIds) continue
-            val ts = snap.timestamp ?: continue
-            if (now - ts < minAgeMillis) continue
+        for (snap in expiredSnapshots) {
             if (client.deleteDirectory("$WEBDAV_BACKUP_DIR/snapshots/${snap.snapshotId}")) {
                 deleted++
             }

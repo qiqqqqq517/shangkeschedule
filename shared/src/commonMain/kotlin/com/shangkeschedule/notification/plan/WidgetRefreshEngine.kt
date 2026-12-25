@@ -123,20 +123,14 @@ object WidgetRefreshEngine {
     ): List<RefreshPoint> {
         val raw = mutableListOf<RefreshPoint>()
 
-        for (course in courses) {
-            if (course.date != date.toString()) continue
-            val start = ReminderEngine.parseTime(course.startTime) ?: continue
+        val validCourses = courses.mapNotNull { course ->
+            val start = if (course.date == date.toString()) ReminderEngine.parseTime(course.startTime) else null
+            // 结束时间缺失 / 结束不晚于开始的课程整条丢弃（与 dirtyDataIsSkipped 同口径）。
+            val end = start?.let { ReminderEngine.parseTime(course.endTime) }
+            if (start != null && end != null && end > start) Triple(course, start, end) else null
+        }
 
-            // 结束时间缺失 / 结束不晚于开始的课程**整条丢弃**，而不是只丢结束点。
-            //
-            // 与 [ReminderEngine.effectiveCourses] 的 R4-001 同口径，但那里是「没有结束时间
-            // 仍保留」（提醒只需开始时刻），本引擎不同：结束时刻本身就是四个刷新点之一，
-            // 且它同时是「下一节课该换了」的唯一依据。放行一条 end <= start 的课，等于排下
-            // 一个只会让组件跳回错误状态的闹钟（首版实现正是踩了这个坑，
-            // 被 `dirtyDataIsSkipped` 抓出）。
-            val end = ReminderEngine.parseTime(course.endTime)
-            if (end == null || end <= start) continue
-
+        for ((course, start, end) in validCourses) {
             // 开始 / 开始前 15 分
             raw += RefreshPoint(date, start, course.id)
             val pre = ReminderEngine.shiftMinutes(start, -PRE_CLASS_LEAD_MINUTES)
@@ -214,21 +208,16 @@ object WidgetRefreshEngine {
         codeBase: Int,
         codeLimit: Int
     ): List<ScheduledRefresh> {
-        val out = mutableListOf<ScheduledRefresh>()
-        // 全局升序后再分配：调用方可能把多天的刷新点拼在一起，
-        // 若不排序，跨天的先后顺序不确定，而请求码必须按「触发顺序」递增才便于核对。
-        val ordered = points.sortedWith(compareBy({ it.date }, { it.time }))
-        for (point in ordered) {
-            if (out.size >= codeLimit) break
-            val triggerAt = LocalDateTime(point.date, point.time)
-            if (triggerAt <= now) continue
-            // 关键：连续分配（base + 已用槽位数），绝不按天分段 ——
-            // 任何落在 [codeBase, codeBase+codeLimit) 之外的码都撤不掉。
-            out += ScheduledRefresh(
-                requestCode = codeBase + out.size,
-                triggerAt = triggerAt
-            )
-        }
-        return out
+        // 关键：全局升序后连续分配（base + 槽位索引），绝不按天分段。
+        return points
+            .asSequence()
+            .map { point -> LocalDateTime(point.date, point.time) }
+            .filter { triggerAt -> triggerAt > now }
+            .sorted()
+            .take(codeLimit)
+            .mapIndexed { index, triggerAt ->
+                ScheduledRefresh(requestCode = codeBase + index, triggerAt = triggerAt)
+            }
+            .toList()
     }
 }

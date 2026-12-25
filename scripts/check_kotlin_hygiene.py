@@ -37,6 +37,7 @@ HANDLER_VAR_RE = re.compile(
 RAW_SCOPE_RE = re.compile(r"(?<!remember)\bCoroutineScope\s*\(")
 RUN_BLOCKING_RE = re.compile(r"\brunBlocking\s*[({]")
 GO_ASYNC_RE = re.compile(r"\bgoAsync\s*\(")
+GLOBAL_SCOPE_RE = re.compile(r"\bGlobalScope\b")
 COMMENT_PREFIXES = ("//", "*", "/*")
 
 
@@ -80,6 +81,9 @@ def scan_file(path: Path, rel: str) -> list[str]:
 
         if GO_ASYNC_RE.search(code) and rel not in GO_ASYNC_ALLOWLIST:
             errors.append(f"{rel}:{i}: 请统一使用 BroadcastReceiver.launchAsync 替代裸 goAsync()")
+
+        if GLOBAL_SCOPE_RE.search(code):
+            errors.append(f"{rel}:{i}: 禁止使用 GlobalScope，请使用受托管的 CoroutineScope")
 
         if RAW_SCOPE_RE.search(code):
             if not has_exception_handler(lines, i - 1):

@@ -108,7 +108,7 @@ val previewMainClass = providers.gradleProperty("previewMainClass").map { reques
 
 tasks.register<JavaExec>("runPreview") {
     group = "application"
-    description = "运行独立预览/诊断源集，默认预览柔绘主题。"
+    description = "运行独立预览/诊断源集，默认预览松雾主题。"
     dependsOn(preview.classesTaskName)
     classpath = preview.runtimeClasspath
     mainClass.set(previewMainClass.orElse("com.shangkeschedule.preview.SoftPreviewKt"))

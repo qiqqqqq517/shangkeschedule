@@ -34,7 +34,7 @@ Android applicationId、Kotlin 包前缀、iOS 标识及数据库名称属于兼
 .\gradlew.bat :desktopApp:runPreview '-PpreviewMainClass=com.shangkeschedule.preview.ContrastProbeKt'
 ```
 
-预览入口为 `BookPreviewKt`（书卷）、`ClearPreviewKt`（通透）、`SoftPreviewKt`（柔绘），诊断入口为 `ContrastProbeKt`、`GlassProbeKt`、`PaletteProbeKt`，包名均为 `com.shangkeschedule.preview`。历史 `:desktopApp:run -PpreviewMainClass=com.shangkeschedule.*` 入口保留别名；正式打包始终使用 `com.shangkeschedule.MainKt`。
+预览入口为 `BookPreviewKt`（墨卷）、`ClearPreviewKt`（冰川）、`SoftPreviewKt`（松雾），诊断入口为 `ContrastProbeKt`、`GlassProbeKt`、`PaletteProbeKt`，包名均为 `com.shangkeschedule.preview`。历史 `:desktopApp:run -PpreviewMainClass=com.shangkeschedule.*` 入口保留别名；正式打包始终使用 `com.shangkeschedule.MainKt`。
 
 ## 资源与产物
 
