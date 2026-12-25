@@ -172,9 +172,6 @@
     <ID>MagicNumber:CourseShareCodec.kt:CourseShareCodec$8</ID>
     <ID>MagicNumber:CourseTablePickerDialog.kt:8</ID>
     <ID>MagicNumber:CourseTableRepository.kt:CourseTableRepository$99</ID>
-    <ID>MagicNumber:CourseTimeDialogs.kt:23</ID>
-    <ID>MagicNumber:CourseTimeDialogs.kt:59</ID>
-    <ID>MagicNumber:CourseTimeDialogs.kt:60</ID>
     <ID>MagicNumber:CurrentDateFlow.kt:60_000L</ID>
     <ID>MagicNumber:CurriculumRepository.kt:30.0</ID>
     <ID>MagicNumber:DeveloperAndIconComponents.kt:0.82f</ID>
@@ -182,8 +179,6 @@
     <ID>MagicNumber:ExcelScheduleParser.kt:ExcelScheduleParser$16</ID>
     <ID>MagicNumber:ExcelScheduleParser.kt:ExcelScheduleParser$26</ID>
     <ID>MagicNumber:ExcelScheduleParser.kt:ExcelScheduleParser$4</ID>
-    <ID>MagicNumber:FeedbackScreen.kt:1024</ID>
-    <ID>MagicNumber:FeedbackScreen.kt:4</ID>
     <ID>MagicNumber:FloatingCourseBar.kt:10f</ID>
     <ID>MagicNumber:GlassBackdrop.kt:InverseLayerScope$16</ID>
     <ID>MagicNumber:GlassDecorations.kt:GlassHighlightNode$180f</ID>
@@ -199,15 +194,6 @@
     <ID>MagicNumber:ImageCropper.kt:10f</ID>
     <ID>MagicNumber:ImportPreviewComponents.kt:50</ID>
     <ID>MagicNumber:ImportPreviewComponents.kt:60</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.06f</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.14f</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.22f</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.35f</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.40f</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.50f</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.60f</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.90f</ID>
-    <ID>MagicNumber:LegacyLiquidGlass.kt:0.92f</ID>
     <ID>MagicNumber:LiquidGlass.kt:0.14f</ID>
     <ID>MagicNumber:LiquidGlass.kt:0.16f</ID>
     <ID>MagicNumber:LiquidGlass.kt:0.38f</ID>
@@ -330,18 +316,6 @@
     <ID>MaxLineLength:CoupleScheduleViewModel.kt:CoupleScheduleViewModel$fun</ID>
     <ID>MaxLineLength:CourseBlock.kt:style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth, pathEffect = dashPathEffect)</ID>
     <ID>MaxLineLength:CourseBlock.kt:val customTimeString = if (customStartTime != null &amp;&amp; customEndTime != null) "$customStartTime - $customEndTime" else null</ID>
-    <ID>MaxLineLength:CourseColorSettingsScreen.kt:HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = appColors().divider, thickness = 0.5.dp)</ID>
-    <ID>MaxLineLength:CourseInstanceListScreen.kt:Icon(vectorResource(Res.drawable.check_24px), contentDescription = stringResource(selectAllStringRes))</ID>
-    <ID>MaxLineLength:CourseInstanceListScreen.kt:Icon(vectorResource(Res.drawable.delete_24px), contentDescription = stringResource(Res.string.a11y_delete))</ID>
-    <ID>MaxLineLength:CourseInstanceListScreen.kt:Icon(vectorResource(Res.drawable.menu_open_24px), contentDescription = stringResource(descriptionRes))</ID>
-    <ID>MaxLineLength:CourseInstanceListScreen.kt:if (isSelectionMode) vectorResource(Res.drawable.close_24px) else vectorResource(Res.drawable.arrow_back_24px)</ID>
-    <ID>MaxLineLength:CourseInstanceListScreen.kt:val descriptionRes = if (isSelectionMode) Res.string.a11y_exit_selection_mode else Res.string.a11y_enter_selection_mode</ID>
-    <ID>MaxLineLength:CourseInstanceListScreen.kt:val selectAllStringRes = if (isAllSelected) Res.string.action_deselect_all else Res.string.action_select_all</ID>
-    <ID>MaxLineLength:CourseNameListScreen.kt:Icon(vectorResource(Res.drawable.check_24px), contentDescription = stringResource(selectAllStringRes))</ID>
-    <ID>MaxLineLength:CourseNameListScreen.kt:Icon(vectorResource(Res.drawable.delete_24px), contentDescription = stringResource(Res.string.a11y_delete))</ID>
-    <ID>MaxLineLength:CourseNameListScreen.kt:Icon(vectorResource(Res.drawable.menu_open_24px), contentDescription = stringResource(descriptionRes))</ID>
-    <ID>MaxLineLength:CourseNameListScreen.kt:val icon = if (isSelectionMode) vectorResource(Res.drawable.close_24px) else vectorResource(Res.drawable.arrow_back_24px)</ID>
-    <ID>MaxLineLength:CourseNameListScreen.kt:val selectAllStringRes = if (isAllSelected) Res.string.action_deselect_all else Res.string.action_select_all</ID>
     <ID>MaxLineLength:CourseNoteDao.kt:CourseNoteDao$@Query("SELECT COUNT(*) FROM course_notes WHERE courseId IN (SELECT id FROM courses WHERE courseTableId IN (:tableIds))")</ID>
     <ID>MaxLineLength:CourseOtherSelectors.kt:Text(text = noneSelected, style = MaterialTheme.typography.bodyMedium, fontWeight = appType().emphasisWeight)</ID>
     <ID>MaxLineLength:CourseSchemeCard.kt:Column</ID>
@@ -351,10 +325,6 @@
     <ID>MaxLineLength:CourseShareCodecTest.kt:CourseShareCodecTest$TimeSlotJsonModel(number = 2, startTime = "08:55", endTime = "09:40", alias = "第二小节", schemeId = "summer")</ID>
     <ID>MaxLineLength:CourseShareCodecTest.kt:CourseShareCodecTest$assertEquals(20, assertIs&lt;CourseShareCodec.DecodeResult.Success&gt;(CourseShareCodec.decode(compact)).model.courses.size)</ID>
     <ID>MaxLineLength:CourseTablePickerDialog.kt:val courseTables by deps.courseTableRepository.getAllCourseTables().collectAsStateWithLifecycle(initialValue = emptyList())</ID>
-    <ID>MaxLineLength:CourseTimeDialogs.kt:SectionPicker(selectedSection = tempEndSection, onSectionSelected = { tempEndSection = it }, timeSlots = timeSlots)</ID>
-    <ID>MaxLineLength:CourseTimeDialogs.kt:Text(text = stringResource(Res.string.label_day_of_week), style = MaterialTheme.typography.titleSmall)</ID>
-    <ID>MaxLineLength:CourseTimeDialogs.kt:Text(text = stringResource(Res.string.label_end_section), style = MaterialTheme.typography.titleSmall)</ID>
-    <ID>MaxLineLength:CourseTimeDialogs.kt:Text(text = stringResource(Res.string.label_start_section), style = MaterialTheme.typography.titleSmall)</ID>
     <ID>MaxLineLength:DatabaseMigrations.kt:&lt;no name provided&gt;$"CREATE INDEX IF NOT EXISTS `index_time_slot_schemes_courseTableId` ON `time_slot_schemes` (`courseTableId`)"</ID>
     <ID>MaxLineLength:DatabaseMigrations.kt:&lt;no name provided&gt;$"INSERT INTO course_tables (id, name, createdAt, isCouple, pairedCourseTableId) VALUES (?, ?, ?, 1, ?)"</ID>
     <ID>MaxLineLength:DatabaseMigrations.kt:&lt;no name provided&gt;$"SELECT currentCourseTableId, showWeekends, semesterStartDate, semesterTotalWeeks, defaultClassDuration, defaultBreakDuration FROM app_settings WHERE id = 1 LIMIT 1"</ID>
