@@ -53,6 +53,7 @@ import com.shangkeschedule.ui.theme.appCourseBlock
 import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
+import com.shangkeschedule.ui.theme.appSurface
 import com.shangkeschedule.ui.theme.appType
 import com.shangkeschedule.ui.theme.rememberStatusFadeAlpha
 import com.shangkeschedule.ui.theme.softFeatherRim
@@ -94,12 +95,7 @@ internal fun TodayTomorrowCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(appShapes().card)
-            .background(colors.cardBg)
-            .then(
-                if (style.material == TodayCardMaterial.SOFT) Modifier.softFeatherRim(appShapes().card)
-                else Modifier
-            )
+            .appSurface(shape = appShapes().card, elevation = 6.dp)
     ) {
         Box(
             modifier = Modifier
@@ -107,7 +103,7 @@ internal fun TodayTomorrowCard(
                 .fillMaxHeight()
                 .background(accent)
         )
-        Column(modifier = Modifier.weight(1f).padding(14.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
                 text = model.course.name,
                 style = MaterialTheme.typography.titleSmall.copy(

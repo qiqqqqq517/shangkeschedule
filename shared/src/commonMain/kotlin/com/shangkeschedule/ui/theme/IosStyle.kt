@@ -39,8 +39,9 @@ private val IosFillLight = Color(0xFFEEF2F8)
 private val IosFillDark = Color(0xFF1E2430)
 
 // 分隔线（0.5dp hairline）
-private val IosSeparatorLight = Color(0x12111827)
+private val IosSeparatorLight = Color(0x14111827)
 private val IosSeparatorDark = Color(0x13FFFFFF)
+private val IosNavBarLight = Color(0xE8FFFFFF)
 
 // --- 通透主题核心语义色（浅 / 深） ------------------------------------------
 
@@ -129,7 +130,7 @@ internal fun iosLightAppColorTokens(): AppColorTokens = AppColorTokens(
     favoriteSoft = Color(0xFFF2EEF8),
     gradientStart = IosBlueLight,
     gradientEnd = IosHeroEndLight,
-    navBarBg = Color(0xDBFFFFFF),
+    navBarBg = IosNavBarLight,
     navSelectedBg = Color(0x172558E0),
     badgeBg = IosBadgeRedLight,
     badgeFg = Color(0xFFFFFFFF),
@@ -248,7 +249,7 @@ internal val iosPageHeaderTokens = AppPageHeaderTokens(
     titleWeight = FontWeight.SemiBold,
     titleLetterSpacing = (-0.41).sp,
     subtitleSize = 15.sp,
-    bottomGap = 20.dp
+    bottomGap = 16.dp
 )
 
 internal val iosNavBarTokens = AppNavBarTokens(

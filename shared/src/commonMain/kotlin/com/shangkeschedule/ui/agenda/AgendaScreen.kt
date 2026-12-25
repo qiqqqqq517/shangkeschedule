@@ -218,15 +218,15 @@ private fun AgendaContent(
             modifier = Modifier.padding(
                 start = spacing.pageHorizontal,
                 end = spacing.pageHorizontal,
-                top = 1.dp,
-                bottom = 1.dp
+                top = 2.dp,
+                bottom = 6.dp
             )
         )
 
         if (state.entries.isEmpty()) {
             AppEmptyState(
                 hint = stringResource(Res.string.agenda_empty),
-                modifier = Modifier.padding(top = 6.dp)
+                modifier = Modifier.padding(top = 8.dp)
             )
         } else {
             val grouped = remember(state.entries) {
@@ -237,8 +237,8 @@ private fun AgendaContent(
                 contentPadding = PaddingValues(
                     start = spacing.pageHorizontal,
                     end = spacing.pageHorizontal,
-                    top = 0.dp,
-                    bottom = bottomInset + 16.dp
+                    top = 4.dp,
+                    bottom = bottomInset + spacing.contentBottom
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {

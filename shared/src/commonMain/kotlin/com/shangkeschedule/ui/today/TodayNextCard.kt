@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,6 +53,8 @@ import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.location_on_24px
 import shangkeschedule.shared.generated.resources.person_24px
 import shangkeschedule.shared.generated.resources.schedule_24px
+
+private val GlassHeroRimLight = Color(0x28FFFFFF)
 
 /** 下节课卡要展示的内容（v3.47.0）。 */
 internal sealed interface NextCardSlot {
@@ -239,68 +240,22 @@ internal fun TodayNextClassCard(
             .then(
                 when {
                     isSoftHero -> Modifier.softFeatherRim(shape)
-                    isGlassHero && isDarkTheme -> Modifier.border(0.5.dp, border, shape)
-                    isGlassHero -> Modifier
+                    isGlassHero -> Modifier.border(
+                        width = 0.5.dp,
+                        color = if (isDarkTheme) border else GlassHeroRimLight,
+                        shape = shape
+                    )
                     else -> Modifier.border(1.dp, border, shape)
                 }
             )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
-        if (isGlassHero) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 24.dp, y = (-32).dp)
-                    .size(112.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x2EFFFFFF))
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = (-10).dp, y = 26.dp)
-                    .size(84.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x14FFFFFF))
-            )
-        }
-        if (isSoftHero) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 36.dp, y = (-36).dp)
-                    .size(168.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                colors.primary.copy(alpha = if (isDarkTheme) 0.22f else 0.16f),
-                                colors.primary.copy(alpha = if (isDarkTheme) 0.08f else 0.05f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(x = (-24).dp, y = 32.dp)
-                    .size(136.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                dotColor.copy(alpha = if (isDarkTheme) 0.14f else 0.11f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-        }
         if (isPaperHero) {
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = 10.dp, top = 14.dp, bottom = 14.dp)
-                    .width(3.5.dp)
+                    .padding(start = 10.dp, top = 16.dp, bottom = 16.dp)
+                    .width(2.5.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(2.dp))
                     .background(colors.primary)
@@ -310,10 +265,10 @@ internal fun TodayNextClassCard(
         val heroContentPadding = Modifier
             .fillMaxWidth()
             .padding(
-                start = if (isPaperHero) 24.dp else 18.dp,
-                end = 14.dp,
-                top = 15.dp,
-                bottom = 14.dp
+                start = if (isPaperHero) 22.dp else 18.dp,
+                end = 16.dp,
+                top = 16.dp,
+                bottom = 16.dp
             )
         val mainContent: @Composable (Modifier) -> Unit = { contentModifier ->
             Column(modifier = contentModifier) {
@@ -365,14 +320,14 @@ internal fun TodayNextClassCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    data.location?.let { loc ->
-                        TodayMetaRow(icon = Res.drawable.location_on_24px, text = loc, tint = labelColor)
-                    }
-                    data.teacher?.let { who ->
-                        TodayMetaRow(icon = Res.drawable.person_24px, text = who, tint = labelColor)
-                    }
+                val metaLine = listOfNotNull(data.location, data.teacher).joinToString(" · ")
+                if (metaLine.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    TodayMetaRow(
+                        icon = if (data.location != null) Res.drawable.location_on_24px else Res.drawable.person_24px,
+                        text = metaLine,
+                        tint = labelColor
+                    )
                 }
             }
         }

@@ -52,7 +52,7 @@ private val ClaudeBg100 = Color(0xFFF3EDE1)
 private val ClaudeBg200 = Color(0xFFFAF6EE)
 private val ClaudeBg300 = Color(0xFFE6DECE)
 
-private val ClaudeBorder300 = Color(0xFFCFC4B0)
+private val ClaudeBorder300 = Color(0xFFDDD4C4)
 private val ClaudeOutlineLight = Color(0xFF7A6E5C)
 private val ClaudeOutlineVariantLight = Color(0xFFC9BEAA)
 
@@ -273,7 +273,7 @@ val claudePageHeaderTokens: AppPageHeaderTokens = AppPageHeaderTokens(
     titleWeight = FontWeight.SemiBold,
     titleLetterSpacing = 0.sp,
     subtitleSize = 15.sp,
-    bottomGap = 20.dp
+    bottomGap = 16.dp
 )
 
 val claudeNavBarTokens: AppNavBarTokens = AppNavBarTokens(

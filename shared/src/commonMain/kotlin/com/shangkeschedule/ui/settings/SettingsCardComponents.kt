@@ -78,8 +78,8 @@ internal fun SettingCard(
         color = appColors().textPrimary
     )
     AppCard(modifier = modifier.fillMaxWidth()) {
-        // 内容 16dp 水平缩进（与 SectionCard 一致）：图标 chip / chevron 不贴卡片边缘
-        Column(modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal)) {
+        // 内容 16dp 水平缩进（统一走 cardInner token，与首页卡片对齐）
+        Column(modifier = Modifier.padding(horizontal = appSpacing().cardInner)) {
             SettingItem(
                 title = title,
                 subtitle = subtitle,
@@ -105,7 +105,7 @@ internal fun SectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = appSpacing().pageHorizontal), content = content)
+        Column(modifier = Modifier.padding(horizontal = appSpacing().cardInner), content = content)
     }
 }
 

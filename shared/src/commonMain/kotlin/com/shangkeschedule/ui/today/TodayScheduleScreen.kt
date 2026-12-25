@@ -41,8 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -243,9 +241,7 @@ fun TodayContent(
     val themePreset = presetOverride ?: LocalThemePreset.current
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = appSpacing().pageHorizontal)
+        modifier = Modifier.fillMaxSize()
     ) {
         val weekDays = stringArrayResource(Res.array.week_days_full_names)
         val formattedDate = stringResource(
@@ -340,15 +336,8 @@ private fun TodayThemeContent(
     val reduceMotion = LocalAppMotion.current.reduceMotion
 
     val topWashModifier = when (style.material) {
-        TodayCardMaterial.GLASS -> {
-            val washColors = if (isDark) {
-                listOf(Color(0xFF111829), colors.pageBg, colors.pageBg)
-            } else {
-                listOf(Color(0xE6FFFFFF), Color(0xFFF2F6FC), colors.pageBg)
-            }
-            Modifier.background(Brush.verticalGradient(washColors))
-        }
-        TodayCardMaterial.SOFT -> Modifier.softWash(intensity = 0.95f)
+        TodayCardMaterial.GLASS -> Modifier.background(colors.pageBg)
+        TodayCardMaterial.SOFT -> Modifier.softWash(intensity = 0.7f)
         TodayCardMaterial.PAPER -> Modifier.background(colors.pageBg)
     }
 
@@ -356,7 +345,11 @@ private fun TodayThemeContent(
         state = scrollState,
         modifier = Modifier.fillMaxSize().then(topWashModifier),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = bottomInset + appSpacing().contentBottom)
+        contentPadding = PaddingValues(
+            start = appSpacing().pageHorizontal,
+            end = appSpacing().pageHorizontal,
+            bottom = bottomInset + appSpacing().contentBottom
+        )
     ) {
         item {
             val weekLabel = if (state.status == TodayStatus.Normal) {

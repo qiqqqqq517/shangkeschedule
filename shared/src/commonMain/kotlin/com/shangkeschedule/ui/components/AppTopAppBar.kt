@@ -160,14 +160,14 @@ fun AppPageHeader(
             )
         }
         if (subtitle != null || leading != null) {
-            Spacer(modifier = Modifier.height(spacing.sectionTitleGap))
+            Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (leading != null) {
                     leading()
-                    if (subtitle != null) Spacer(modifier = Modifier.width(spacing.sectionTitleGap))
+                    if (subtitle != null) Spacer(modifier = Modifier.width(8.dp))
                 }
                 if (subtitle != null) {
                     Text(

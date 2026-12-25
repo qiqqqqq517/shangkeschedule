@@ -111,6 +111,8 @@ internal fun softDarkColorScheme(): ColorScheme = darkColorScheme(
     onErrorContainer = Color(0xFFF5D8D8)
 )
 
+private val SOFT_NAV_BAR_LIGHT = Color(0xF0FAF8F2)
+
 internal fun softLightAppColorTokens(): AppColorTokens = AppColorTokens(
     pageBg = SoftPageBgLight,
     cardBg = SoftCardBgLight,
@@ -137,7 +139,7 @@ internal fun softLightAppColorTokens(): AppColorTokens = AppColorTokens(
     favoriteSoft = Color(0x1F9B5067),
     gradientStart = SoftPrimaryLight,
     gradientEnd = Color(0xFF5B9682),
-    navBarBg = Color(0xEBFAF8F2),
+    navBarBg = SOFT_NAV_BAR_LIGHT,
     navSelectedBg = Color(0x212B6B5A),
     badgeBg = SoftBadgeDangerLight,
     badgeFg = Color(0xFFFFFFFF),
@@ -256,7 +258,7 @@ internal val softPageHeaderTokens = AppPageHeaderTokens(
     titleWeight = FontWeight.Medium,
     titleLetterSpacing = 0.05.sp,
     subtitleSize = 15.sp,
-    bottomGap = 20.dp
+    bottomGap = 16.dp
 )
 
 internal val softNavBarTokens = AppNavBarTokens(
@@ -400,38 +402,38 @@ fun Modifier.softWash(
     val mistBlue = if (isDark) Color(0xFF6B9BB5) else SoftInfoLight
     return this.drawBehind {
         drawRect(color = base)
-        // ① 左上晨雾青苔主晕
+        // ① 左上晨雾青苔轻晕（克制浓度，保持浅色底面纯净）
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    tint.copy(alpha = 0.13f * a),
-                    tint.copy(alpha = 0.04f * a),
+                    tint.copy(alpha = 0.06f * a),
+                    tint.copy(alpha = 0.02f * a),
                     Color.Transparent
                 ),
                 center = Offset(size.width * 0.14f, size.height * 0.06f),
-                radius = size.maxDimension * 0.68f
+                radius = size.maxDimension * 0.62f
             )
         )
-        // ② 右上暖杏陶粉柔晕
+        // ② 右上暖杏陶粉极轻晕染
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    warmPeach.copy(alpha = 0.10f * a),
+                    warmPeach.copy(alpha = 0.045f * a),
                     Color.Transparent
                 ),
                 center = Offset(size.width * 0.94f, size.height * 0.16f),
-                radius = size.maxDimension * 0.56f
+                radius = size.maxDimension * 0.52f
             )
         )
-        // ③ 左下雾海蓝轻晕
+        // ③ 左下雾海蓝极轻晕染
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    mistBlue.copy(alpha = 0.07f * a),
+                    mistBlue.copy(alpha = 0.03f * a),
                     Color.Transparent
                 ),
                 center = Offset(size.width * 0.12f, size.height * 0.88f),
-                radius = size.maxDimension * 0.55f
+                radius = size.maxDimension * 0.50f
             )
         )
     }

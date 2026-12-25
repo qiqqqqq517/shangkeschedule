@@ -51,7 +51,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -67,6 +66,7 @@ import com.shangkeschedule.ui.theme.LocalAppMotion
 import com.shangkeschedule.ui.theme.LocalIsDarkTheme
 import com.shangkeschedule.ui.theme.MotionPressMode
 import com.shangkeschedule.ui.theme.appColors
+import com.shangkeschedule.ui.theme.appCourseBlock
 import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
@@ -85,6 +85,8 @@ import shangkeschedule.shared.generated.resources.person_24px
 
 internal const val TODAY_EMPTY_TIME_PLACEHOLDER = "--:--"
 internal val TodayTomorrowAccentWidth = 4.dp
+private val GlassCurrentCardBgDark = Color(0xFF162033)
+private val GlassCurrentCardBgLight = Color(0xFFF4F8FF)
 
 /** 课程时间区间文本（三主题统一）：优先自定义时间，否则用节次时间。 */
 internal fun todayTimeRange(model: CourseDisplayModel): String {
@@ -193,13 +195,13 @@ internal fun TodaySectionLabelRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = label.uppercase(),
+            text = label,
             style = TextStyle(
                 fontFamily = labelFont,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 fontWeight = appType().titleWeight,
-                letterSpacing = 0.14.em,
-                lineHeight = 16.sp
+                letterSpacing = 0.02.em,
+                lineHeight = 17.sp
             ),
             color = colors.textSecondary
         )
@@ -326,7 +328,13 @@ internal fun TodayTimelineItem(
     style: TodayCardStyle
 ) {
     val colors = appColors()
-    val palette = if (index % 2 == 1) style.palettePeach else style.palettePlain
+    val courseAccent = todayAccentColor(
+        model = model,
+        gridStyle = gridStyle,
+        isDark = isDark,
+        palette = appCourseBlock().palette
+    )
+    val palette = style.palettePlain.copy(dot = courseAccent)
     val isFinished = todayIsCourseFinished(model, now)
     val isCurrent = !isFinished && todayIsCourseOngoing(model, now)
     val startTime = model.startTime?.takeIf { it.isNotBlank() }
@@ -432,7 +440,7 @@ internal fun TodayTimelineItem(
     }
 }
 
-/** 时间轴课程卡：圆角统一读 appShapes().heroCard。 */
+/** 时间轴课程卡：圆角统一读 appShapes().card，与顶部 Hero 卡片拉开主次层级。 */
 @Composable
 internal fun TodayTimelineCard(
     model: CourseDisplayModel,
@@ -446,38 +454,23 @@ internal fun TodayTimelineCard(
     modifier: Modifier = Modifier
 ) {
     val colors = appColors()
-    val shape = appShapes().heroCard
+    val shape = appShapes().card
     val sectionCount = todaySectionCount(model)
     val cardMotion = rememberTodayCardMotion(index, isFinished)
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
     val titleTextStyle = MaterialTheme.typography.titleSmall.copy(
-        fontSize = 16.sp,
+        fontSize = 15.5.sp,
         fontWeight = appType().titleWeight,
         lineHeight = 20.sp
     )
-    val titleHeight = with(density) {
-        maxOf(42.sp.toDp(), textMeasurer.measure("Ag课程\nAg课程", titleTextStyle).size.height.toDp())
-    }
-    val metaTextStyle = MaterialTheme.typography.labelMedium.copy(
-        fontSize = 12.sp, fontWeight = appType().captionWeight, lineHeight = 16.sp
-    )
-    val metaHeight = with(density) {
-        maxOf(appIconSize().small, 18.sp.toDp(), textMeasurer.measure("Ag课程", metaTextStyle).size.height.toDp())
-    }
-    val factTextStyle = MaterialTheme.typography.labelSmall.copy(
-        fontSize = 11.5.sp, fontWeight = appType().captionWeight, lineHeight = 15.sp
-    )
-    val factHeight = with(density) {
-        maxOf(17.sp.toDp(), textMeasurer.measure("Ag课程", factTextStyle).size.height.toDp())
-    }
-    val cardHeight = with(density) {
-        (titleHeight.roundToPx() + metaHeight.roundToPx() * 2 +
-            factHeight.roundToPx() + 42.dp.roundToPx()).toDp()
-    }
-    Box(
+    val locationText = model.course.position.takeIf { !gridStyle.hideLocation && it.isNotBlank() }
+    val teacherText = model.course.teacher.takeIf { !gridStyle.hideTeacher && it.isNotBlank() }
+    val metaLine = listOfNotNull(locationText, teacherText).joinToString(" · ")
+    val creditText = model.course.credit?.takeIf { it.isNotBlank() }
+    val showFactRow = model.course.isLab || creditText != null
+
+    Row(
         modifier = modifier
-            .height(cardHeight)
+            .height(IntrinsicSize.Min)
             .graphicsLayer(
                 alpha = cardMotion.alpha,
                 scaleX = cardMotion.scale,
@@ -486,14 +479,14 @@ internal fun TodayTimelineCard(
             )
             .then(
                 when (style.material) {
-                    TodayCardMaterial.SOFT -> Modifier.softShadow(shape = shape, elevation = 8.dp)
+                    TodayCardMaterial.SOFT -> Modifier.softShadow(shape = shape, elevation = 6.dp)
                     else -> Modifier
                 }
             )
             .clip(shape)
             .background(
                 if (style.material == TodayCardMaterial.GLASS && isCurrent) {
-                    if (LocalIsDarkTheme.current) Color(0xFF162033) else Color(0xFFF8FAFF)
+                    if (LocalIsDarkTheme.current) GlassCurrentCardBgDark else GlassCurrentCardBgLight
                 } else {
                     colors.cardBg
                 }
@@ -502,8 +495,8 @@ internal fun TodayTimelineCard(
                 when (style.material) {
                     TodayCardMaterial.SOFT -> Modifier.softFeatherRim(shape)
                     TodayCardMaterial.GLASS -> Modifier.border(
-                        width = 0.5.dp,
-                        color = if (isCurrent) colors.primary.copy(alpha = 0.28f) else colors.divider,
+                        width = if (isCurrent) 1.dp else 0.5.dp,
+                        color = if (isCurrent) colors.primary.copy(alpha = 0.36f) else colors.divider,
                         shape = shape
                     )
                     TodayCardMaterial.PAPER -> Modifier.border(
@@ -518,33 +511,20 @@ internal fun TodayTimelineCard(
                 indication = LocalIndication.current,
                 onClick = onClick
             )
-            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .width(
-                    when (style.material) {
-                        TodayCardMaterial.SOFT -> 4.dp
-                        TodayCardMaterial.PAPER -> 3.dp
-                        TodayCardMaterial.GLASS -> 3.dp
-                    }
-                )
-                .height(
-                    when (style.material) {
-                        TodayCardMaterial.SOFT -> 44.dp
-                        TodayCardMaterial.PAPER -> 42.dp
-                        TodayCardMaterial.GLASS -> 36.dp
-                    }
-                )
-                .clip(
-                    if (style.material == TodayCardMaterial.PAPER) RoundedCornerShape(1.5.dp)
-                    else RoundedCornerShape(4.dp)
-                )
+                .width(3.dp)
+                .fillMaxHeight()
+                .padding(vertical = 2.dp)
+                .clip(RoundedCornerShape(2.dp))
                 .background(palette.dot)
         )
-        Column(modifier = Modifier.fillMaxWidth().padding(start = 13.dp)) {
-            Row(modifier = Modifier.height(titleHeight), verticalAlignment = Alignment.Top) {
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = model.course.name,
                     style = titleTextStyle.copy(
@@ -555,7 +535,7 @@ internal fun TodayTimelineCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
@@ -575,30 +555,26 @@ internal fun TodayTimelineCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TodayMetaSlot(
-                    icon = Res.drawable.location_on_24px,
-                    text = model.course.position.takeIf { !gridStyle.hideLocation && it.isNotBlank() },
-                    tint = palette.meta,
-                    height = metaHeight
-                )
-                TodayMetaSlot(
-                    icon = Res.drawable.person_24px,
-                    text = model.course.teacher.takeIf { !gridStyle.hideTeacher && it.isNotBlank() },
-                    tint = palette.meta,
-                    height = metaHeight
+            if (metaLine.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                TodayMetaRow(
+                    icon = if (locationText != null) Res.drawable.location_on_24px else Res.drawable.person_24px,
+                    text = metaLine,
+                    tint = palette.meta
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(modifier = Modifier.height(factHeight), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TodayFactText(
-                    label = stringResource(style.noteType),
-                    value = stringResource(if (model.course.isLab) style.typeLab else style.typeTheory)
-                )
-                val creditText = model.course.credit?.takeIf { it.isNotBlank() }
-                if (creditText != null) {
-                    TodayFactText(label = stringResource(style.metaCredit), value = creditText)
+            if (showFactRow) {
+                Spacer(modifier = Modifier.height(5.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (model.course.isLab) {
+                        TodayFactText(
+                            label = stringResource(style.noteType),
+                            value = stringResource(style.typeLab)
+                        )
+                    }
+                    if (creditText != null) {
+                        TodayFactText(label = stringResource(style.metaCredit), value = creditText)
+                    }
                 }
             }
         }
@@ -651,41 +627,6 @@ internal fun TodayMetaRow(
                 lineHeight = 16.sp
             ),
             color = tint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-/** 元信息槽位：空字段与有数据字段共享相同行盒以保证等高。 */
-@Composable
-internal fun TodayMetaSlot(
-    icon: DrawableResource,
-    text: String?,
-    tint: Color,
-    height: Dp
-) {
-    Row(modifier = Modifier.heightIn(min = height), verticalAlignment = Alignment.CenterVertically) {
-        if (text != null) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(appIconSize().small),
-                tint = tint.copy(alpha = 0.85f)
-            )
-        } else {
-            Spacer(modifier = Modifier.size(appIconSize().small))
-        }
-        Spacer(modifier = Modifier.width(5.dp))
-        Text(
-            text = text.orEmpty(),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 12.sp,
-                fontWeight = appType().captionWeight,
-                lineHeight = 16.sp
-            ),
-            color = tint,
-            minLines = 1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

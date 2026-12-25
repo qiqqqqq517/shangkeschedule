@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -114,7 +115,8 @@ internal fun WeeklyScheduleTopBar(
 ) {
     CenterAlignedTopAppBar(
         title = {
-            // v4.77.0：壁纸上胶囊底色跟随文字色反向，避免浅色壁纸出现黑底黑字。
+            // v4.77.0：壁纸上胶囊底色跟随文字色反向，避免浅色壁纸出现黑底黑字；
+            // 无壁纸时使用卡片底色 + 0.5dp 发丝描边，与全站浅色层级统一。
             val weekChipBg = if (hasBackgroundImage) {
                 if (customTextColor == Color.White) {
                     Color.Black.copy(alpha = 0.25f)
@@ -122,15 +124,22 @@ internal fun WeeklyScheduleTopBar(
                     Color.White.copy(alpha = 0.45f)
                 }
             } else {
-                appColors().inputBg
+                appColors().cardBg
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(appShapes().capsule)
                     .background(weekChipBg)
+                    .then(
+                        if (!hasBackgroundImage) {
+                            Modifier.border(0.5.dp, appColors().divider, appShapes().capsule)
+                        } else {
+                            Modifier
+                        }
+                    )
                     .clickable(onClick = onWeekChipClick)
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
                 Text(
                     text = displayTitle,
@@ -141,9 +150,7 @@ internal fun WeeklyScheduleTopBar(
                 Icon(
                     imageVector = vectorResource(Res.drawable.arrow_drop_down_24px),
                     contentDescription = null,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .offset(y = (-2).dp),
+                    modifier = Modifier.size(20.dp),
                     tint = customSubTextColor
                 )
             }

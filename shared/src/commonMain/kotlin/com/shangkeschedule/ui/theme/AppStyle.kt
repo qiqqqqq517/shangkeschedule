@@ -172,26 +172,28 @@ fun Modifier.appSurface(
 
     if (preset == AppThemePreset.SOFT) {
         val softShape = appShapes().card
-        return this
-            .softSurface(shape = softShape, containerColor = containerColor, elevation = elevation)
-            .then(if (texture && containerColor == null) Modifier.softTexture(softShape) else Modifier)
+        return this.softSurface(
+            shape = softShape,
+            containerColor = containerColor,
+            elevation = elevation,
+            wash = false
+        )
     }
 
-    // 书卷 / 通透：同一种「极轻投影 + 裁切 + 底色 + 边缘」调度，只差形状与边缘语言
+    // 书卷 / 通透：同一种「裁切 + 底色 + 边缘」调度，形状统一尊重调用方与主题 token
     val tokens = appColors()
     val isClaude = preset == AppThemePreset.CLAUDE
-    val resolvedShape: Shape = if (isClaude) RoundedCornerShape(14.dp) else shape
     val bg = containerColor ?: if (isClaude) claudeGroupBg() else tokens.cardBg
     val surface = this
-        .clip(resolvedShape)
+        .clip(shape)
         .background(bg)
     return when {
         isClaude -> surface.border(
             width = if (selected) 2.dp else 0.5.dp,
             color = if (selected) tokens.primary else claudeGroupBorder(),
-            shape = resolvedShape
+            shape = shape
         )
-        selected -> surface.border(2.dp, tokens.primary, resolvedShape)
-        else -> surface.iosGlassRim(resolvedShape)
+        selected -> surface.border(2.dp, tokens.primary, shape)
+        else -> surface.iosGlassRim(shape)
     }
 }
