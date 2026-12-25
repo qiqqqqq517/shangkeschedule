@@ -26,7 +26,14 @@ class MorningAlarmRiskSignalsTest {
             "summer" to MutableStateFlow("07:30"))
         val observed = Channel<Unit>(Channel.UNLIMITED)
         val job = launch(start = CoroutineStart.UNDISPATCHED) {
-            morningAlarmRiskSignals(settings, { courses }, { config }, { schemes }, { ids }, { _, id -> slots.getValue(id) })
+            morningAlarmRiskSignals(
+                settings,
+                { courses },
+                { config },
+                { schemes },
+                { ids },
+                { _, id -> slots.getValue(id) }
+            )
                 .collect { observed.send(Unit) }
         }
         suspend fun next() = withTimeout(3000) { observed.receive() }

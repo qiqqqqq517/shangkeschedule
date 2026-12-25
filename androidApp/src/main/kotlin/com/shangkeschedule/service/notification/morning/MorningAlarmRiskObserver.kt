@@ -1,14 +1,14 @@
 package com.shangkeschedule.service.notification.morning
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.data.model.MorningAlarmMode
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
 import com.shangkeschedule.data.repository.MorningAlarmSemesterRepository
 import com.shangkeschedule.data.repository.TimeSlotRepository
 import com.shangkeschedule.tool.appCoroutineExceptionHandler
-import kotlinx.coroutines.CancellationException
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -41,7 +41,7 @@ internal class MorningAlarmRiskObserver(
     init {
         scope.launch {
             while (isActive) {
-                try {
+                val completed = runSuspendCatching {
                     morningAlarmRiskSignals(
                         settings.getAppSettings(),
                         courses::getCoursesWithWeeksByTableId,
@@ -49,32 +49,38 @@ internal class MorningAlarmRiskObserver(
                         timeSlots::getSchemeMetasByCourseTableId,
                         timeSlots::getSchemeIdsByCourseTableId,
                         timeSlots::getTimeSlotsByCourseTableId
-                    ).debounce(500L).collect {
+                    ).debounce(SIGNAL_DEBOUNCE_MS).collect {
                         val current = settings.getAppSettingsOnce()
                         val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
                         coordinator.inspectRisk(current, now)
                     }
-                    break
-                } catch (cancel: CancellationException) {
-                    throw cancel
-                } catch (error: Exception) {
-                    Log.w(TAG, "早八闹钟风险观察失败，将重试", error)
-                    try {
-                        val current = settings.getAppSettingsOnce()
-                        if (current.morningAlarmEnabled && current.morningAlarmMode == MorningAlarmMode.HYBRID_WEEKLY) {
-                            val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-                            coordinator.inspectRisk(current, now, sourceUnavailable = true)
-                        }
-                    } catch (cancel: CancellationException) {
-                        throw cancel
-                    } catch (noticeError: Exception) {
-                        Log.w(TAG, "无法记录早八闹钟核对状态", noticeError)
-                    }
-                    delay(10_000L)
+                    true
+                }.getOrElse { error ->
+                    AppLog.w(TAG, "早八闹钟风险观察失败，将重试", error)
+                    reportSourceUnavailable()
+                    delay(RETRY_BACKOFF_MS)
+                    false
                 }
+                if (completed) break
             }
         }
     }
 
-    private companion object { const val TAG = "MorningAlarmRiskObserver" }
+    private suspend fun reportSourceUnavailable() {
+        runSuspendCatching {
+            val current = settings.getAppSettingsOnce()
+            if (current.morningAlarmEnabled && current.morningAlarmMode == MorningAlarmMode.HYBRID_WEEKLY) {
+                val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                coordinator.inspectRisk(current, now, sourceUnavailable = true)
+            }
+        }.onFailure { noticeError ->
+            AppLog.w(TAG, "无法记录早八闹钟核对状态", noticeError)
+        }
+    }
+
+    private companion object {
+        const val TAG = "MorningAlarmRiskObserver"
+        const val SIGNAL_DEBOUNCE_MS = 500L
+        const val RETRY_BACKOFF_MS = 10_000L
+    }
 }

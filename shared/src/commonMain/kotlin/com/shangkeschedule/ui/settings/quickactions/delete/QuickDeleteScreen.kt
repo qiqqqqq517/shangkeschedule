@@ -432,7 +432,7 @@ fun FilterBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                (1..20).forEach { week ->
+                for (week in 1..20) {
                     FilterChip(
                         selected = uiState.selectedWeeks.contains(week),
                         onClick = { viewModel.toggleWeek(week) },
@@ -467,7 +467,7 @@ fun FilterBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                (1..7).forEach { day ->
+                for (day in 1..7) {
                     FilterChip(
                         selected = uiState.selectedDays.contains(day),
                         onClick = { viewModel.toggleDay(day) },

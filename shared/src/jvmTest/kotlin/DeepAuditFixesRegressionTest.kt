@@ -16,7 +16,11 @@ import com.shangkeschedule.data.db.main.TimeSlot
 import com.shangkeschedule.data.db.main.TimeSlotScheme
 import com.shangkeschedule.data.db.main.createMainDatabase
 import com.shangkeschedule.data.db.widget.WidgetCourse
+import com.shangkeschedule.data.codec.ThemeShareCodec
+import com.shangkeschedule.data.codec.ThemeShareContent
 import com.shangkeschedule.data.di.AppStorage
+import com.shangkeschedule.data.model.AppThemeMode
+import com.shangkeschedule.data.model.AppThemePreset
 import com.shangkeschedule.data.model.CourseImportExport
 import com.shangkeschedule.data.model.CourseImportExport.CourseTableImportModel
 import com.shangkeschedule.data.model.CourseImportExport.ImportCourseJsonModel
@@ -41,12 +45,16 @@ import com.shangkeschedule.notification.identity.NotificationIds
 import com.shangkeschedule.notification.plan.ReminderEngine
 import com.shangkeschedule.notification.plan.ReminderPlan
 import com.shangkeschedule.tool.FileExportStatus
+import com.shangkeschedule.tool.JvmSecureCryptoEngine
 import com.shangkeschedule.tool.SecureCrypto
 import com.shangkeschedule.tool.ZipUtils
 import com.shangkeschedule.ui.agenda.AgendaViewModel
 import com.shangkeschedule.ui.settings.backup.BackupViewModel
 import com.shangkeschedule.ui.settings.backup.TestResult
 import com.shangkeschedule.ui.settings.course.AddEditCourseViewModel
+import com.shangkeschedule.ui.share.CourseShareViewModel
+import com.shangkeschedule.ui.share.ThemeApplyState
+import com.shangkeschedule.ui.share.ThemeShareViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -419,5 +427,145 @@ class DeepAuditFixesRegressionTest {
         settings.updateProfileAvatarPath(localAvatar.toString())
         backup.restoreAppSettingsBytes(staleBytes).getOrThrow()
         assertEquals(localAvatar.toString(), settings.getAppSettingsOnce().profileAvatarPath)
+    }
+
+    @Test
+    fun desktopKeyStoreLegacyMigrationPreservesDecryptionAndSelfHealsDamagedStore() {
+        val alias = "ShangKeApiCryptoKeyAlias"
+        val legacyPassword = "ShangKeScheduleStorePassword".toCharArray()
+        val dir = Files.createTempDirectory("shangke-p12-migration-").toFile()
+        try {
+            // 1. 构造旧版固定口令 PKCS12 密钥库并加密历史密文
+            val ksFile = java.io.File(dir, "keystore.p12")
+            var persistedSecret: CharArray? = null
+            fun newEngine(file: java.io.File) = JvmSecureCryptoEngine(
+                keyStoreFileProvider = { file },
+                readPersistedSecret = { persistedSecret?.copyOf() },
+                writePersistedSecret = { persistedSecret = it.copyOf(); true },
+                deletePersistedSecret = { persistedSecret = null },
+                hasPersistedSecret = { persistedSecret != null },
+                envPasswordProvider = { null }
+            )
+
+            val initKs = java.security.KeyStore.getInstance("PKCS12")
+            initKs.load(null, legacyPassword)
+            val keyGen = javax.crypto.KeyGenerator.getInstance("AES").apply { init(256) }
+            val originalKey = keyGen.generateKey()
+            initKs.setEntry(
+                alias,
+                java.security.KeyStore.SecretKeyEntry(originalKey),
+                java.security.KeyStore.PasswordProtection(legacyPassword)
+            )
+            ksFile.outputStream().use { initKs.store(it, legacyPassword) }
+
+            val firstSession = newEngine(ksFile)
+            val encrypted = firstSession.encrypt("webdav-secret-token")!!
+            assertTrue(persistedSecret != null, "旧口令密钥库访问后应迁移并持久化新随机口令")
+
+            // 模拟重启：新会话必须能用已持久化的新随机口令成功解开外层库与内部 SecretKeyEntry
+            val restartedSession = newEngine(ksFile)
+            assertEquals("webdav-secret-token", restartedSession.decrypt(encrypted.encryptedData, encrypted.iv))
+
+            // 2. 模拟历史缺陷留下的受损密钥库（外层为新口令，内层 SecretKeyEntry 仍为旧固定口令）
+            val damagedFile = java.io.File(dir, "damaged.p12")
+            val newPassword = "BrandNewRandomPassword123!".toCharArray()
+            val damagedKs = java.security.KeyStore.getInstance("PKCS12")
+            damagedKs.load(null, legacyPassword)
+            damagedKs.setEntry(
+                alias,
+                java.security.KeyStore.SecretKeyEntry(originalKey),
+                java.security.KeyStore.PasswordProtection(legacyPassword)
+            )
+            damagedFile.outputStream().use { damagedKs.store(it, newPassword) }
+
+            persistedSecret = newPassword.copyOf()
+            val healingSession = newEngine(damagedFile)
+            assertEquals(
+                "webdav-secret-token",
+                healingSession.decrypt(encrypted.encryptedData, encrypted.iv),
+                "受损密钥库应通过旧条目口令自愈解密"
+            )
+
+            // 自愈写回后，标准 PKCS12 应可直接以新口令取出内部 SecretKeyEntry
+            val verifyKs = java.security.KeyStore.getInstance("PKCS12")
+            damagedFile.inputStream().use { verifyKs.load(it, newPassword) }
+            val recoveredEntry = verifyKs.getEntry(alias, java.security.KeyStore.PasswordProtection(newPassword))
+            assertTrue(recoveredEntry is java.security.KeyStore.SecretKeyEntry)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun backupImportRejectsOversizedMetaJsonZipBomb(): Unit = runBlocking {
+        val hugeMeta = """{"pad":"${"A".repeat(1_200_000)}"}""".encodeToByteArray()
+        val zipBytes = ZipUtils.createZip(mapOf("meta.json" to hugeMeta))
+        val zipFile = root / "meta_bomb.zip"
+        FileSystem.SYSTEM.write(zipFile) { write(zipBytes) }
+
+        val vm = BackupViewModel(apiConfig, backup)
+        val ok = vm.importFromLocalZipFile(zipFile)
+        assertFalse(ok, "超过上限的 meta.json 必须被拒绝，防止 Zip 炸弹 OOM")
+        assertIs<TestResult.Error>(vm.uiState.value.testResult)
+    }
+
+    @Test
+    fun themeShareApplyRollsBackPresetAndModeWhenStyleRestoreFails(): Unit = runBlocking {
+        settings.updateThemePreset(AppThemePreset.IOS)
+        val initial = settings.getAppSettingsOnce().copy(themeMode = AppThemeMode.LIGHT)
+        settings.insertOrUpdateAppSettings(initial)
+
+        val brokenCode = ThemeShareCodec.encode(
+            ThemeShareContent(
+                preset = AppThemePreset.CLAUDE.value,
+                themeMode = AppThemeMode.DARK.value,
+                styleBytes = byteArrayOf(0x01, 0x02, 0x03, 0x7f),
+                styleSchemaVersion = StyleSettingsRepository.STYLE_SCHEMA_VERSION
+            )
+        )
+        val vm = ThemeShareViewModel(style, settings, storage)
+        withTimeout(5000) { vm.uiState.first { !it.isLoading } }
+
+        vm.apply(brokenCode)
+        val finalState = withTimeout(5000) {
+            vm.uiState.first { it.applyState == ThemeApplyState.FAILED }
+        }
+        assertEquals(ThemeApplyState.FAILED, finalState.applyState)
+
+        val afterSettings = settings.getAppSettingsOnce()
+        assertEquals(AppThemePreset.IOS, afterSettings.themePreset)
+        assertEquals(AppThemeMode.LIGHT, afterSettings.themeMode)
+    }
+
+    @Test
+    fun courseShareSelectTableShowsLatestSelectedTableContent(): Unit = runBlocking {
+        val secondId = tableRepo.createNewCourseTable("第二张课表")
+        conversion.importCourseTableFromJson(
+            secondId,
+            CourseTableImportModel(
+                listOf(
+                    baseCourse.copy(id = "course-a", name = "高等数学"),
+                    baseCourse.copy(id = "course-b", name = "大学物理", day = 2)
+                )
+            )
+        )
+        val vm = CourseShareViewModel(conversion, tableRepo, storage)
+        withTimeout(5000) {
+            vm.uiState.first { state ->
+                !state.isLoading &&
+                    state.tables.any { it.id == "table" } &&
+                    state.tables.any { it.id == secondId }
+            }
+        }
+
+        vm.selectTable(secondId)
+        vm.selectTable("table")
+        vm.selectTable(secondId)
+        val finalState = withTimeout(5000) {
+            vm.uiState.first { !it.isLoading && it.selectedTableId == secondId && it.courseCount == 2 }
+        }
+        assertEquals(secondId, finalState.selectedTableId)
+        assertEquals(2, finalState.courseCount)
+        assertTrue(finalState.fullCode.isNotBlank())
     }
 }

@@ -7,7 +7,8 @@ import android.content.IntentFilter
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
-import android.util.Log
+import androidx.core.content.edit
+import com.shangkeschedule.tool.AppLog
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.shangkeschedule.R
@@ -106,17 +107,17 @@ class WidgetNightModeReceiver : BroadcastReceiver() {
         }
         if (!nightChanged(lastNight, nowNight)) {
             // 首次观察顺手把基线写下；非深浅变化直接忽略。
-            if (lastNight == null) prefs.edit().putBoolean(KEY_LAST_NIGHT, nowNight).apply()
+            if (lastNight == null) prefs.edit { putBoolean(KEY_LAST_NIGHT, nowNight) }
             return
         }
-        prefs.edit().putBoolean(KEY_LAST_NIGHT, nowNight).apply()
+        prefs.edit { putBoolean(KEY_LAST_NIGHT, nowNight) }
 
         // 运行时注册的接收器同样统一走 launchAsync（goAsync + 取消回收 + 异常处理）。
-        Log.d("WidgetNightMode", "系统深浅色切换，立即刷新全部小组件...")
+        AppLog.d("WidgetNightMode", "系统深浅色切换，立即刷新全部小组件...")
         launchAsync(
             tag = "WidgetNightMode",
             dispatcher = Dispatchers.Default,
-            onError = { e -> Log.e("WidgetNightMode", "深浅切换后刷新小组件失败", e) }
+            onError = { e -> AppLog.e("WidgetNightMode", "深浅切换后刷新小组件失败", e) }
         ) {
             updateAllWidgets(appContext, WidgetRefreshReason.REQUIRED)
         }
@@ -134,5 +135,5 @@ fun registerWidgetNightModeWatcher(context: Context) {
             IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
-    }.onFailure { Log.e("WidgetNightMode", "注册深浅切换监听失败", it) }
+    }.onFailure { AppLog.e("WidgetNightMode", "注册深浅切换监听失败", it) }
 }

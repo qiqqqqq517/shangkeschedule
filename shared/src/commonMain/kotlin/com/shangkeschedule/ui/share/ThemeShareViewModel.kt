@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.codec.ThemeShareCodec
 import com.shangkeschedule.data.codec.ThemeShareContent
+import com.shangkeschedule.data.di.AppStorage
 import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.model.AppThemeMode
 import com.shangkeschedule.data.model.AppThemePreset
@@ -11,12 +12,15 @@ import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.StyleSettingsRepository
 import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.SYSTEM
 import org.koin.core.annotation.KoinViewModel
 
 /** 「应用主题」这一步的结果，交给界面弹 Toast。 */
@@ -60,7 +64,8 @@ data class ThemeShareUiState(
 @KoinViewModel
 class ThemeShareViewModel(
     private val styleSettingsRepository: StyleSettingsRepository,
-    private val appSettingsRepository: AppSettingsRepository
+    private val appSettingsRepository: AppSettingsRepository,
+    private val appStorage: AppStorage
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ThemeShareUiState())
@@ -115,6 +120,7 @@ class ThemeShareViewModel(
      * @param text 可能夹带聊天软件加的说明文字与换行，[ThemeShareCodec.decode] 会先做规整。
      */
     fun apply(text: String) {
+        if (_uiState.value.applyState == ThemeApplyState.APPLYING) return
         if (text.isBlank()) {
             _uiState.update { it.copy(applyState = ThemeApplyState.INVALID_CODE) }
             return
@@ -133,20 +139,7 @@ class ThemeShareViewModel(
                 _uiState.update { it.copy(applyState = ThemeApplyState.INVALID_CODE) }
                 return@launch
             }
-            val ok = withContext(Dispatchers.IO) {
-                runSuspendCatching {
-                    // 1) 先落预设：骨架与「配色为空时」的回落色板都以它为准。
-                    appSettingsRepository.updateThemePreset(AppThemePreset.fromString(content.preset))
-                    // 2) 深浅模式（仓库没有单独的 setter，按既有做法整包写回）。
-                    val mode = AppThemeMode.fromString(content.themeMode) ?: AppThemeMode.FOLLOW_SYSTEM
-                    val current = appSettingsRepository.getAppSettingsOnce()
-                    if (current.themeMode != mode) {
-                        appSettingsRepository.insertOrUpdateAppSettings(current.copy(themeMode = mode))
-                    }
-                    // 3) 再用分享串里的样式覆盖配色与细节（保留本机壁纸）。
-                    styleSettingsRepository.restoreRawStyleBytes(content.styleBytes).getOrThrow()
-                }.isSuccess
-            }
+            val ok = applyThemeContentAtomically(content)
             if (!ok) {
                 _uiState.update { it.copy(applyState = ThemeApplyState.FAILED) }
                 return@launch
@@ -165,9 +158,51 @@ class ThemeShareViewModel(
         }
     }
 
+    /** 写入预设、深浅模式与样式字节；若样式恢复失败则回滚预设与深浅模式，防止主题半损坏。 */
+    private suspend fun applyThemeContentAtomically(content: ThemeShareContent): Boolean {
+        return withContext(Dispatchers.IO) {
+            val previousSettings = runSuspendCatching { appSettingsRepository.getAppSettingsOnce() }.getOrNull()
+            runSuspendCatching {
+                // 1) 先落预设：骨架与「配色为空时」的回落色板都以它为准。
+                appSettingsRepository.updateThemePreset(AppThemePreset.fromString(content.preset))
+                // 2) 深浅模式（仓库没有单独的 setter，按既有做法整包写回）。
+                val mode = AppThemeMode.fromString(content.themeMode) ?: AppThemeMode.FOLLOW_SYSTEM
+                val current = appSettingsRepository.getAppSettingsOnce()
+                if (current.themeMode != mode) {
+                    appSettingsRepository.insertOrUpdateAppSettings(current.copy(themeMode = mode))
+                }
+                // 3) 再用分享串里的样式覆盖配色与细节（保留本机壁纸）。
+                styleSettingsRepository.restoreRawStyleBytes(content.styleBytes).getOrThrow()
+            }.onFailure {
+                if (previousSettings != null) {
+                    runSuspendCatching {
+                        appSettingsRepository.updateThemePreset(previousSettings.themePreset)
+                        val afterRollbackPreset = appSettingsRepository.getAppSettingsOnce()
+                        if (afterRollbackPreset.themeMode != previousSettings.themeMode) {
+                            appSettingsRepository.insertOrUpdateAppSettings(
+                                afterRollbackPreset.copy(themeMode = previousSettings.themeMode)
+                            )
+                        }
+                    }
+                }
+            }.isSuccess
+        }
+    }
+
     /** 界面弹过 Toast 后复位，避免重组时重复提示。 */
     fun consumeApplyState() {
         if (_uiState.value.applyState == ThemeApplyState.APPLYING) return
         _uiState.update { it.copy(applyState = ThemeApplyState.IDLE) }
+    }
+
+    /** 把主题分享串写进 `cacheDir/share_temp`，返回绝对路径（失败返回 null）。 */
+    suspend fun writeThemeShareFile(fileName: String, code: String): String? = withContext(Dispatchers.IO) {
+        runSuspendCatching {
+            val dir = appStorage.cacheDir / "share_temp"
+            val file = dir / fileName
+            FileSystem.SYSTEM.createDirectories(dir)
+            FileSystem.SYSTEM.write(file) { writeUtf8(code) }
+            file.toString()
+        }.getOrNull()
     }
 }

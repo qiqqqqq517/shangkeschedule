@@ -14,6 +14,7 @@ import android.provider.CalendarContract.Calendars
 import com.shangkeschedule.data.db.main.CourseWithWeeks
 import com.shangkeschedule.data.model.TimeSlotSchedule
 import com.shangkeschedule.data.db.main.TimeSlot
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
@@ -563,6 +564,8 @@ actual object CalendarAccountManager : KoinComponent {
                         "（新增 $inserted / 更新 $updated / 删除 $deleted）"
                 )
                 true
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLog.e(TAG, "同步课表到系统日历失败", e)
                 false

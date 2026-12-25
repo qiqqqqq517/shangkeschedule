@@ -51,20 +51,32 @@
     <string name="widget_exam_today">Today</string>
     <string name="widget_exam_past">Ended</string>
     <string name="widget_exam_tomorrow">Tomorrow</string>
-    <string name="widget_exam_days">in %1$d days</string>
+    <plurals name="widget_exam_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
     <string name="widget_exam_none">No upcoming exam</string>
     <string name="widget_exam_none_hint">Add an exam in Agenda to see the countdown</string>
-    <string name="widget_exam_more">%1$d more exams</string>
+    <plurals name="widget_exam_more">
+        <item quantity="one">%1$d more exam</item>
+        <item quantity="other">%1$d more exams</item>
+    </plurals>
     <!-- Weekly classes widget (v4.67.0, C3) -->
     <string name="widget_name_week_courses">Classes - Whole Week</string>
-    <string name="widget_week_remaining">%1$d classes left this week</string>
+    <plurals name="widget_week_remaining">
+        <item quantity="one">%1$d class left this week</item>
+        <item quantity="other">%1$d classes left this week</item>
+    </plurals>
     <string name="widget_week_finished">No classes left this week</string>
     <string name="widget_week_finished_hint">See you next week</string>
     <!-- Agenda widget (v4.67.0, C4) -->
     <string name="widget_name_agenda_list">Agenda - All</string>
     <string name="widget_agenda_today">Today\'s agenda</string>
     <string name="widget_agenda_upcoming">Upcoming agenda</string>
-    <string name="widget_agenda_count">%1$d items</string>
+    <plurals name="widget_agenda_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
     <string name="widget_agenda_none">No agenda items</string>
     <string name="widget_agenda_none_hint">Add todos, exams or activities in Agenda</string>
     <string name="widget_agenda_all_day">All day</string>
@@ -77,14 +89,23 @@
     <string name="widget_tomorrow_course_preview">Tomorrow</string>
     <string name="widget_today_courses_finished">Today\'s classes ended.</string>
     <string name="widget_vacation_expecting">Looking forward to new semester</string>
-    <string name="widget_remaining_courses_format_today">%1$d courses left today</string>
-    <string name="widget_remaining_courses_format_tomorrow">%1$d courses tomorrow</string>
+    <plurals name="widget_remaining_courses_format_today">
+        <item quantity="one">%1$d course left today</item>
+        <item quantity="other">%1$d courses left today</item>
+    </plurals>
+    <plurals name="widget_remaining_courses_format_tomorrow">
+        <item quantity="one">%1$d course tomorrow</item>
+        <item quantity="other">%1$d courses tomorrow</item>
+    </plurals>
     <string name="widget_title_today">Today</string>
     <string name="widget_title_tomorrow">Tomorrow</string>
     <string name="text_no_courses_tomorrow">No courses tomorrow</string>
 
     <!-- Notification Settings -->
-    <string name="widget_course_total_count">%1$d total</string>
+    <plurals name="widget_course_total_count">
+        <item quantity="one">%1$d total</item>
+        <item quantity="other">%1$d total</item>
+    </plurals>
     <string name="item_course_reminder">Course reminders</string>
     <string name="action_close">Close</string>
     
@@ -117,7 +138,10 @@
     <!-- Quick Actions -->
 
     <!-- Quick Delete Courses -->
-    <string name="widget_course_remaining_count">%1$d left</string>
+    <plurals name="widget_course_remaining_count">
+        <item quantity="one">%1$d left</item>
+        <item quantity="other">%1$d left</item>
+    </plurals>
 
     <!-- 状态栏灵动岛（Android 16 实时更新） -->
     <string name="dynamic_island_channel_name">Live Class Status</string>
@@ -126,7 +150,10 @@
     <string name="dynamic_island_no_class_text">No classes scheduled today</string>
     <string name="dynamic_island_no_class_sub">You can turn this off in notification settings</string>
     <string name="dynamic_island_all_done_title">Today\'s classes are done</string>
-    <string name="dynamic_island_all_done_text">%1$d classes today</string>
+    <plurals name="dynamic_island_all_done_text">
+        <item quantity="one">%1$d class today</item>
+        <item quantity="other">%1$d classes today</item>
+    </plurals>
     <string name="dynamic_island_all_done_sub">See you tomorrow!</string>
     <string name="dynamic_island_in_class_text">In class · %1$s</string>
     <string name="dynamic_island_in_class_sub">%1$d min left</string>
@@ -156,7 +183,10 @@
     <string name="notification_exam_countdown_title">Exam countdown</string>
     <string name="notification_exam_countdown_today">%1$s is today</string>
     <string name="notification_exam_countdown_tomorrow">%1$s is tomorrow</string>
-    <string name="notification_exam_countdown_days">%1$s in %2$d days</string>
+    <plurals name="notification_exam_countdown_days">
+        <item quantity="one">%1$s in %2$d day</item>
+        <item quantity="other">%1$s in %2$d days</item>
+    </plurals>
 
     <string name="notification_channel_live_update">Live updates</string>
     <string name="notification_channel_live_update_desc">Show in-progress class and event status in the live activity</string>

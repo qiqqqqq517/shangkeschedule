@@ -45,6 +45,7 @@ import com.shangkeschedule.ui.components.AppDialogActions
 import com.shangkeschedule.ui.components.AppErrorState
 import com.shangkeschedule.ui.components.AppToastHost
 import com.shangkeschedule.ui.components.ThemedLoadingIndicator
+import com.shangkeschedule.ui.components.openUriSafely
 import com.shangkeschedule.ui.couple.CoupleFreeTimeScreen
 import com.shangkeschedule.ui.feedback.FeedbackScreen
 import com.shangkeschedule.ui.grade.GradeScreen
@@ -245,6 +246,58 @@ fun AppNavigation(startDestination: Destination) {
         isBackEnabled = backStack.size > 1 && backStack.lastOrNull() is Destination.MainDestination,
         onBackCompleted = { /* Tab 根：吞掉返回 */ }
     )
+
+    StarPromptHost()
+}
+
+/**
+ * GitHub Star 提示宿主：挂在 [AppNavigation] 根部，确保单会话仅检查一次，避免随 NavEntry 跳转重复查库。
+ */
+@Composable
+private fun StarPromptHost() {
+    val scope = rememberCoroutineScope()
+    val appSettingsRepository: AppSettingsRepository = koinInject()
+    val courseTableRepository: CourseTableRepository = koinInject()
+    val uriHandler = LocalUriHandler.current
+    var showStarPrompt by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        runSuspendCatching {
+            if (appSettingsRepository.getAppSettingsOnce().starPromptShown) return@runSuspendCatching
+            val oldestTableAt = courseTableRepository.getAllCourseTables().first()
+                .minOfOrNull { it.createdAt } ?: return@runSuspendCatching
+            val ageDays = (Clock.System.now().toEpochMilliseconds() - oldestTableAt) / MILLIS_PER_DAY
+            if (ageDays >= STAR_PROMPT_MIN_TABLE_AGE_DAYS) showStarPrompt = true
+        }.onFailure { AppLog.w("App", "检查 Star 提示状态失败", it) }
+    }
+
+    if (showStarPrompt) {
+        val dismissStarPrompt: () -> Unit = {
+            showStarPrompt = false
+            scope.launch {
+                runSuspendCatching {
+                    appSettingsRepository.updateStarPromptShown(true)
+                }.onFailure { AppLog.w("App", "记录 Star 提示已展示失败", it) }
+            }
+        }
+        AppAlertDialog(
+            onDismissRequest = dismissStarPrompt,
+            title = { Text(stringResource(Res.string.star_prompt_title)) },
+            text = { Text(stringResource(Res.string.star_prompt_message)) },
+            confirmButton = {
+                AppDialogActions(
+                    confirmText = stringResource(Res.string.star_prompt_go),
+                    onConfirm = {
+                        dismissStarPrompt()
+                        uriHandler.openUriSafely(AppExternalLinks.GITHUB_REPO, "StarPromptHost")
+                    },
+                    dismissText = stringResource(Res.string.star_prompt_never),
+                    onDismiss = dismissStarPrompt
+                )
+            },
+            dismissButton = {}
+        )
+    }
 }
 
 /** K5：最早一张课表建满多少天后才展示「GitHub Star」引导（新用户不打扰）。 */
@@ -263,20 +316,7 @@ fun ScreenContent(
     val scope = rememberCoroutineScope()
     val courseConversionRepository: CourseConversionRepository = koinInject()
     val appSettingsRepository: AppSettingsRepository = koinInject()
-    val courseTableRepository: CourseTableRepository = koinInject()
-    val uriHandler = LocalUriHandler.current
     var showSemesterStartPrompt by remember { mutableStateOf(false) }
-    var showStarPrompt by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        runSuspendCatching {
-            if (appSettingsRepository.getAppSettingsOnce().starPromptShown) return@runSuspendCatching
-            val oldestTableAt = courseTableRepository.getAllCourseTables().first()
-                .minOfOrNull { it.createdAt } ?: return@runSuspendCatching
-            val ageDays = (Clock.System.now().toEpochMilliseconds() - oldestTableAt) / MILLIS_PER_DAY
-            if (ageDays >= STAR_PROMPT_MIN_TABLE_AGE_DAYS) showStarPrompt = true
-        }
-    }
 
     fun handleImportSuccess(importedTableId: String? = null) {
         scope.launch {
@@ -290,7 +330,12 @@ fun ScreenContent(
                 }.onFailure { AppLog.w("App", "切换到导入的新课表失败", it) }
             }
 
-            if (courseConversionRepository.isSemesterStartDateSet()) {
+            val semesterStartSet = runSuspendCatching {
+                courseConversionRepository.isSemesterStartDateSet()
+            }.onFailure { AppLog.w("App", "检查开学日期设置状态失败", it) }
+                .getOrDefault(false)
+
+            if (semesterStartSet) {
                 onNavigate(Destination.ManageCourseTables)
                 onRemoveSelf()
             } else {
@@ -308,33 +353,14 @@ fun ScreenContent(
         onImportSuccess = ::handleImportSuccess
     )
 
-    if (showStarPrompt) {
-        val dismissStarPrompt: () -> Unit = {
-            showStarPrompt = false
-            scope.launch { appSettingsRepository.updateStarPromptShown(true) }
+    if (showSemesterStartPrompt) {
+        val finishImportWithoutSemesterSettings: () -> Unit = {
+            showSemesterStartPrompt = false
+            onNavigate(Destination.ManageCourseTables)
+            onRemoveSelf()
         }
         AppAlertDialog(
-            onDismissRequest = dismissStarPrompt,
-            title = { Text(stringResource(Res.string.star_prompt_title)) },
-            text = { Text(stringResource(Res.string.star_prompt_message)) },
-            confirmButton = {
-                AppDialogActions(
-                    confirmText = stringResource(Res.string.star_prompt_go),
-                    onConfirm = {
-                        dismissStarPrompt()
-                        uriHandler.openUri(AppExternalLinks.GITHUB_REPO)
-                    },
-                    dismissText = stringResource(Res.string.star_prompt_never),
-                    onDismiss = dismissStarPrompt
-                )
-            },
-            dismissButton = {}
-        )
-    }
-
-    if (showSemesterStartPrompt) {
-        AppAlertDialog(
-            onDismissRequest = { showSemesterStartPrompt = false },
+            onDismissRequest = finishImportWithoutSemesterSettings,
             title = { Text(stringResource(Res.string.webview_semester_prompt_title)) },
             text = { Text(stringResource(Res.string.webview_semester_prompt_message)) },
             confirmButton = {
@@ -346,7 +372,7 @@ fun ScreenContent(
                         onRemoveSelf()
                     },
                     dismissText = stringResource(Res.string.webview_semester_prompt_later),
-                    onDismiss = { showSemesterStartPrompt = false }
+                    onDismiss = finishImportWithoutSemesterSettings
                 )
             },
             dismissButton = {}
@@ -362,6 +388,8 @@ private fun DestinationContent(
     onRemoveSelf: () -> Unit,
     onImportSuccess: (String?) -> Unit
 ) {
+    // 兼容分支刻意引用已弃用的旧导入 Destination，仅用于解码升级前序列化的返回栈。
+    @Suppress("DEPRECATION")
     when (targetDest) {
         Destination.CourseSchedule -> WeeklyScheduleScreen(onNavigate, onBack)
         Destination.Settings -> SettingsScreen(onNavigate, onBack)
@@ -431,11 +459,15 @@ private fun DestinationContent(
 
         is Destination.TextImportHub,
         is Destination.TextImportFormatPage,
-        is Destination.ShareTextImport,
-        is Destination.AiImageImport -> ImportEntryScreen(
+        is Destination.ShareTextImport -> ImportEntryScreen(
             onBack = onBack,
             onImportSuccess = onImportSuccess,
             source = ImportSource.TEXT
+        )
+
+        is Destination.AiImageImport -> AiImportScreen(
+            onBack = onBack,
+            onNavigate = onNavigate
         )
 
         is Destination.AdapterSelection -> AdapterSelectionScreen(

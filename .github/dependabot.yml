@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "ci"
+
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      kotlin-and-compose:
+        patterns:
+          - "org.jetbrains.*"
+          - "androidx.*"
+          - "com.android.*"
+      libraries:
+        patterns:
+          - "dev.detekt*"
+          - "io.ktor:*"
+          - "io.insert-koin:*"
+          - "com.squareup.*"
+          - "io.coil-kt.*"
+    labels:
+      - "dependencies"
+      - "gradle"

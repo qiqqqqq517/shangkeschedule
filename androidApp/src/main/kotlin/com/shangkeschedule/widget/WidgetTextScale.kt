@@ -16,10 +16,13 @@ package com.shangkeschedule.widget
  */
 enum class WidgetSpaceClass { S, M, L }
 
+private const val SPACE_CLASS_M_MIN_DP = 200
+private const val SPACE_CLASS_L_MIN_DP = 320
+
 /** 空间档阈值（dp）：S < 200 ≤ M < 320 ≤ L。缺失/非法宽度一律回落 S。 */
 fun spaceClassFor(minWidthDp: Int): WidgetSpaceClass = when {
-    minWidthDp >= 320 -> WidgetSpaceClass.L
-    minWidthDp >= 200 -> WidgetSpaceClass.M
+    minWidthDp >= SPACE_CLASS_L_MIN_DP -> WidgetSpaceClass.L
+    minWidthDp >= SPACE_CLASS_M_MIN_DP -> WidgetSpaceClass.M
     else -> WidgetSpaceClass.S
 }
 

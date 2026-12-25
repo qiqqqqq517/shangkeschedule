@@ -43,6 +43,7 @@ class WidgetCourseSelectionTest {
     fun `minutesOf 解析标准与紧凑写法`() {
         assertEquals(510, WidgetCourseSelection.minutesOf("08:30") ?: -1)
         assertEquals(510, WidgetCourseSelection.minutesOf("8:30") ?: -1)
+        assertEquals(510, WidgetCourseSelection.minutesOf("8:30:00") ?: -1)
         assertEquals(510, WidgetCourseSelection.minutesOf("08:30:00") ?: -1)
         assertEquals(0, WidgetCourseSelection.minutesOf("00:00") ?: -1)
         assertEquals(1439, WidgetCourseSelection.minutesOf("23:59") ?: -1)

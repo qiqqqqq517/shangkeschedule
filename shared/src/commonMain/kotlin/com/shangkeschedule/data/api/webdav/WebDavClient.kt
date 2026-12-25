@@ -159,6 +159,7 @@ class WebDavClient(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            AppLog.w(TAG, "创建远端目录链失败", e)
             return false
         }
     }
@@ -190,6 +191,7 @@ class WebDavClient(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            AppLog.w(TAG, "上传远端文件失败: ${remoteFileName.substringAfterLast('/')}", e)
             false
         }
     }

@@ -5,7 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.content.getSystemService
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.WidgetRepository
@@ -52,16 +52,14 @@ class AlarmPermissionReceiver : BroadcastReceiver(), KoinComponent {
 
     override fun onReceive(context: Context?, intent: Intent?) {
         if (intent?.action != ACTION_EXACT_ALARM_PERMISSION_CHANGED) {
-            Log.d(TAG, "忽略未知 action: ${intent?.action}")
+            AppLog.d(TAG, "忽略未知 action: ${intent?.action}")
             return
         }
-        val ctx = context ?: return
-
-        // Android 11 以下没有精确闹钟权限这回事，收到也是异常路径，直接收工。
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val ctx = context
 
         val granted = ctx.getSystemService<AlarmManager>()?.canScheduleExactAlarms() ?: false
-        Log.i(
+        AppLog.i(
             TAG,
             if (granted) "精确闹钟权限已恢复，重排升级为精确闹钟"
             else "精确闹钟权限被撤销：提示用户并降级重排，保证提醒仍会触发"
@@ -70,7 +68,7 @@ class AlarmPermissionReceiver : BroadcastReceiver(), KoinComponent {
         launchAsync(
             tag = TAG,
             onError = { e ->
-                Log.e(TAG, "按新权限重排失败，请求补排", e)
+                AppLog.e(TAG, "按新权限重排失败，请求补排", e)
                 NotificationSyncWorker.enqueue(context = ctx.applicationContext)
             }
         ) {
@@ -86,13 +84,13 @@ class AlarmPermissionReceiver : BroadcastReceiver(), KoinComponent {
                 appSettingsRepository = appSettingsRepository,
                 widgetRepository = widgetRepository
             ).reschedule()
-            Log.i(
+            AppLog.i(
                 TAG,
                 "按新权限重排完成：课程 ${summary.reminderCount} 条，自动模式 ${summary.autoModeCount} 条"
             )
             // R41-09：与 TimeChangeReceiver 同源修法 —— 策略级失败必须可自愈
             if (summary.needsRetry) {
-                Log.w(TAG, "有 ${summary.failedStrategies} 个策略排程失败，请求重排补齐")
+                AppLog.w(TAG, "有 ${summary.failedStrategies} 个策略排程失败，请求重排补齐")
                 NotificationSyncWorker.enqueue(context = ctx.applicationContext)
             }
         }

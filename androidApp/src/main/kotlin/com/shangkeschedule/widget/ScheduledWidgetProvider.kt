@@ -4,7 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.os.Bundle
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.service.launchAsync
 import kotlinx.coroutines.Dispatchers
 
@@ -53,7 +53,7 @@ abstract class ScheduledWidgetProvider : AppWidgetProvider() {
         launchAsync(
             tag = TAG,
             dispatcher = Dispatchers.Default,
-            onError = { error -> Log.e(TAG, "桌面小组件刷新失败", error) }
+            onError = { error -> AppLog.e(TAG, "桌面小组件刷新失败", error) }
         ) {
             updateAllWidgets(context, reason)
         }

@@ -2,7 +2,7 @@
 package com.shangkeschedule.widget
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -33,7 +33,7 @@ object WorkManagerHelper {
     private val ROLLOVER_TIME: LocalTime = LocalTime.of(0, 5)
 
     fun schedulePeriodicWork(context: Context) {
-        Log.d("WidgetWorkManager", "正在调度小组件定期任务...")
+        AppLog.d("WidgetWorkManager", "正在调度小组件定期任务...")
 
         // 调度小组件UI更新任务 (每15分钟)
         val uiUpdateWorkRequest = PeriodicWorkRequestBuilder<WidgetUiUpdateWorker>(15, TimeUnit.MINUTES).build()
@@ -105,7 +105,7 @@ object WorkManagerHelper {
             ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<FullDataSyncWorker>().build()
         )
-        Log.d("WidgetWorkManager", "跨天同步任务已派发")
+        AppLog.d("WidgetWorkManager", "跨天同步任务已派发")
     }
 
     /**
@@ -129,7 +129,7 @@ object WorkManagerHelper {
             ExistingWorkPolicy.REPLACE,
             request
         )
-        Log.d("WidgetWorkManager", "每日零点自愈已锚定到 ${next}（延迟 ${delayMillis}ms）")
+        AppLog.d("WidgetWorkManager", "每日零点自愈已锚定到 ${next}（延迟 ${delayMillis}ms）")
     }
 
     /**
@@ -151,7 +151,7 @@ object WorkManagerHelper {
             ExistingPeriodicWorkPolicy.KEEP,
             request
         )
-        Log.d("WidgetWorkManager", "WebDAV 自动同步每日任务已调度")
+        AppLog.d("WidgetWorkManager", "WebDAV 自动同步每日任务已调度")
     }
 
     /**
@@ -180,7 +180,7 @@ object WorkManagerHelper {
     fun cancelWebDavAutoSync(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(WEBDAV_AUTO_SYNC_WORK_NAME)
         WorkManager.getInstance(context).cancelUniqueWork(WEBDAV_AUTO_SYNC_NOW_WORK_NAME)
-        Log.d("WidgetWorkManager", "WebDAV 自动同步任务已取消")
+        AppLog.d("WidgetWorkManager", "WebDAV 自动同步任务已取消")
     }
 
     /**
@@ -192,12 +192,12 @@ object WorkManagerHelper {
     fun onWidgetDisabled(context: Context) {
         runCatching {
             if (!hasAnyWidget(context)) {
-                Log.d("WidgetWorkManager", "全部小组件已移除，仅取消组件专属任务（保留每日零点自愈）")
+                AppLog.d("WidgetWorkManager", "全部小组件已移除，仅取消组件专属任务（保留每日零点自愈）")
                 WorkManager.getInstance(context).cancelUniqueWork(UI_UPDATE_WORK_NAME)
                 WorkManager.getInstance(context).cancelUniqueWork(FULL_DATA_SYNC_WORK_NAME)
                 // 跨天锚点只服务于桌面组件：8 类规格全部移除后没有理由每天零点唤醒一次。
                 WidgetDayBoundaryAlarmScheduler(context).cancel()
             }
-        }.onFailure { Log.e("WidgetWorkManager", "onWidgetDisabled 检查失败", it) }
+        }.onFailure { AppLog.e("WidgetWorkManager", "onWidgetDisabled 检查失败", it) }
     }
 }

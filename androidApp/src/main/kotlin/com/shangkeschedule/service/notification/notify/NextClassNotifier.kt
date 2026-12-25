@@ -3,11 +3,9 @@ package com.shangkeschedule.service.notification.notify
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import com.shangkeschedule.MainActivity
 import com.shangkeschedule.R
 import com.shangkeschedule.data.db.widget.WidgetCourse
@@ -69,46 +67,52 @@ class NextClassNotifier(private val context: Context) {
             .sortedBy { minutesOf(it.startTime) ?: Int.MAX_VALUE }
             .firstOrNull { (minutesOf(it.endTime) ?: Int.MIN_VALUE) > nowMinutes }
 
-        if (nextToday != null) {
-            post(
-                titleRes = R.string.notification_next_class_title,
-                course = nextToday,
-                detail = countdownText(nextToday, nowMinutes),
-                chipText = chipTextFor(nextToday, nowMinutes),
-                requestChip = requestChip
-            )
-            return true
+        val firstTomorrow = if (nextToday == null) {
+            courses
+                .asSequence()
+                .filter { it.date == tomorrowStr }
+                .minByOrNull { minutesOf(it.startTime) ?: Int.MAX_VALUE }
+        } else {
+            null
         }
 
-        // 今天没课或已上完 → 退一步显示「明日第一节」（跨零点后自然变成「下一节课」）。
-        val firstTomorrow = courses
-            .asSequence()
-            .filter { it.date == tomorrowStr }
-            .minByOrNull { minutesOf(it.startTime) ?: Int.MAX_VALUE }
-        if (firstTomorrow != null) {
-            post(
-                titleRes = R.string.notification_next_class_tomorrow,
-                course = firstTomorrow,
-                detail = firstTomorrow.startTime,
-                chipText = context.getString(
-                    R.string.notification_next_class_chip_at,
-                    firstTomorrow.startTime.take(5),
-                    firstTomorrow.name
-                ),
-                requestChip = requestChip
-            )
-            return true
+        return when {
+            nextToday != null -> {
+                post(
+                    titleRes = R.string.notification_next_class_title,
+                    course = nextToday,
+                    detail = countdownText(nextToday, nowMinutes),
+                    chipText = chipTextFor(nextToday, nowMinutes),
+                    requestChip = requestChip
+                )
+                true
+            }
+            firstTomorrow != null -> {
+                post(
+                    titleRes = R.string.notification_next_class_tomorrow,
+                    course = firstTomorrow,
+                    detail = firstTomorrow.startTime,
+                    chipText = context.getString(
+                        R.string.notification_next_class_chip_at,
+                        firstTomorrow.startTime.take(TIME_PREFIX_LEN),
+                        firstTomorrow.name
+                    ),
+                    requestChip = requestChip
+                )
+                true
+            }
+            else -> {
+                cancel()
+                false
+            }
         }
-
-        cancel()
-        return false
     }
 
     /** 撤下常驻通知（关闭开关 / 通知内动作 / 无课都走这里）。 */
     fun cancel() {
         runCatching {
             NotificationManagerCompat.from(context).cancel(NotificationIds.NEXT_CLASS_PERSISTENT_ID)
-        }.onFailure { Log.w(TAG, "取消「下一节课」常驻通知失败: ${it.message}") }
+        }.onFailure { AppLog.w(TAG, "取消「下一节课」常驻通知失败: ${it.message}") }
     }
 
     /**
@@ -124,8 +128,8 @@ class NextClassNotifier(private val context: Context) {
         chipText: String,
         requestChip: Boolean
     ) {
-        if (!hasPermission()) {
-            Log.w(TAG, "通知权限未授予，「下一节课」常驻通知无法投递")
+        if (!NotificationPermission.canPost(context)) {
+            AppLog.w(TAG, "通知权限未授予，「下一节课」常驻通知无法投递")
             return
         }
         runCatching {
@@ -153,9 +157,13 @@ class NextClassNotifier(private val context: Context) {
                     disableIntent()
                 )
             if (requestChip) applyChip(builder, chipText)
-            NotificationManagerCompat.from(context)
-                .notify(NotificationIds.NEXT_CLASS_PERSISTENT_ID, builder.build())
-        }.onFailure { Log.e(TAG, "投递「下一节课」常驻通知失败", it) }
+            NotificationPermission.postSafely(
+                context,
+                NotificationIds.NEXT_CLASS_PERSISTENT_ID,
+                builder.build(),
+                TAG
+            )
+        }.onFailure { AppLog.e(TAG, "投递「下一节课」常驻通知失败", it) }
     }
 
     /**
@@ -170,7 +178,7 @@ class NextClassNotifier(private val context: Context) {
         runCatching {
             builder.setRequestPromotedOngoing(true)
             builder.setShortCriticalText(chipText)
-        }.onFailure { Log.w(TAG, "声明状态栏胶囊失败，按普通常驻通知投递: ${it.message}") }
+        }.onFailure { AppLog.w(TAG, "声明状态栏胶囊失败，按普通常驻通知投递: ${it.message}") }
     }
 
     /** 胶囊短文本：正在上课 / 还有 X 分钟 / 兜底只给开始时间（§G2）。 */
@@ -190,7 +198,7 @@ class NextClassNotifier(private val context: Context) {
 
             else -> context.getString(
                 R.string.notification_next_class_chip_at,
-                course.startTime.take(5),
+                course.startTime.take(TIME_PREFIX_LEN),
                 course.name
             )
         }
@@ -212,7 +220,7 @@ class NextClassNotifier(private val context: Context) {
     }
 
     private fun minutesOf(value: String): Int? =
-        ReminderEngine.parseTime(value)?.let { it.hour * 60 + it.minute }
+        ReminderEngine.parseTime(value)?.let { it.hour * MINUTES_PER_HOUR + it.minute }
 
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
         context,
@@ -230,15 +238,9 @@ class NextClassNotifier(private val context: Context) {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    private fun hasPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-        return ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.POST_NOTIFICATIONS
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    }
-
     private companion object {
         const val TAG = "NextClassNotifier"
+        const val TIME_PREFIX_LEN = 5
+        const val MINUTES_PER_HOUR = 60
     }
 }

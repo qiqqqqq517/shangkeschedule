@@ -86,8 +86,11 @@ class CourseTableRepository(
             it.copy(courseTableId = tableId)
         }
 
-        // 真事务：三张表的初始化写入要么全部成功，要么全部回滚
+        // 真事务：三张表的初始化写入要么全部成功，要么全部回滚；事务内二次判空避免与并发创建双写默认表
         database.withWriteTransaction {
+            if (courseTableDao.getAllCourseTables().first().isNotEmpty()) {
+                return@withWriteTransaction
+            }
             courseTableDao.insert(defaultCourseTable)
             appSettingsRepository.insertOrUpdateCourseConfig(defaultConfig)
             timeSlotRepository.insertAll(defaultTimeSlotsForNewTable)

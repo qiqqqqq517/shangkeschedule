@@ -649,12 +649,12 @@ internal fun AgendaMonthPickerSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            (0 until 4).forEach { rowIndex ->
+            for (rowIndex in 0 until 4) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(appSpacing().sectionTitleGap)
                 ) {
-                    (0 until 3).forEach { columnIndex ->
+                    for (columnIndex in 0 until 3) {
                         val month = rowIndex * 3 + columnIndex + 1
                         AgendaMonthOption(
                             label = monthNames.getOrNull(month - 1).orEmpty(),

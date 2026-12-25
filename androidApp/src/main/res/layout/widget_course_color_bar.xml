@@ -8,7 +8,11 @@
   （与 `widget_tiny_circle.xml` / `widget_item_course_common.xml` 同一路数）。
 -->
 <ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/course_bar_light"
     android:layout_width="4dp"
     android:layout_height="match_parent"
-    android:src="@drawable/widget_indicator_shape" />
+    android:contentDescription="@null"
+    android:importantForAccessibility="no"
+    android:src="@drawable/widget_indicator_shape"
+    tools:ignore="InconsistentLayout" />

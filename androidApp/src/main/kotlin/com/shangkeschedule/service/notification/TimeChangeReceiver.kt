@@ -3,7 +3,7 @@ package com.shangkeschedule.service.notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.data.sync.WidgetDataSynchronizer
@@ -91,12 +91,12 @@ class TimeChangeReceiver : BroadcastReceiver(), KoinComponent {
 
         val appContext = context.applicationContext
         // 与运行时注册同一个「一次 goAsync」惯例：不阻塞主线程（拉起进程 → IO + 重排 → 锁屏广播信号 → 回前台）。
-        Log.d(TAG, "收到 ${intent.action}，开始重排…")
+        AppLog.d(TAG, "收到 ${intent.action}，开始重排…")
         launchAsync(
             tag = TAG,
             onError = { e ->
                 // 部分系统在锁屏广播值下发期间会抛异常，重排失败后请求周期 Worker 补齐
-                Log.e(TAG, "时间/时区/语言变更重排失败，请求补排", e)
+                AppLog.e(TAG, "时间/时区/语言变更重排失败，请求补排", e)
                 NotificationSyncWorker.enqueue(context = appContext)
             }
         ) {
@@ -104,7 +104,7 @@ class TimeChangeReceiver : BroadcastReceiver(), KoinComponent {
             // 「日期 >= 今天」的日程/考试筛选口径都过期了。同步失败不阻断重排 ——
             // 闹钟纠偏比组件快照重要，快照还有 tick 与跨天锚点兜底。
             runSuspendCatching { widgetDataSynchronizer.syncNow() }
-                .onFailure { Log.e(TAG, "组件快照同步失败（保留旧快照，继续重排闹钟）", it) }
+                .onFailure { AppLog.e(TAG, "组件快照同步失败（保留旧快照，继续重排闹钟）", it) }
 
             // 跨天锚点必须重挂（v4.81.2）：它是「本地 00:00:20」换算成的 epoch 毫秒，
             // 换时区 / 改系统时间后旧闹钟仍落在旧基准上 —— 轻则翻页错时，重则跨天当天
@@ -113,21 +113,21 @@ class TimeChangeReceiver : BroadcastReceiver(), KoinComponent {
                 if (WorkManagerHelper.hasAnyWidget(appContext)) {
                     WidgetDayBoundaryAlarmScheduler(appContext).schedule()
                 }
-            }.onFailure { Log.e(TAG, "重挂跨天锚点失败（保留旧闹钟，继续重排）", it) }
+            }.onFailure { AppLog.e(TAG, "重挂跨天锚点失败（保留旧闹钟，继续重排）", it) }
 
             val summary = NotificationScheduler(
                 context = appContext,
                 appSettingsRepository = appSettingsRepository,
                 widgetRepository = widgetRepository
             ).reschedule()
-            Log.d(
+            AppLog.d(
                 TAG,
                 "时间/时区/语言变更重排完成：课程 ${summary.reminderCount} 条" +
                     "，自动模式 ${summary.autoModeCount} 条，${summary.morningAlarmResult}"
             )
             // R41-09：failedStrategies > 0 时请求周期 Worker 补齐，避免提醒真空
             if (summary.needsRetry) {
-                Log.w(TAG, "有 ${summary.failedStrategies} 个策略排程失败，请求周期 Worker 补齐")
+                AppLog.w(TAG, "有 ${summary.failedStrategies} 个策略排程失败，请求周期 Worker 补齐")
                 NotificationSyncWorker.enqueue(context = appContext)
             }
         }

@@ -45,7 +45,11 @@ object TinyNativeRenderer {
 
         // 情况 A：假期处理
         if (currentWeek == null) {
-            showStatus(rv, context.getString(R.string.title_vacation), context.getString(R.string.widget_vacation_expecting))
+            showStatus(
+                rv,
+                context.getString(R.string.title_vacation),
+                context.getString(R.string.widget_vacation_expecting)
+            )
             return rv
         }
 

@@ -143,7 +143,7 @@ internal object ExcelGridScheduleParser {
         val t = s.trim()
         if (t.isEmpty() || t.length > 5) return null
         RE_DAY_HEADER_CN.find(t)?.let { m ->
-            return cnDayMap[m.groupValues[1].toString()] ?: 0
+            return cnDayMap[m.groupValues[1]] ?: 0
         }
         val lower = t.lowercase()
         return enDayMap[lower.take(3)]

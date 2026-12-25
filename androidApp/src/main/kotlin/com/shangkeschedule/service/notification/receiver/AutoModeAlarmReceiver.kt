@@ -3,13 +3,14 @@ package com.shangkeschedule.service.notification.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.WidgetRepository
 import com.shangkeschedule.notification.plan.ReminderEngine
 import com.shangkeschedule.service.launchAsync
 import com.shangkeschedule.service.notification.control.AutoModeController
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
@@ -55,23 +56,23 @@ class AutoModeAlarmReceiver : BroadcastReceiver(), KoinComponent {
             ACTION_AUTO_MODE_START -> true
             ACTION_AUTO_MODE_END -> false
             else -> {
-                Log.d(TAG, "忽略未知 action: ${intent?.action}")
+                AppLog.d(TAG, "忽略未知 action: ${intent?.action}")
                 return
             }
         }
 
         launchAsync(
             tag = TAG,
-            onError = { e -> Log.e(TAG, "自动模式切换失败", e) }
+            onError = { e -> AppLog.e(TAG, "自动模式切换失败", e) }
         ) {
             val settings = appSettingsRepository.getAppSettingsOnce()
             if (!settings.autoModeEnabled) {
                 AutoModeController.toggle(ctx, false, settings.autoControlMode)
-                Log.d(TAG, "自动模式已关闭，仅恢复应用保存的状态")
+                AppLog.d(TAG, "自动模式已关闭，仅恢复应用保存的状态")
                 return@launchAsync
             }
             if (!enable && stillInSession(settings)) {
-                Log.i(
+                AppLog.i(
                     TAG,
                     "此刻仍在上课（重叠或课表已变更），跳过恢复铃声；" +
                         "待最后一节课的 END 闹钟再恢复"
@@ -88,8 +89,8 @@ class AutoModeAlarmReceiver : BroadcastReceiver(), KoinComponent {
      * 读库失败时**保守返回 false**（照常恢复）：宁可多响一次，也不要在数据库异常时
      * 把用户按在静音里出不来 —— 后者是「手机上课后一直没声音」这类不可自愈的故障。
      */
-    private suspend fun stillInSession(settings: AppSettingsModel): Boolean {
-        return try {
+    private suspend fun stillInSession(settings: AppSettingsModel): Boolean =
+        runSuspendCatching {
             val zone = TimeZone.currentSystemDefault()
             val now = Clock.System.now().toLocalDateTime(zone)
             val today = now.date
@@ -103,13 +104,10 @@ class AutoModeAlarmReceiver : BroadcastReceiver(), KoinComponent {
                 date = today,
                 time = now.time
             )
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "判定是否仍在上课失败，按「已下课」处理以免用户被困静音", e)
+        }.getOrElse { e ->
+            AppLog.w(TAG, "判定是否仍在上课失败，按「已下课」处理以免用户被困静音", e)
             false
         }
-    }
 
     companion object {
         private const val TAG = "AutoModeAlarmReceiver"

@@ -14,12 +14,21 @@ class MorningAlarmWriteDecisionTest {
     private fun alarm(date: String, hour: Int, minute: Int) = MorningAlarmPlan.MorningAlarm(
         LocalDate.parse(date), LocalDate.parse(date), LocalTime(hour, minute), "课程", LocalTime(8, 0)
     )
-    private fun entry(alarm: MorningAlarmPlan.MorningAlarm, firedAt: LocalDateTime = LocalDateTime(alarm.alarmDate, alarm.alarmTime)) =
+    private fun entry(
+        alarm: MorningAlarmPlan.MorningAlarm,
+        firedAt: LocalDateTime = LocalDateTime(alarm.alarmDate, alarm.alarmTime)
+    ) =
         MorningAlarmRegistry.Entry(firedAt, MorningAlarmPlan.label(alarm))
 
     @Test fun backgroundWithMatchingFutureRegistrationDoesNotWarn() {
         assertEquals(MorningAlarmWriteDecision.State.AlreadyRegistered,
-            MorningAlarmWriteDecision.evaluate(listOf(tomorrow), mapOf(tomorrow.courseDate.toString() to entry(tomorrow)), now, false))
+            MorningAlarmWriteDecision.evaluate(
+                listOf(tomorrow),
+                mapOf(tomorrow.courseDate.toString() to entry(tomorrow)),
+                now,
+                false
+            )
+        )
     }
 
     @Test fun matchingAlarmDoesNotHideAnotherPendingOldAlarm() {
@@ -34,13 +43,25 @@ class MorningAlarmWriteDecisionTest {
     @Test fun expiredRegistrationDoesNotSuppressDeferredWarning() {
         val old = alarm("2026-09-28", 7, 15)
         assertEquals(MorningAlarmWriteDecision.State.Deferred,
-            MorningAlarmWriteDecision.evaluate(listOf(tomorrow), mapOf(old.courseDate.toString() to entry(old)), now, false))
+            MorningAlarmWriteDecision.evaluate(
+                listOf(tomorrow),
+                mapOf(old.courseDate.toString() to entry(old)),
+                now,
+                false
+            )
+        )
     }
 
     @Test fun differentUnexpiredAlarmBlocksNewPlanEvenWhenInBackground() {
         val old = alarm("2026-09-29", 8, 0)
         assertEquals(MorningAlarmWriteDecision.State.BlockedByExisting,
-            MorningAlarmWriteDecision.evaluate(listOf(tomorrow), mapOf(old.courseDate.toString() to entry(old)), now, false))
+            MorningAlarmWriteDecision.evaluate(
+                listOf(tomorrow),
+                mapOf(old.courseDate.toString() to entry(old)),
+                now,
+                false
+            )
+        )
     }
 
     @Test fun systemClockCannotExpressAPlanSeveralDaysAway() {
@@ -58,6 +79,12 @@ class MorningAlarmWriteDecisionTest {
 
     @Test fun pendingOldAlarmWithNoCurrentCourseStillNeedsReview() {
         assertEquals(MorningAlarmWriteDecision.State.BlockedByExisting,
-            MorningAlarmWriteDecision.evaluate(emptyList(), mapOf(tomorrow.courseDate.toString() to entry(tomorrow)), now, true))
+            MorningAlarmWriteDecision.evaluate(
+                emptyList(),
+                mapOf(tomorrow.courseDate.toString() to entry(tomorrow)),
+                now,
+                true
+            )
+        )
     }
 }

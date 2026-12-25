@@ -12,7 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.shangkeschedule.tool.runSuspendCatching
 import androidx.lifecycle.repeatOnLifecycle
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.data.model.RefreshRateMode
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.MorningAlarmSemesterRepository
@@ -21,6 +21,7 @@ import com.shangkeschedule.service.notification.alarm.AlarmScheduler
 import com.shangkeschedule.service.notification.migrate.LegacyAlarmMigrator
 import com.shangkeschedule.service.notification.morning.MorningAlarmCoordinator
 import com.shangkeschedule.service.notification.morning.MorningAlarmScheduler
+import com.shangkeschedule.service.notification.schedule.NotificationRescheduleGate
 import com.shangkeschedule.service.notification.schedule.NotificationScheduler
 import com.shangkeschedule.tool.ExternalTextImport
 import com.shangkeschedule.widget.WidgetRoute
@@ -57,6 +58,7 @@ class MainActivity : AppCompatActivity(), KoinComponent {
     private companion object {
         const val TAG = "MainActivity"
         const val STATE_EXTERNAL_INTENT_CONSUMED = "external_intent_consumed"
+        const val REFRESH_RATE_TOLERANCE_HZ = 0.1f
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,7 +67,7 @@ class MainActivity : AppCompatActivity(), KoinComponent {
 
         // 升级迁移（幂等）：尽早清掉旧版遗留闹钟/通知，避免新旧两套提醒并存
         runCatching { LegacyAlarmMigrator.migrateIfNeeded(applicationContext) }
-            .onFailure { Log.w(TAG, "通知迁移失败", it) }
+            .onFailure { AppLog.w(TAG, "通知迁移失败", it) }
 
         // 屏幕刷新率（v3.56.0）：订阅设置流，档位变化时把窗口钉到对应的显示模式
         // （preferredDisplayModeId 比 preferredRefreshRate 提示更可靠——部分 ROM 会忽略纯 rate 提示）。
@@ -77,7 +79,7 @@ class MainActivity : AppCompatActivity(), KoinComponent {
                     // 个别 ROM 对窗口显示模式赋值会抛异常（InvalidDisplayException 等）；
                     // 刷新率属体验优化，失败不得影响设置读取链与本 Activity。
                     runCatching { applyPreferredRefreshRate(window, settings.refreshRateMode) }
-                        .onFailure { Log.w(TAG, "应用屏幕刷新率失败", it) }
+                        .onFailure { AppLog.w(TAG, "应用屏幕刷新率失败", it) }
                 }
             }
         }
@@ -158,66 +160,65 @@ class MainActivity : AppCompatActivity(), KoinComponent {
         super.onResume()
         lifecycleScope.launch {
             runSuspendCatching {
-                val settings = appSettingsRepository.getAppSettingsOnce()
-                if (!settings.morningAlarmEnabled) return@runSuspendCatching
+                // 与 NotificationScheduler 共用整轮互斥锁，并在取锁后重读设置与课程，
+                // 避免前台补写与 SyncManager/Worker 重排并发向系统时钟发重复请求。
+                NotificationRescheduleGate.run {
+                    val settings = appSettingsRepository.getAppSettingsOnce()
+                    if (!settings.morningAlarmEnabled) return@run
 
-                val now = Clock.System.now()
-                    .toLocalDateTime(TimeZone.currentSystemDefault())
-                val today = now.date
-                val courses = widgetRepository
-                    .getWidgetCoursesByDateRange(
-                        today.toString(),
-                        today.plus(morningWindowDays, DateTimeUnit.DAY).toString()
-                    )
-                    .first()
-                // 与 NotificationScheduler 走**同一个** MorningAlarmScheduler.sync，
-                // 不再在此手写一遍「plan → coordinator → writer → reporter」。
-                // 手写版曾漏掉「无时钟应用时排应用内降级闹钟」分支，导致无时钟设备
-                // 回到前台时既不写入、也不排兜底提醒。
-                MorningAlarmCoordinator(applicationContext, appSettingsRepository, morningAlarmSemesterRepository)
-                    .run(settings, now) { current ->
-                        MorningAlarmScheduler(applicationContext, alarmScheduler)
-                            .sync(current, courses, morningWindowDays, today, now)
-                    }
-            }.onFailure { Log.w(TAG, "前台补写早八闹钟失败", it) }
+                    val now = Clock.System.now()
+                        .toLocalDateTime(TimeZone.currentSystemDefault())
+                    val today = now.date
+                    val courses = widgetRepository
+                        .getWidgetCoursesByDateRange(
+                            today.toString(),
+                            today.plus(morningWindowDays, DateTimeUnit.DAY).toString()
+                        )
+                        .first()
+                    MorningAlarmCoordinator(applicationContext, appSettingsRepository, morningAlarmSemesterRepository)
+                        .run(settings, now) { current ->
+                            MorningAlarmScheduler(applicationContext, alarmScheduler)
+                                .sync(current, courses, morningWindowDays, today, now)
+                        }
+                }
+            }.onFailure { AppLog.w(TAG, "前台补写早八闹钟失败", it) }
         }
     }
 
     private fun applyPreferredRefreshRate(window: Window, mode: RefreshRateMode) {
-        // AUTO：解除钉定，回到系统自适应（窗口属性 0 = 不指定模式）
-        if (mode == RefreshRateMode.AUTO) {
-            if (window.attributes.preferredDisplayModeId != 0) {
-                window.attributes = window.attributes.apply { preferredDisplayModeId = 0 }
-            }
-            return
+        val targetModeId = resolvePreferredDisplayModeId(window, mode) ?: return
+        if (window.attributes.preferredDisplayModeId != targetModeId) {
+            window.attributes = window.attributes.apply { preferredDisplayModeId = targetModeId }
         }
-        val display: Display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            display ?: return
+    }
+
+    private fun resolvePreferredDisplayModeId(window: Window, mode: RefreshRateMode): Int? {
+        val targetHz = when (mode) {
+            RefreshRateMode.HZ_120 -> 120f
+            RefreshRateMode.HZ_90 -> 90f
+            RefreshRateMode.HZ_60 -> 60f
+            RefreshRateMode.AUTO -> null
+        }
+        if (targetHz == null) return 0
+        val currentDisplay = resolveDisplay(window)
+        val best = currentDisplay?.let { disp ->
+            val current = disp.mode
+            val sameResolution = disp.supportedModes.filter {
+                it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+            }
+            sameResolution
+                .filter { it.refreshRate <= targetHz + REFRESH_RATE_TOLERANCE_HZ }
+                .maxByOrNull { it.refreshRate }
+                ?: sameResolution.minByOrNull { abs(it.refreshRate - targetHz) }
+        }
+        return best?.modeId
+    }
+
+    private fun resolveDisplay(window: Window): Display? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
         } else {
             @Suppress("DEPRECATION")
             window.windowManager.defaultDisplay
         }
-        val modes = display.supportedModes
-        if (modes.isEmpty()) return
-        val target = when (mode) {
-            RefreshRateMode.HZ_120 -> 120f
-            RefreshRateMode.HZ_90 -> 90f
-            RefreshRateMode.HZ_60 -> 60f
-            RefreshRateMode.AUTO -> return
-        }
-        // 只在「与当前模式同分辨率」的候选里选，避免钉模式时顺带切换分辨率；
-        // 优先取不超过目标档的最高者（目标档高于机型能力时自然向下回落），否则取最接近者。
-        val current = display.mode
-        val best = modes.asSequence()
-            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
-            .filter { it.refreshRate <= target + 0.1f }
-            .maxByOrNull { it.refreshRate }
-            ?: modes.asSequence()
-                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
-                .minByOrNull { abs(it.refreshRate - target) }
-            ?: return
-        if (window.attributes.preferredDisplayModeId != best.modeId) {
-            window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
-        }
-    }
 }

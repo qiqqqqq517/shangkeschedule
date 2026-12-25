@@ -40,6 +40,8 @@ object NextCourseNativeRenderer {
 
     /** 时间 / 地点基准字号（sp）：比列表条目（11sp）大一号。 */
     private const val NEXT_META_BASE_SP = 12
+    private const val TIME_PREFIX_LEN = 5
+    private const val MINUTES_PER_HOUR = 60
 
     fun render(
         context: Context,
@@ -64,27 +66,27 @@ object NextCourseNativeRenderer {
         }
 
         val now = LocalTime.now()
-        val nowMinutes = now.hour * 60 + now.minute
+        val nowMinutes = now.hour * MINUTES_PER_HOUR + now.minute
         val today = LocalDate.now()
         val todayStr = today.toString()
 
         val nextCourse = WidgetCourseSelection
             .remainingToday(snapshot.courses, todayStr, nowMinutes)
             .firstOrNull()
-
-        if (nextCourse != null) {
-            val chip = countdownText(context, nextCourse.start_time, nextCourse.end_time, nowMinutes)
-            bindCourse(context, rv, snapshot, nextCourse, space, chip)
-            return rv
+        val tomorrowFirst = if (nextCourse == null) {
+            WidgetCourseSelection
+                .tomorrow(snapshot.courses, today.plusDays(1).toString())
+                .firstOrNull()
+        } else {
+            null
         }
 
-        // 今日已无课：跨天展示「明日第一节」，避免组件在傍晚后变成一块没用的空白
-        val tomorrowFirst = WidgetCourseSelection
-            .tomorrow(snapshot.courses, today.plusDays(1).toString())
-            .firstOrNull()
-
-        if (tomorrowFirst != null) {
-            bindCourse(
+        when {
+            nextCourse != null -> {
+                val chip = countdownText(context, nextCourse.start_time, nextCourse.end_time, nowMinutes)
+                bindCourse(context, rv, snapshot, nextCourse, space, chip)
+            }
+            tomorrowFirst != null -> bindCourse(
                 context,
                 rv,
                 snapshot,
@@ -92,10 +94,8 @@ object NextCourseNativeRenderer {
                 space,
                 context.getString(R.string.widget_next_course_tomorrow)
             )
-            return rv
+            else -> showStatus(rv, todayEmptyTip(context, snapshot.courses, todayStr))
         }
-
-        showStatus(rv, todayEmptyTip(context, snapshot.courses, todayStr))
         return rv
     }
 
@@ -142,7 +142,10 @@ object NextCourseNativeRenderer {
         rv.setTextViewTextSize(R.id.tv_course_time, TypedValue.COMPLEX_UNIT_SP, metaSp)
         rv.setTextViewTextSize(R.id.tv_course_position, TypedValue.COMPLEX_UNIT_SP, metaSp)
 
-        rv.setTextViewText(R.id.tv_course_time, "${course.start_time.take(5)} - ${course.end_time.take(5)}")
+        rv.setTextViewText(
+            R.id.tv_course_time,
+            "${course.start_time.take(TIME_PREFIX_LEN)} - ${course.end_time.take(TIME_PREFIX_LEN)}"
+        )
 
         // 地点缺失（如纯线上课 / 未填）不留一行空白；v4.61.0 起课程行不再显示教师，
         // 但本组件空间充裕，用教师名兜底比留空更有信息量。

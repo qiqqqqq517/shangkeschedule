@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.shangkeschedule.Destination
-import com.shangkeschedule.data.di.AppStorage
 import com.shangkeschedule.tool.FileManagerCallbacks
 import com.shangkeschedule.tool.rememberFileManager
 import com.shangkeschedule.ui.components.AppSectionHeader
@@ -41,11 +40,8 @@ import com.shangkeschedule.ui.settings.import.ImportSource
 import shangkeschedule.shared.generated.resources.conversion_import_entry_desc
 import shangkeschedule.shared.generated.resources.import_entry_title
 import kotlinx.coroutines.launch
-import okio.FileSystem
-import okio.SYSTEM
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
@@ -82,8 +78,7 @@ import kotlin.time.Clock
 fun CourseTableConversionScreen(
     onNavigate: (Destination) -> Unit,
     onBack: () -> Unit,
-    viewModel: CourseTableConversionViewModel = koinViewModel(),
-    appStorage: AppStorage = koinInject()
+    viewModel: CourseTableConversionViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -119,13 +114,7 @@ fun CourseTableConversionScreen(
                     val fileName = "ShangKe_$timestamp.json"
                     val bytes = event.jsonContent.encodeToByteArray()
 
-                    val shareTempDir = appStorage.cacheDir / "share_temp"
-                    val tempFilePath = shareTempDir / fileName
-                    FileSystem.SYSTEM.createDirectories(shareTempDir)
-                    FileSystem.SYSTEM.write(tempFilePath) {
-                        write(bytes)
-                    }
-                    pendingShareFilePath = tempFilePath.toString()
+                    pendingShareFilePath = viewModel.writeShareTempFile(fileName, bytes)
                     shareFileMimeType = "application/json"
                     fileManager.exportFile(fileName, bytes)
                 }
@@ -133,15 +122,9 @@ fun CourseTableConversionScreen(
                     val timestamp = Clock.System.now().toEpochMilliseconds()
                     val fileName = "ShangKe_$timestamp.ics"
                     val bytes = event.icsContent.encodeToByteArray()
-                    val shareTempDir = appStorage.cacheDir / "share_temp"
-                    val tempFilePath = shareTempDir / fileName
-                    FileSystem.SYSTEM.createDirectories(shareTempDir)
-                    FileSystem.SYSTEM.write(tempFilePath) {
-                        write(bytes)
-                    }
-                    pendingShareFilePath = tempFilePath.toString()
-                    shareFileMimeType = "text/calendar"
 
+                    pendingShareFilePath = viewModel.writeShareTempFile(fileName, bytes)
+                    shareFileMimeType = "text/calendar"
                     fileManager.exportFile(fileName, bytes)
                 }
                 is ConversionEvent.ShowMessage -> {

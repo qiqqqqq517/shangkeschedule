@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shangkeschedule.data.di.AppStorage
 import com.shangkeschedule.tool.FileManagerCallbacks
 import com.shangkeschedule.tool.copyToClipboard
 import com.shangkeschedule.tool.rememberFileManager
@@ -39,11 +38,8 @@ import com.shangkeschedule.ui.settings.SectionDivider
 import com.shangkeschedule.ui.settings.SettingItem
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
-import okio.FileSystem
-import okio.SYSTEM
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
@@ -74,9 +70,7 @@ import shangkeschedule.shared.generated.resources.theme_share_section_code
 import shangkeschedule.shared.generated.resources.theme_share_section_import
 import shangkeschedule.shared.generated.resources.theme_share_section_share
 import shangkeschedule.shared.generated.resources.theme_share_tip
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import shangkeschedule.shared.generated.resources.title_theme_share
 
 private const val THEME_SHARE_FILE_NAME = "shangke-theme.txt"
@@ -93,8 +87,7 @@ private val THEME_QR_SIDE_LENGTH = 200.dp
 @Composable
 fun ThemeShareScreen(
     onBack: () -> Unit,
-    viewModel: ThemeShareViewModel = koinViewModel(),
-    appStorage: AppStorage = koinInject()
+    viewModel: ThemeShareViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var importText by remember { mutableStateOf("") }
@@ -258,11 +251,7 @@ fun ThemeShareScreen(
                         trailingContent = {},
                         onClick = {
                             scope.launch {
-                                // 写缓存文件是阻塞 IO，必须换到 IO 调度器（原先在点击回调里
-                                // 同步写，主线程直接卡住）。
-                                val path = withContext(Dispatchers.IO) {
-                                    writeThemeShareFile(appStorage, uiState.code)
-                                }
+                                val path = viewModel.writeThemeShareFile(THEME_SHARE_FILE_NAME, uiState.code)
                                 if (path == null) {
                                     ToastManager.show(copyFailedToast)
                                 } else {
@@ -327,15 +316,3 @@ fun ThemeShareScreen(
         }
     }
 }
-
-/**
- * 把分享串写进缓存目录，供「分享到其他应用」当附件用。
- * 返回文件路径；写不进去（磁盘异常等）返回 null，由调用方降级提示。
- */
-private fun writeThemeShareFile(appStorage: AppStorage, code: String): String? = runCatching {
-    val dir = appStorage.cacheDir / "share_temp"
-    val file = dir / THEME_SHARE_FILE_NAME
-    FileSystem.SYSTEM.createDirectories(dir)
-    FileSystem.SYSTEM.write(file) { writeUtf8(code) }
-    file.toString()
-}.getOrNull()

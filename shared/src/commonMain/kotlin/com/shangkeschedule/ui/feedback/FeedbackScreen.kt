@@ -50,11 +50,7 @@ import com.shangkeschedule.ui.settings.SettingItem
 import com.shangkeschedule.ui.theme.LocalThemePreset
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okio.FileSystem
-import okio.Path
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -159,8 +155,6 @@ fun FeedbackScreen(
     // 截图附件（v4.66.0）：选了先留在内存，只有点出口时才落盘（页面不做任何后台写盘）
     var attachment by remember { mutableStateOf<FeedbackAttachment?>(null) }
     val scope = rememberCoroutineScope()
-    val fileSystem: FileSystem = koinInject()
-    val filesDir: Path = koinInject(named("FilesDir"))
     val attachFailedText = stringResource(Res.string.feedback_attach_failed)
     val fileManager = rememberFileManager(
         FileManagerCallbacks(
@@ -250,7 +244,7 @@ fun FeedbackScreen(
         if (current == null) {
             onReady(null)
         } else {
-            scope.launch { onReady(writeFeedbackAttachment(fileSystem, filesDir, current)) }
+            scope.launch { onReady(viewModel.saveAttachment(current.name, current.bytes)) }
         }
     }
 
@@ -640,24 +634,4 @@ private fun formatAttachmentSize(bytes: Int): String = when {
     bytes >= 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
     bytes >= 1024 -> "${bytes / 1024} KB"
     else -> "$bytes B"
-}
-
-/**
- * 把附件写到 `filesDir/share/`，返回可展示的绝对路径（失败返回 null）。
- *
- * 只在用户点了某个出口之后才调用：反馈页本身不写盘，符合「不主动外发、不偷偷留痕」的定位。
- * 同名文件直接覆盖，避免多次点击堆垃圾。
- */
-private suspend fun writeFeedbackAttachment(
-    fileSystem: FileSystem,
-    filesDir: Path,
-    attachment: FeedbackAttachment
-): String? = withContext(Dispatchers.IO) {
-    runCatching {
-        val dir = filesDir / "share"
-        fileSystem.createDirectories(dir)
-        val target = dir / attachment.name
-        fileSystem.write(target) { write(attachment.bytes) }
-        target.toString()
-    }.getOrNull()
 }

@@ -51,20 +51,28 @@
     <string name="widget_exam_today">今天</string>
     <string name="widget_exam_past">已结束</string>
     <string name="widget_exam_tomorrow">明天</string>
-    <string name="widget_exam_days">%1$d 天后</string>
+    <plurals name="widget_exam_days">
+        <item quantity="other">%1$d 天后</item>
+    </plurals>
     <string name="widget_exam_none">暂无考试安排</string>
     <string name="widget_exam_none_hint">在「日程」页添加考试即可倒计时</string>
-    <string name="widget_exam_more">还有 %1$d 场考试</string>
+    <plurals name="widget_exam_more">
+        <item quantity="other">还有 %1$d 场考试</item>
+    </plurals>
     <!-- 「周课程」小组件（v4.67.0，C3） -->
     <string name="widget_name_week_courses">课表 · 一周</string>
-    <string name="widget_week_remaining">本周还有 %1$d 节课</string>
+    <plurals name="widget_week_remaining">
+        <item quantity="other">本周还有 %1$d 节课</item>
+    </plurals>
     <string name="widget_week_finished">本周课程已结束</string>
     <string name="widget_week_finished_hint">下周一见</string>
     <!-- 「日程清单」小组件（v4.67.0，C4） -->
     <string name="widget_name_agenda_list">日程 · 全部</string>
     <string name="widget_agenda_today">今日日程</string>
     <string name="widget_agenda_upcoming">未来日程</string>
-    <string name="widget_agenda_count">共 %1$d 项</string>
+    <plurals name="widget_agenda_count">
+        <item quantity="other">共 %1$d 项</item>
+    </plurals>
     <string name="widget_agenda_none">暂无日程</string>
     <string name="widget_agenda_none_hint">在「日程」页添加待办、考试或活动</string>
     <string name="widget_agenda_all_day">全天</string>
@@ -77,13 +85,21 @@
     <string name="widget_tomorrow_course_preview">明日预告</string>
     <string name="widget_today_courses_finished">今日课程已结束</string>
     <string name="widget_vacation_expecting">期待新学期</string>
-    <string name="widget_remaining_courses_format_today">今日还有 %1$d 节课</string>
-    <string name="widget_remaining_courses_format_tomorrow">明天有 %1$d 节课</string>
+    <plurals name="widget_remaining_courses_format_today">
+        <item quantity="other">今日还有 %1$d 节课</item>
+    </plurals>
+    <plurals name="widget_remaining_courses_format_tomorrow">
+        <item quantity="other">明天有 %1$d 节课</item>
+    </plurals>
     <string name="widget_title_today">今天</string>
     <string name="widget_title_tomorrow">明天</string>
     <string name="text_no_courses_tomorrow">明天没有课程</string>
-    <string name="widget_course_remaining_count">剩余 %1$d 节</string>
-    <string name="widget_course_total_count">共有 %1$d 节</string>
+    <plurals name="widget_course_remaining_count">
+        <item quantity="other">剩余 %1$d 节</item>
+    </plurals>
+    <plurals name="widget_course_total_count">
+        <item quantity="other">共有 %1$d 节</item>
+    </plurals>
 
     <!-- 通知设置 -->
     <string name="item_course_reminder">课程提醒</string>
@@ -130,7 +146,9 @@
     <string name="dynamic_island_no_class_text">今天没有安排课程</string>
     <string name="dynamic_island_no_class_sub">可在「课程提醒设置」中关闭此实时显示</string>
     <string name="dynamic_island_all_done_title">今日课程已结束</string>
-    <string name="dynamic_island_all_done_text">今天共 %1$d 节课</string>
+    <plurals name="dynamic_island_all_done_text">
+        <item quantity="other">今天共 %1$d 节课</item>
+    </plurals>
     <string name="dynamic_island_all_done_sub">明天也要加油哦</string>
     <string name="dynamic_island_in_class_text">正在上课 · %1$s</string>
     <string name="dynamic_island_in_class_sub">还剩 %1$d 分钟</string>
@@ -160,7 +178,9 @@
     <string name="notification_exam_countdown_title">考试倒计时</string>
     <string name="notification_exam_countdown_today">%1$s 就在今天</string>
     <string name="notification_exam_countdown_tomorrow">%1$s 就在明天</string>
-    <string name="notification_exam_countdown_days">%1$s 还有 %2$d 天</string>
+    <plurals name="notification_exam_countdown_days">
+        <item quantity="other">%1$s 还有 %2$d 天</item>
+    </plurals>
 
     <string name="notification_channel_live_update">实况提醒</string>
     <string name="notification_channel_live_update_desc">在实时活动里显示课程与事件的进行中状态</string>

@@ -9,6 +9,9 @@ package com.shangkeschedule.tool
  */
 expect object AppLog {
 
+    /** 调试：高频或细节级运行日志（桥接消息、控制台、排程明细等）。 */
+    fun d(tag: String, message: String, throwable: Throwable? = null)
+
     /** 信息：常规运行轨迹（排程摘要、同步条数等），排查时可按 tag 过滤。 */
     fun i(tag: String, message: String, throwable: Throwable? = null)
 

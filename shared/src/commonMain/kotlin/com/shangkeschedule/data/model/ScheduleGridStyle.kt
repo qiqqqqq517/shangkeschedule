@@ -114,13 +114,13 @@ data class ScheduleGridStyle(
 
     companion object {
         // --- 默认常量（书卷 / CLAUDE 的旧基线，`DEFAULT` 与老数据回退都依赖它们）
-        val DEFAULT_TIME_COLUMN_WIDTH = 40f
-        val DEFAULT_DAY_HEADER_HEIGHT = 45f
-        val DEFAULT_SECTION_HEIGHT = 70f
-        val DEFAULT_BLOCK_CORNER_RADIUS = 8f
-        val DEFAULT_BLOCK_OUTER_PADDING = 1f
-        val DEFAULT_BLOCK_INNER_PADDING = 2f
-        val DEFAULT_BLOCK_ALPHA = 1f
+        const val DEFAULT_TIME_COLUMN_WIDTH = 40f
+        const val DEFAULT_DAY_HEADER_HEIGHT = 45f
+        const val DEFAULT_SECTION_HEIGHT = 70f
+        const val DEFAULT_BLOCK_CORNER_RADIUS = 8f
+        const val DEFAULT_BLOCK_OUTER_PADDING = 1f
+        const val DEFAULT_BLOCK_INNER_PADDING = 2f
+        const val DEFAULT_BLOCK_ALPHA = 1f
         /**
          * 「课程块不透明度」下限。
          *
@@ -130,8 +130,8 @@ data class ScheduleGridStyle(
          * 最淡时浅色填充仍 ≥15%、深色 ≥19%，方块始终可辨。
          * 读取侧同步夹取（见 [ScheduleGridStyleProto.toCompose]），避免历史低值把 UI 与渲染拉偏。
          */
-        val MIN_BLOCK_ALPHA = 0.5f
-        val DEFAULT_FONT_SCALE = 1.2f
+        const val MIN_BLOCK_ALPHA = 0.5f
+        const val DEFAULT_FONT_SCALE = 1.2f
 
         // 柔和协调的马卡龙配色（浅色背景 + 深色模式深色背景）。
         // ⚠️ 保持原样：它是 `DEFAULT`、`toCompose()` 老数据回退、情侣课表默认色索引的共同基准，

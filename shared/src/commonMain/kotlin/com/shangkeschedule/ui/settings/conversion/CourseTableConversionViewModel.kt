@@ -5,13 +5,21 @@ import shangkeschedule.shared.generated.resources.Res
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shangkeschedule.data.di.AppStorage
 import com.shangkeschedule.data.model.CourseImportExport
 import com.shangkeschedule.data.repository.CourseConversionRepository
+import com.shangkeschedule.tool.runSuspendCatching
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.SYSTEM
 import org.koin.core.annotation.KoinViewModel
 import shangkeschedule.shared.generated.resources.error_export_failed
 import shangkeschedule.shared.generated.resources.error_export_table_not_found
@@ -26,7 +34,8 @@ import shangkeschedule.shared.generated.resources.*
  */
 @KoinViewModel
 class CourseTableConversionViewModel(
-    private val courseConversionRepository: CourseConversionRepository
+    private val courseConversionRepository: CourseConversionRepository,
+    private val appStorage: AppStorage
 ) : ViewModel() {
 
     // UI 状态流：维护界面加载状态及各类对话框的显隐控制
@@ -41,30 +50,27 @@ class CourseTableConversionViewModel(
      * 点击导出 JSON 按钮：显示导出选择对话框并指定类型为 JSON
      */
     fun onExportClick() {
-        _uiState.value = _uiState.value.copy(
-            showExportTableDialog = true,
-            exportType = ExportType.JSON
-        )
+        _uiState.update {
+            it.copy(showExportTableDialog = true, exportType = ExportType.JSON)
+        }
     }
 
     /**
      * 点击导出 ICS 按钮：显示导出选择对话框并指定类型为 ICS
      */
     fun onExportIcsClick() {
-        _uiState.value = _uiState.value.copy(
-            showExportTableDialog = true,
-            exportType = ExportType.ICS
-        )
+        _uiState.update {
+            it.copy(showExportTableDialog = true, exportType = ExportType.ICS)
+        }
     }
 
     /**
      * 关闭所有弹窗对话框
      */
     fun dismissDialog() {
-        _uiState.value = _uiState.value.copy(
-            showImportTableDialog = false,
-            showExportTableDialog = false,
-        )
+        _uiState.update {
+            it.copy(showImportTableDialog = false, showExportTableDialog = false)
+        }
     }
 
     /**
@@ -81,8 +87,9 @@ class CourseTableConversionViewModel(
      * 当用户在弹窗中确认导出课表时触发（根据当前 exportType 区分 JSON 或 ICS）
      */
     fun onExportTableSelected(tableId: String, alarmMinutes: Int?) {
+        if (_uiState.value.isLoading) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.update { it.copy(isLoading = true) }
             try {
                 if (_uiState.value.exportType == ExportType.JSON) {
                     val jsonModel = courseConversionRepository.exportCourseTableToJson(tableId)
@@ -112,26 +119,34 @@ class CourseTableConversionViewModel(
                 val message = getString(Res.string.error_export_failed, errorMessage)
                 _events.send(ConversionEvent.ShowMessage(message))
             } finally {
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _uiState.update { it.copy(isLoading = false) }
                 dismissDialog()
             }
         }
     }
 
     /**
-     * 获取当前选中的课表 ID。
+     * 在 IO 线程将待分享的导出文件写入缓存目录，返回绝对路径；失败返回 null。
      */
-    private suspend fun currentTableId(): String {
-        val settings = courseConversionRepository.getCurrentTableId()
-        return settings
+    suspend fun writeShareTempFile(fileName: String, bytes: ByteArray): String? = withContext(Dispatchers.IO) {
+        runSuspendCatching {
+            val shareTempDir = appStorage.cacheDir / "share_temp"
+            val tempFilePath = shareTempDir / fileName
+            FileSystem.SYSTEM.createDirectories(shareTempDir)
+            FileSystem.SYSTEM.write(tempFilePath) {
+                write(bytes)
+            }
+            tempFilePath.toString()
+        }.getOrNull()
     }
 
     /**
      * 点击同步到系统日历按钮触发的逻辑
      */
     fun onSyncToCalendarClick() {
+        if (_uiState.value.isLoading) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.update { it.copy(isLoading = true) }
             try {
                 val success = courseConversionRepository.syncCurrentTableToSystemCalendar()
                 val message = if (success) {
@@ -146,7 +161,7 @@ class CourseTableConversionViewModel(
                 val message = getString(Res.string.error_sync_calendar_failed)
                 _events.send(ConversionEvent.ShowMessage(message))
             } finally {
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }

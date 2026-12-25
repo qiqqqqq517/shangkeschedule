@@ -36,7 +36,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.CancellationException
+import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.runSuspendCatching
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -145,16 +146,18 @@ fun AdapterSelectionScreen(
     LaunchedEffect(schoolIds, currentTab, retryKey) {
         isLoading = true
         loadFailed = false
-        try {
-            adapters = viewModel.adaptersWithFolders(schoolIds, currentTab)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        val loaded = runSuspendCatching {
+            viewModel.adaptersWithFolders(schoolIds, currentTab)
+        }.onFailure { e ->
+            AppLog.w("AdapterSelection", "加载适配列表失败（school=$schoolName）", e)
+        }.getOrNull()
+        if (loaded == null) {
             adapters = emptyList()
             loadFailed = true
-        } finally {
-            isLoading = false
+        } else {
+            adapters = loaded
         }
+        isLoading = false
     }
 
     val tabDisplayName = getTabDisplayName()

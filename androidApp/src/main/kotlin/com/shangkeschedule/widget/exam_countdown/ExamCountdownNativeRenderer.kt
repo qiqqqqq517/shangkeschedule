@@ -120,10 +120,11 @@ object ExamCountdownNativeRenderer {
         }
 
         if (totalCount > 1) {
+            val extraCount = totalCount - 1
             rv.setViewVisibility(R.id.tv_exam_more, View.VISIBLE)
             rv.setTextViewText(
                 R.id.tv_exam_more,
-                context.getString(R.string.widget_exam_more, totalCount - 1)
+                context.resources.getQuantityString(R.plurals.widget_exam_more, extraCount, extraCount)
             )
         } else {
             rv.setViewVisibility(R.id.tv_exam_more, View.GONE)
@@ -146,7 +147,7 @@ object ExamCountdownNativeRenderer {
         val examDate = runCatching { LocalDate.parse(date) }.getOrNull() ?: return null
         val days = ChronoUnit.DAYS.between(LocalDate.now(), examDate).toInt()
         return when {
-            days > 1 -> context.getString(R.string.widget_exam_days, days)
+            days > 1 -> context.resources.getQuantityString(R.plurals.widget_exam_days, days, days)
             days == 1 -> context.getString(R.string.widget_exam_tomorrow)
             days == 0 -> context.getString(R.string.widget_exam_today)
             else -> context.getString(R.string.widget_exam_past)

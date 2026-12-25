@@ -2,6 +2,7 @@ package com.shangkeschedule.ui.schoolselection
 
 import java.io.File
 import com.shangkeschedule.ui.schoolselection.web.hostOfUrl
+import com.shangkeschedule.ui.schoolselection.web.isAllowedWebNavigationUrl
 import com.shangkeschedule.ui.schoolselection.web.isSameSiteHost
 import com.shangkeschedule.ui.schoolselection.web.registrableDomainOf
 import org.junit.Test
@@ -75,6 +76,22 @@ class WebHostRulesTest {
         )
         val verdicts = urls.map { (a, b) -> isSameSiteHost(a, b) }
         assertEquals(listOf(true, false), verdicts, "判定结果必须随主机变化，不能恒真")
+    }
+
+    @Test
+    fun isAllowedWebNavigationUrlOnlyAllowsHttpAndHttps() {
+        assertTrue(isAllowedWebNavigationUrl("https://jwgl.hbvtc.edu.cn/portal"))
+        assertTrue(isAllowedWebNavigationUrl("http://jwgl.hbvtc.edu.cn:8080/login"))
+        assertTrue(isAllowedWebNavigationUrl("HTTPS://EXAMPLE.COM/path"))
+
+        assertFalse(isAllowedWebNavigationUrl("javascript:alert(1)"))
+        assertFalse(isAllowedWebNavigationUrl("JAVASCRIPT:window._shangkeNativeBridge.postMessage('{}')"))
+        assertFalse(isAllowedWebNavigationUrl("file:///etc/passwd"))
+        assertFalse(isAllowedWebNavigationUrl("data:text/html,<script>alert(1)</script>"))
+        assertFalse(isAllowedWebNavigationUrl("intent://scan/#Intent;end"))
+        assertFalse(isAllowedWebNavigationUrl("about:blank"))
+        assertFalse(isAllowedWebNavigationUrl("https:///missing-host"))
+        assertFalse(isAllowedWebNavigationUrl(null))
     }
 
     // =========================================================================

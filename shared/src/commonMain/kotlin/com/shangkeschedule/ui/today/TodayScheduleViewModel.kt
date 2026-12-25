@@ -68,6 +68,7 @@ class TodayScheduleViewModel(
      * （不落库），后续列表页统一按当前表 slotMap 解析时间时，TA 的课程用的就是
      * TA 自己的作息而非本人的。
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun mergedDayCoursesFlow(
         settings: AppSettingsModel,
         tableId: String,
@@ -177,7 +178,7 @@ class TodayScheduleViewModel(
                 ) { weekIndex: Int?, schedule: TimeSlotSchedule ->
 
                     val startDate = config?.semesterStartDate?.let {
-                        try { LocalDate.parse(it) } catch (e: Exception) { null }
+                        runCatching { LocalDate.parse(it) }.getOrNull()
                     }
 
                     val totalWeeks = config?.semesterTotalWeeks ?: DEFAULT_SEMESTER_TOTAL_WEEKS

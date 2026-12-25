@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.content.ContextCompat
 import com.shangkeschedule.data.db.widget.WidgetCourse
 import com.shangkeschedule.data.repository.AppSettingsRepository
@@ -144,18 +144,17 @@ class DynamicIslandManager(
             skippedDates: Set<String>,
             leadMinutes: Int,
             date: java.time.LocalDate
-        ): DynamicIslandWindow? {
-            val kotlinxDate = runCatching { LocalDate.parse(date.toString()) }.getOrNull()
-                ?: return null
-            val window = ReminderEngine.islandWindow(courses, skippedDates, kotlinxDate, leadMinutes)
-                ?: return null
-            val zone = TimeZone.currentSystemDefault()
-            val start = window.startDateTime
-                .toInstant(zone).toEpochMilliseconds()
-            val end = window.endDateTime
-                .toInstant(zone).toEpochMilliseconds()
-            return DynamicIslandWindow(date, start, end)
-        }
+        ): DynamicIslandWindow? = runCatching { LocalDate.parse(date.toString()) }
+            .getOrNull()
+            ?.let { ReminderEngine.islandWindow(courses, skippedDates, it, leadMinutes) }
+            ?.let { window ->
+                val zone = TimeZone.currentSystemDefault()
+                DynamicIslandWindow(
+                    date = date,
+                    startMillis = window.startDateTime.toInstant(zone).toEpochMilliseconds(),
+                    endMillis = window.endDateTime.toInstant(zone).toEpochMilliseconds()
+                )
+            }
 
         /**
          * 时间串解析：委托引擎（与提醒/自动模式同一套容错口径），
@@ -227,10 +226,10 @@ class DynamicIslandManager(
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
                 return
             } catch (e: SecurityException) {
-                Log.w(TAG, "精确闹钟被拒，降级为非精确调度", e)
+                AppLog.w(TAG, "精确闹钟被拒，降级为非精确调度", e)
             }
         } else {
-            Log.w(TAG, "无精确闹钟权限，使用非精确闹钟调度灵动岛窗口（可能有少量延迟）")
+            AppLog.w(TAG, "无精确闹钟权限，使用非精确闹钟调度灵动岛窗口（可能有少量延迟）")
         }
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi)
     }

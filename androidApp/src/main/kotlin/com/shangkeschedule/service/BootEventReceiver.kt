@@ -3,7 +3,7 @@ package com.shangkeschedule.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.widget.WorkManagerHelper
 
 /**
@@ -27,9 +27,9 @@ class BootEventReceiver : BroadcastReceiver() {
 
         launchAsync(
             tag = "BootEventReceiver",
-            onError = { e -> Log.e("BootEventReceiver", "开机重排程失败", e) }
+            onError = { e -> AppLog.e("BootEventReceiver", "开机重排程失败", e) }
         ) {
-            Log.d("BootEventReceiver", "收到开机广播，重新排程课程提醒与小组件任务...")
+            AppLog.d("BootEventReceiver", "收到开机广播，重新排程课程提醒与小组件任务...")
 
             // 0. 升级迁移（幂等）：清掉旧版请求码区间遗留的闹钟与通知，
             //    避免新旧两套提醒同时在重启后触发

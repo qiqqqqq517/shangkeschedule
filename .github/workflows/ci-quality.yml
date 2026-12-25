@@ -1,0 +1,104 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: 静态门禁与脚本回归
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 设置 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 设置 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 运行全量静态门禁
+        env:
+          PYTHONUTF8: "1"
+        run: python3 scripts/project_checks.py --full
+
+      - name: 运行 Python 门禁与工具单测
+        env:
+          PYTHONUTF8: "1"
+        run: python3 -m unittest discover -s scripts/tests -v
+
+      - name: 运行 Node 适配与知识库单测
+        run: node --test scripts/tests/*.test.cjs
+
+  build-and-test:
+    name: Detekt、三端编译与单元测试
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 设置 JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: 配置 Gradle 缓存
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-ci-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-ci-
+            ${{ runner.os }}-gradle-
+
+      - name: 运行 Detekt 静态代码分析
+        run: |
+          chmod +x ./gradlew
+          ./gradlew detektAll -PuseMirror=false --console=plain --stacktrace
+
+      - name: 三端编译检查（Shared JVM / Desktop / Android Debug）
+        run: |
+          ./gradlew :shared:compileKotlinJvm :desktopApp:compileKotlin :androidApp:assembleDebug \
+            -PuseMirror=false --console=plain --stacktrace
+
+      - name: 运行跨平台与平台单元测试
+        run: |
+          ./gradlew :shared:jvmTest :shared:testAndroidHostTest :androidApp:testDebugUnitTest :desktopApp:test \
+            -PuseMirror=false --console=plain --stacktrace
+
+      - name: 失败时上传测试与 Detekt 报告
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gradle-quality-reports
+          path: |
+            shared/build/reports/tests/
+            androidApp/build/reports/tests/
+            desktopApp/build/reports/tests/
+            shared/build/reports/detekt/
+            androidApp/build/reports/detekt/
+            desktopApp/build/reports/detekt/
+          retention-days: 7
+          if-no-files-found: ignore

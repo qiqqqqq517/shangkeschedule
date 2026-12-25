@@ -21,7 +21,7 @@ CHECKS = {
     "version": ["scripts/check_version_sync.py", "--quiet"],
     "kotlin": ["scripts/check_kotlin_hygiene.py", "--quiet"],
 }
-LOCAL_DIRS = (".trae/", ".zcode/", ".claude/", ".workbuddy/", ".commandcode/", "build_qa/", "tools/")
+LOCAL_DIRS = (".trae/", ".zcode/", ".claude/", ".workbuddy/", ".commandcode/", ".playwright-cli/", ".superpowers/", "build_qa/", "tools/")
 LOCAL_NAMES = {"工作日志.md", "keystore.properties", "local.properties", "google-services.json", "adapter_secrets.properties"}
 SECRET_PATTERNS = [(name, re.compile(pattern)) for name, pattern in [
     ("private-key-block", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
@@ -54,7 +54,14 @@ def affected(path):
     for name, command in CHECKS.items():
         if path in command:
             result.add(name)
-    if path.startswith(("androidApp/src/main/kotlin/", "shared/src/commonMain/kotlin/", "shared/src/androidMain/kotlin/")) and path.endswith(".kt"):
+    if path.startswith((
+        "androidApp/src/main/kotlin/",
+        "desktopApp/src/main/kotlin/",
+        "shared/src/commonMain/kotlin/",
+        "shared/src/androidMain/kotlin/",
+        "shared/src/jvmMain/kotlin/",
+        "shared/src/jvmCommonMain/kotlin/",
+    )) and path.endswith(".kt"):
         result.add("kotlin")
     if path.startswith("shared/src/commonMain/kotlin/") and path.endswith(".kt"):
         result.update(("a11y", "font"))

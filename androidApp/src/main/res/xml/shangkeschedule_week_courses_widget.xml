@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 「周课程」小组件元数据（v4.67.0，C3）：4x3 起步，可横向/纵向拉伸（列表型组件越高越好）。 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="s"
     android:initialLayout="@layout/widget_loading_placeholder"
     android:minHeight="180dp"
     android:label="@string/widget_name_week_courses"

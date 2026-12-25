@@ -1,7 +1,7 @@
 package com.shangkeschedule.service.notification.schedule
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.WidgetRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import org.koin.android.annotation.KoinWorker
 
 /**
@@ -37,31 +38,28 @@ class NotificationSyncWorker(
             appSettingsRepository = appSettingsRepository,
             widgetRepository = widgetRepository
         )
-        return try {
+        return runSuspendCatching {
             val summary = scheduler.reschedule()
-            if (summary.readFailed) {
-                // 读库失败：已保留旧排程，retry 让 WorkManager 按退避策略重试
-                Log.w(TAG, "排程读库失败，稍后重试")
-                return Result.retry()
+            when {
+                summary.readFailed -> {
+                    AppLog.w(TAG, "排程读库失败，稍后重试")
+                    Result.retry()
+                }
+                summary.failedStrategies > 0 -> {
+                    AppLog.w(TAG, "有 ${summary.failedStrategies} 个策略排程失败，稍后重试补齐")
+                    Result.retry()
+                }
+                else -> {
+                    AppLog.d(
+                        TAG,
+                        "排程完成：课程提醒 ${summary.reminderCount} 条、自动模式 ${summary.autoModeCount} 条、" +
+                            "早八 ${summary.morningAlarmResult}"
+                    )
+                    Result.success()
+                }
             }
-            if (summary.failedStrategies > 0) {
-                // 局部策略抛异常：编排层已让其余策略照排（不再整轮中断），但这一轮是
-                // 「残缺」的 —— 已 cancelAll，缺的那部分没有闹钟。走同一条退避重试。
-                Log.w(TAG, "有 ${summary.failedStrategies} 个策略排程失败，稍后重试补齐")
-                return Result.retry()
-            }
-            Log.d(
-                TAG,
-                "排程完成：课程提醒 ${summary.reminderCount} 条、自动模式 ${summary.autoModeCount} 条、" +
-                    "早八 ${summary.morningAlarmResult}"
-            )
-            Result.success()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            // Worker 被 REPLACE 打断：透传取消，不当作失败
-            throw e
-        } catch (e: Exception) {
-            // 瞬态失败（数据源未就绪等）→ retry；已保留旧排程，不会造成提醒真空
-            Log.e(TAG, "通知排程失败", e)
+        }.getOrElse { e ->
+            AppLog.e(TAG, "通知排程失败", e)
             Result.retry()
         }
     }

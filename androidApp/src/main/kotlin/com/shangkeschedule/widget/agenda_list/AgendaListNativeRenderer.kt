@@ -32,6 +32,8 @@ import java.util.Locale
  */
 object AgendaListNativeRenderer {
 
+    private const val TIME_PREFIX_LEN = 5
+
     fun render(
         context: Context,
         snapshot: WidgetSnapshot,
@@ -76,7 +78,7 @@ object AgendaListNativeRenderer {
         )
         rv.setTextViewText(
             R.id.tv_header_count_summary,
-            context.getString(R.string.widget_agenda_count, agenda.size)
+            context.resources.getQuantityString(R.plurals.widget_agenda_count, agenda.size, agenda.size)
         )
         rv.setViewVisibility(R.id.container_courses, View.VISIBLE)
 
@@ -90,7 +92,7 @@ object AgendaListNativeRenderer {
                     if (event.is_all_day || event.start_time.isBlank()) {
                         context.getString(R.string.widget_agenda_all_day)
                     } else {
-                        event.start_time.take(5)
+                        event.start_time.take(TIME_PREFIX_LEN)
                     }
                 )
                 setTextViewText(R.id.tv_agenda_title, event.title)

@@ -3,7 +3,7 @@ package com.shangkeschedule.service.notification.notify
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.shangkeschedule.MainActivity
@@ -29,7 +29,7 @@ object MorningAlarmNotifier {
 
     fun postFallback(context: Context, title: String, courseName: String, startTime: String) {
         if (!NotificationPermission.canPost(context)) {
-            Log.w(TAG, "通知权限未授予，早八降级提醒无法投递")
+            AppLog.w(TAG, "通知权限未授予，早八降级提醒无法投递")
             return
         }
         runCatching {
@@ -49,8 +49,8 @@ object MorningAlarmNotifier {
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent(context))
                 .build()
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-        }.onFailure { Log.e(TAG, "投递早八降级提醒失败", it) }
+            NotificationPermission.postSafely(context, NOTIFICATION_ID, notification, TAG)
+        }.onFailure { AppLog.e(TAG, "投递早八降级提醒失败", it) }
     }
 
     private fun contentIntent(context: Context): PendingIntent = PendingIntent.getActivity(

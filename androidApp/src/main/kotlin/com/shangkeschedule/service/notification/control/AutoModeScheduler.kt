@@ -2,7 +2,7 @@ package com.shangkeschedule.service.notification.control
 
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.data.db.widget.WidgetCourse
 import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.model.AutoControlMode

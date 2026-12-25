@@ -2,7 +2,6 @@ package com.shangkeschedule.ui.schoolselection.web
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
-import android.util.Log
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -21,6 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.shangkeschedule.tool.AppLog
 
 actual val isDesktopPlatform: Boolean = false
 
@@ -116,7 +116,7 @@ class NativeBridge(private val handler: WebBridgeHandler) {
         // P1-12：保留通信日志（便于排查「点击导入无反应」类问题），但**只记元数据**，
         // 绝不打印整条消息 —— 原实现把含课表数据、提示原文、报错栈与 URL 的完整 JSON
         // 写进 logcat，属隐私泄露。
-        Log.d(
+        AppLog.d(
             "ShangKeBridge",
             "postMessage: action=${bridgeActionOf(jsonMessage)}, len=${jsonMessage.length}"
         )

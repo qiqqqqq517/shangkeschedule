@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.koin.compiler)
+    alias(libs.plugins.detekt)
 }
 
 kotlin {
@@ -89,6 +90,15 @@ android {
         generateLocaleConfig = true
         localeFilters += listOf("zh", "zh-rCN", "zh-rTW", "en")
     }
+
+    lint {
+        // 第三方库版本由 gradle/libs.versions.toml 统一规划升级，不在常规 Lint 中作为缺陷刷屏。
+        disable += setOf(
+            "NewerVersionAvailable",
+            "GradleDependency",
+            "AndroidGradlePluginVersion",
+        )
+    }
 }
 
 dependencies {
@@ -117,7 +127,7 @@ dependencies {
     implementation(libs.koin.compose.viewmodel)
     implementation(libs.koin.annotations)
     testImplementation(libs.junit)
-    testImplementation("org.robolectric:robolectric:4.12.2")
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     debugImplementation(libs.compose.ui.tooling)
@@ -173,4 +183,26 @@ gradle.taskGraph.whenReady {
                 "  CI 构建：请通过 -Pandroid.injected.signing.store.file=... 等参数注入签名。"
         )
     }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    parallel = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = layout.projectDirectory.file("detekt-baseline.xml")
+    basePath = rootProject.layout.projectDirectory
+}
+
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+    exclude("**/build/**", "**/generated/**")
+    reports {
+        html.required.set(true)
+        sarif.required.set(true)
+        checkstyle.required.set(false)
+        markdown.required.set(false)
+    }
+}
+
+tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+    exclude("**/build/**", "**/generated/**")
 }

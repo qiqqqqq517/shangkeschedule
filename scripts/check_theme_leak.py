@@ -92,7 +92,7 @@ IDENTITY_REVIEWED = {
     # 4) 枚举遍历 / 数据模型 / 参数透传
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/settings/appearance/AppearanceSettingsScreen.kt", "AppearancePresetSelector", "AppThemePreset.", "AppThemePreset.entries.forEach { preset ->"): 1,
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", "ThemeShareUiState", "AppThemePreset.", "val preset: AppThemePreset = AppThemePreset.default,"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", "apply", "AppThemePreset.", "appSettingsRepository.updateThemePreset(AppThemePreset.fromString(content.preset))"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/share/ThemeShareViewModel.kt", "applyThemeContentAtomically", "AppThemePreset.", "appSettingsRepository.updateThemePreset(AppThemePreset.fromString(content.preset))"): 1,
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayScheduleScreen", "LocalThemePreset", "val themePreset = LocalThemePreset.current"): 1,
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "LocalThemePreset", "val themePreset = presetOverride ?: LocalThemePreset.current"): 1,
 }

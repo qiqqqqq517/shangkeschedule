@@ -12,9 +12,8 @@ class IcsParseTest {
         }.bufferedReader(Charsets.UTF_8).use { it.readText() }
         val result = UniversalScheduleParser.parseAuto(content)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "expected success but got: $result")
-        val success = result as UniversalScheduleParser.ParseResult.Success
-        assertEquals("ICS日历", success.format)
-        val courses = success.model.courses
+        assertEquals("ICS日历", result.format)
+        val courses = result.model.courses
         assertEquals(26, courses.size, "课程条数")
 
         // 形势与政策Ⅶ：周一 1-2 节，周4-5，阳明楼0106，文林
@@ -73,8 +72,7 @@ class IcsParseTest {
         """.trimIndent()
         val result = UniversalScheduleParser.parseAuto(oldIcs)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "expected success but got: $result")
-        val success = result as UniversalScheduleParser.ParseResult.Success
-        val courses = success.model.courses
+        val courses = result.model.courses
         assertEquals(2, courses.size)
         // 高等数学：周一，8:00 -> 1-2 节，16周
         val math = courses.first { it.name == "高等数学" }
@@ -116,7 +114,7 @@ class IcsParseTest {
 
         val result = UniversalScheduleParser.parseAuto(ics)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "got: $result")
-        val courses = (result as UniversalScheduleParser.ParseResult.Success).model.courses
+        val courses = result.model.courses
         assertEquals(1, courses.size)
         // 折行展开后是完整课名；未展开时只会得到「大学生心理健」
         assertEquals("大学生心理健康教育", courses.first().name)
@@ -143,7 +141,7 @@ class IcsParseTest {
 
         val result = UniversalScheduleParser.parseAuto(ics)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "got: $result")
-        val name = (result as UniversalScheduleParser.ParseResult.Success).model.courses.first().name
+        val name = result.model.courses.first().name
         // 期望：字面反斜杠 + 字母 n；错误实现会给出带换行的「实验\n记录」
         assertEquals("实验\\n记录", name)
         assertTrue(!name.contains('\n'), "不得把 \\\\n 解码成换行，实际 = $name")
@@ -169,7 +167,7 @@ class IcsParseTest {
 
         val result = UniversalScheduleParser.parseAuto(ics)
         assertTrue(result is UniversalScheduleParser.ParseResult.Success, "got: $result")
-        val name = (result as UniversalScheduleParser.ParseResult.Success).model.courses.first().name
+        val name = result.model.courses.first().name
         assertEquals("高等数学 A", name)
     }
 }

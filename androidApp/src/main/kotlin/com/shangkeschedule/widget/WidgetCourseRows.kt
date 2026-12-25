@@ -23,6 +23,9 @@ import java.util.Locale
  * 强行统一会改变组件外观。
  */
 
+/** 时间串 `HH:mm` 截断长度。 */
+private const val TIME_PREFIX_LEN = 5
+
 /** 当前周次；`<= 0` 视为「假期 / 未开学」。六个课程类 Renderer 的统一口径。 */
 internal fun WidgetSnapshot.currentWeekOrNull(): Int? =
     if (current_week <= 0) null else current_week
@@ -67,7 +70,10 @@ internal fun commonCourseRow(
 ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_item_course_common).apply {
     setTextViewText(R.id.tv_course_name, course.name)
     setTextViewText(R.id.tv_course_position, course.position)
-    setTextViewText(R.id.tv_course_time, "${course.start_time.take(5)}-${course.end_time.take(5)}")
+    setTextViewText(
+        R.id.tv_course_time,
+        "${course.start_time.take(TIME_PREFIX_LEN)}-${course.end_time.take(TIME_PREFIX_LEN)}"
+    )
     // 按空间放大 + 按字数自适应（v4.61.0，见 WidgetTextScale）
     setTextViewTextSize(R.id.tv_course_name, TypedValue.COMPLEX_UNIT_SP, courseNameSizeSp(space))
     val metaSp = rowMetaSizeSp(space)
@@ -125,8 +131,8 @@ internal fun courseListRow(
 ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_item_course_list_node).apply {
     setTextViewText(R.id.tv_course_name, course.name)
     setTextViewText(R.id.tv_course_position, course.position)
-    setTextViewText(R.id.tv_course_start_time, course.start_time.take(5))
-    setTextViewText(R.id.tv_course_end_time, course.end_time.take(5))
+    setTextViewText(R.id.tv_course_start_time, course.start_time.take(TIME_PREFIX_LEN))
+    setTextViewText(R.id.tv_course_end_time, course.end_time.take(TIME_PREFIX_LEN))
     // 按空间放大 + 按字数自适应（v4.61.0，见 WidgetTextScale）
     setTextViewTextSize(R.id.tv_course_name, TypedValue.COMPLEX_UNIT_SP, courseNameSizeSp(space))
     val metaSp = rowMetaSizeSp(space)
@@ -151,7 +157,7 @@ internal fun weekCourseRow(
     today: LocalDate = LocalDate.now()
 ): RemoteViews = RemoteViews(context.packageName, R.layout.widget_item_week_course_node).apply {
     setTextViewText(R.id.tv_week_day, dayLabel(context, course.date, today))
-    setTextViewText(R.id.tv_week_time, course.start_time.take(5))
+    setTextViewText(R.id.tv_week_time, course.start_time.take(TIME_PREFIX_LEN))
     setTextViewText(R.id.tv_week_name, course.name)
     setTextViewText(R.id.tv_week_position, course.position)
     setTextViewTextSize(R.id.tv_week_name, TypedValue.COMPLEX_UNIT_SP, courseNameSizeSp(space))

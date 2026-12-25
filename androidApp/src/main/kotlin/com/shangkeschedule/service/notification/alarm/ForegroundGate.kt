@@ -2,7 +2,7 @@ package com.shangkeschedule.service.notification.alarm
 
 import android.app.ActivityManager
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 
 /**
  * 「本应用当前是否处于前台可见态」判定。
@@ -48,7 +48,7 @@ internal object ForegroundGate {
         val info = ActivityManager.RunningAppProcessInfo()
         ActivityManager.getMyMemoryState(info)
         val visible = info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-        Log.d(TAG, "importance=${info.importance} → 前台可见=$visible")
+        AppLog.d(TAG, "importance=${info.importance} → 前台可见=$visible")
         visible
     }.getOrDefault(false)
 }

@@ -132,6 +132,35 @@ class UpdateCheckLogicTest {
         assertEquals(next, result.manifest)
     }
 
+    @Test
+    fun rejectsNonHttpsDownloadUrlAndClearsInvalidReleaseNotesUrl() {
+        val badDownloadUrls = listOf(
+            "javascript:alert(1)",
+            "http://pan.quark.cn/s/02947cbc1d4e",
+            "file:///sdcard/app.apk",
+            "intent://download",
+            "https://no-dot-host/app",
+        )
+        for (url in badDownloadUrls) {
+            val manifest = UpdateManifest(versionCode = 420, versionName = "4.66.0", downloadUrl = url)
+            assertEquals(
+                UpdateCheckResult.Failed(UpdateFailureKind.INCOMPLETE),
+                evaluateUpdateManifest(419, "4.65.0", manifest),
+                "非法下载地址必须拦截：$url",
+            )
+        }
+
+        val badNotesManifest = UpdateManifest(
+            versionCode = 420,
+            versionName = "4.66.0",
+            downloadUrl = "https://pan.quark.cn/s/02947cbc1d4e",
+            releaseNotesUrl = "javascript:alert(1)",
+        )
+        val result = evaluateUpdateManifest(419, "4.65.0", badNotesManifest)
+        assertTrue(result is UpdateCheckResult.UpdateAvailable)
+        assertEquals("", result.manifest.releaseNotesUrl)
+    }
+
     // --- 官网 version.json 配置体检（防止发版漏更新）---
 
     @Test

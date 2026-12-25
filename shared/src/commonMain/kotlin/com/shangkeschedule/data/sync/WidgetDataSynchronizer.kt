@@ -81,7 +81,7 @@ class WidgetDataSynchronizer(
      * 截断「拨动无关开关 → widget 全量重写 + 101 闹钟重排 + 4 组件重绘」的放大链。
      * 发射值为「本次是否实际写库」，供 startSync 过滤无变化的完成信号。
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private val syncFlow: Flow<Boolean> = appSettingsRepository.getAppSettings()
         .map { SyncSource(it.currentCourseTableId, it.skippedDates) }
         .distinctUntilChanged()
@@ -102,6 +102,8 @@ class WidgetDataSynchronizer(
                 flowOf(SyncFrame(source, null, emptyList(), TimeSlotSchedule(null, emptyList(), emptyList())))
             }
         }
+        // 在耗时重算与写库之前先防抖，避免批量编辑课程/时段/跳过日时逐帧全量重写 Widget 库。
+        .debounce(SYNC_INPUT_DEBOUNCE_MS)
         .map { frame ->
             if (frame.config != null) {
                 performSync(frame.source.skippedDates, frame.config, frame.coursesWithWeeks, frame.timeSlots)
@@ -134,28 +136,9 @@ class WidgetDataSynchronizer(
         if (!isStarted.compareAndSet(false, true)) return
 
         // 1. 监听课表数据与小组件所需数据的实时变更（快照无变化时不广播，v3.54.0）
+        // 注：通知/自动化设置变更由平台侧 SyncManager 统一监听并触发重排，避免双重并发排程与多余的小组件重绘。
         syncFlow
             .changedSnapshotNotifications()
-            .onEach {
-                _syncCompletedChannel.trySend(Unit)
-            }
-            .launchIn(scope)
-
-        // 2. 监听通知/自动化配置变更，同样触发同步通知（以便各平台调度 WorkManager/系统闹钟/DND 任务）
-        //
-        // 注意：这里必须包含**所有会改变调度结果的设置字段**，否则用户改了却不触发重排。
-        // v3.72.0 新增早八闹钟两字段（开关 + 提前量），遗漏会导致「改了提前量但闹钟不变」。
-        appSettingsRepository.getAppSettings()
-            .map { settings ->
-                Quintuple(
-                    settings.reminderEnabled to settings.remindBeforeMinutes,
-                    settings.autoModeEnabled to settings.autoControlMode,
-                    settings.compatWearableSync,
-                    settings.dynamicIslandEnabled,
-                    Triple(settings.morningAlarmEnabled, settings.morningAlarmLeadMinutes, settings.morningAlarmWeeklyRevision)
-                )
-            }
-            .distinctUntilChanged()
             .onEach {
                 _syncCompletedChannel.trySend(Unit)
             }
@@ -171,18 +154,6 @@ class WidgetDataSynchronizer(
         val config: CourseTableConfig?,
         val coursesWithWeeks: List<CourseWithWeeks>,
         val timeSlots: TimeSlotSchedule
-    )
-
-    /** 四元组辅助数据类，用于 combine 操作符传递多路数据 */
-    private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
-
-    /** 五元组：通知/自动化调度源键（课程提醒、自动模式、穿戴兼容、灵动岛、早八闹钟）。 */
-    private data class Quintuple<A, B, C, D, E>(
-        val first: A,
-        val second: B,
-        val third: C,
-        val fourth: D,
-        val fifth: E
     )
 
     /**
@@ -303,6 +274,8 @@ class WidgetDataSynchronizer(
     }
 
 }
+
+private const val SYNC_INPUT_DEBOUNCE_MS = 300L
 
 @OptIn(FlowPreview::class)
 internal fun Flow<Boolean>.changedSnapshotNotifications(): Flow<Boolean> =

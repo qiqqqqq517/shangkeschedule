@@ -1,7 +1,7 @@
 package com.shangkeschedule.data.sync
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -21,9 +21,9 @@ import com.shangkeschedule.service.notification.alarm.ForegroundGate
 import com.shangkeschedule.service.notification.schedule.NotificationScheduler
 import com.shangkeschedule.service.notification.schedule.NotificationSyncWorker
 import com.shangkeschedule.tool.appCoroutineExceptionHandler
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.widget.WorkManagerHelper
 import com.shangkeschedule.widget.updateAllWidgets
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -76,7 +76,7 @@ class SyncManager(
     init {
         // 0. App 启动即锚定小组件周期任务与每日零点自愈
         runCatching { WorkManagerHelper.schedulePeriodicWork(appContext) }
-            .onFailure { Log.e(TAG, "锚定小组件周期任务失败", it) }
+            .onFailure { AppLog.e(TAG, "锚定小组件周期任务失败", it) }
 
         // 0.1 WebDAV 自动同步开关
         apiConfigRepository.webDavAutoSyncEnabledFlow
@@ -101,10 +101,10 @@ class SyncManager(
             }
             .launchIn(scope)
 
-        // 1. 监听 KMP 共享层的同步完成信号（含课表变更与通知/自动化设置变更）
+        // 1. 监听 KMP 共享层的课表/快照同步完成信号
         widgetDataSynchronizer.syncCompletedFlow
             .onEach {
-                Log.d(TAG, "收到共享层同步完成通知，正在调度通知排程与刷新小组件...")
+                AppLog.d(TAG, "收到共享层同步完成通知，正在调度通知排程与刷新小组件...")
                 triggerNotificationSync()
                 updateAllWidgets(appContext)
                 scheduleWebDavAutoSyncIfEnabled()
@@ -116,7 +116,7 @@ class SyncManager(
             .distinctUntilChanged()
             .debounce(800.milliseconds)
             .onEach {
-                Log.d(TAG, "收到样式更改通知，正在刷新小组件...")
+                AppLog.d(TAG, "收到样式更改通知，正在刷新小组件...")
                 updateAllWidgets(appContext)
                 scheduleWebDavAutoSyncIfEnabled()
             }
@@ -146,6 +146,7 @@ class SyncManager(
                     remindBeforeMinutes = settings.remindBeforeMinutes,
                     autoModeEnabled = settings.autoModeEnabled,
                     autoControlMode = settings.autoControlMode,
+                    compatWearableSync = settings.compatWearableSync,
                     dynamicIslandEnabled = settings.dynamicIslandEnabled,
                     morningAlarmEnabled = settings.morningAlarmEnabled,
                     morningAlarmLeadMinutes = settings.morningAlarmLeadMinutes,
@@ -156,7 +157,7 @@ class SyncManager(
             }
             .distinctUntilChanged()
             .onEach {
-                Log.d(TAG, "收到通知/自动化设置变更，正在重排闹钟...")
+                AppLog.d(TAG, "收到通知/自动化设置变更，正在重排闹钟...")
                 triggerNotificationSync()
             }
             .launchIn(scope)
@@ -196,7 +197,7 @@ class SyncManager(
                 .launchIn(scope)
         }
 
-        Log.d(TAG, "Android 平台同步调度器初始化完毕。")
+        AppLog.d(TAG, "Android 平台同步调度器初始化完毕。")
     }
 
     /**
@@ -219,32 +220,27 @@ class SyncManager(
     private fun triggerNotificationSync() {
         if (ForegroundGate.isAppVisible(appContext)) {
             scope.launch {
-                try {
+                runSuspendCatching {
                     val scheduler = NotificationScheduler(
                         context = appContext,
                         appSettingsRepository = appSettingsRepository,
                         widgetRepository = widgetRepository
                     )
                     val summary = scheduler.reschedule()
-                    Log.d(
+                    AppLog.d(
                         TAG,
                         "前台内联排程完成：课程提醒 ${summary.reminderCount} 条、" +
                             "自动模式 ${summary.autoModeCount} 条、早八 ${summary.morningAlarmResult}"
                     )
-                    // R41-09：内联路径的策略级失败同样必须有自愈出口；
-                    // catch 分支已经会转交 Worker，但「没抛异常、只是某个策略失败」这条路
-                    // 此前直接走掉 ⇒ 缺的那部分闹钟永远补不回来。
                     if (summary.needsRetry) {
-                        Log.w(
+                        AppLog.w(
                             TAG,
                             "前台内联排程有 ${summary.failedStrategies} 个策略失败，转交 Worker 补齐"
                         )
                         enqueueNotificationSyncWork()
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "前台内联排程失败，转交 Worker 兜底", e)
+                }.onFailure { e ->
+                    AppLog.e(TAG, "前台内联排程失败，转交 Worker 兜底", e)
                     enqueueNotificationSyncWork()
                 }
             }
@@ -272,7 +268,7 @@ class SyncManager(
     /**
      * 「影响闹钟排程的设置」签名。
      *
-     * 只有这 9 个字段变化才值得重排；课表内容、主题、备份、假期等由其它链路负责。
+     * 只有这 11 个字段变化才值得重排；课表内容、主题、备份、假期等由其它链路负责。
      *
      * 后两个（「下一节课常驻通知」「考试倒计时提醒」）与课程提醒共用同一次重排：
      * 拨动开关的那一刻就投递/撤下通知，不必等下一次应用启动。
@@ -282,6 +278,7 @@ class SyncManager(
         val remindBeforeMinutes: Int,
         val autoModeEnabled: Boolean,
         val autoControlMode: AutoControlMode,
+        val compatWearableSync: Boolean,
         val dynamicIslandEnabled: Boolean,
         val morningAlarmEnabled: Boolean,
         val morningAlarmLeadMinutes: Int,

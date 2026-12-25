@@ -1,7 +1,7 @@
 package com.shangkeschedule.service.notification.morning
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.model.MorningAlarmMode
 import com.shangkeschedule.data.repository.AppSettingsRepository
@@ -10,7 +10,7 @@ import com.shangkeschedule.notification.morning.MorningAlarmSyncGate
 import com.shangkeschedule.notification.morning.WeeklyAlarmConfirmationStore
 import com.shangkeschedule.notification.morning.weeklyConfirmationRevision
 import com.shangkeschedule.notification.plan.MorningAlarmSemesterProjection
-import kotlinx.coroutines.CancellationException
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -58,8 +58,11 @@ internal class MorningAlarmCoordinator(
     ): Outcome<T> = evaluate(settings, now, false, true, action)
 
     /** 仅检查风险，不改写系统闹钟或清除其他调度状态。 */
-    suspend fun inspectRisk(settings: AppSettingsModel, now: LocalDateTime, sourceUnavailable: Boolean = false): Outcome<Unit> =
-        evaluate(settings, now, sourceUnavailable, false) { }
+    suspend fun inspectRisk(
+        settings: AppSettingsModel,
+        now: LocalDateTime,
+        sourceUnavailable: Boolean = false
+    ): Outcome<Unit> = evaluate(settings, now, sourceUnavailable, false) { }
 
     private suspend fun <T> evaluate(
         settings: AppSettingsModel,
@@ -68,27 +71,20 @@ internal class MorningAlarmCoordinator(
         clearResolvedNotice: Boolean,
         action: (AppSettingsModel) -> T
     ): Outcome<T> = withContext(Dispatchers.IO) {
-        val projection = if (!sourceUnavailable && settings.morningAlarmEnabled && settings.morningAlarmMode == MorningAlarmMode.HYBRID_WEEKLY) {
+        val shouldReadProjection = !sourceUnavailable &&
+            settings.morningAlarmEnabled &&
+            settings.morningAlarmMode == MorningAlarmMode.HYBRID_WEEKLY
+        val projection = if (shouldReadProjection) {
             semesterRepository.read(now.date, settings.morningAlarmLeadMinutes)
-        } else MorningAlarmSemesterProjection.Result.incomplete()
+        } else {
+            MorningAlarmSemesterProjection.Result.incomplete()
+        }
         val store = WeeklyAlarmConfirmationStore(context)
         val outcome: Outcome<T> = MorningAlarmSyncGate.run locked@{
-            // 不能只检查 marker：一轮完整核对可能在投影读取期间开始并结束。
-            //
-            // 这里的 runBlocking **不是坏味道，不能删**：本块要同时满足两个约束——
-            // ① `MorningAlarmSyncGate` 是 `synchronized`（线程级监视器），锁内不能挂起
-            //   （跨挂起点恢复可能换线程，退出时抛 IllegalMonitorStateException）；
-            // ② 同一把锁又被 `Writer.sync` / 排程入口共享，换成 Mutex 会与 synchronized
-            //   嵌套（Writer 里 `SyncGate.run` → 决策再进锁）造成自死锁。
-            // 故在 IO 线程里用 runBlocking 桥接这一次冷读设置。它已是阻塞 IO 语境，
-            // 阻塞成本可接受；外层 withContext(Dispatchers.IO) 保证不会占住主线程。
-            // CancellationException 仍在此显式透传，取消语义不受影响。
-            val current = try {
-                runBlocking { settingsRepository.getAppSettingsOnce() }
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (error: Exception) {
-                Log.w(TAG, "无法复核早八设置，本轮跳过", error)
+            val current = runBlocking {
+                runSuspendCatching { settingsRepository.getAppSettingsOnce() }
+            }.getOrElse { error ->
+                AppLog.w(TAG, "无法复核早八设置，本轮跳过", error)
                 return@locked Outcome.Unavailable
             }
             if (!MorningAlarmReviewDecision.sameSettings(settings, current)) return@locked Outcome.Stale
@@ -104,7 +100,7 @@ internal class MorningAlarmCoordinator(
             val revision = weeklyConfirmationRevision(context, current.morningAlarmWeeklyRevision)
             val confirmed = revision?.let { store.confirmedFor(it, current.morningAlarmWeeklyTimes) }.orEmpty()
             if (MorningAlarmReviewDecision.requiresReview(current, confirmed, projection)) {
-                if (!store.beginReview()) Log.e(TAG, "无法持久化早八核对标记，本轮仍暂停写入")
+                if (!store.beginReview()) AppLog.e(TAG, "无法持久化早八核对标记，本轮仍暂停写入")
                 MorningAlarmReviewNotifier.post(context)
                 return@locked Outcome.ReviewRequired
             }

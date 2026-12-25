@@ -7,6 +7,7 @@ import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.CourseConversionRepository
 import com.shangkeschedule.data.repository.CurriculumRepository
 import com.shangkeschedule.data.repository.GradeRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -153,9 +154,12 @@ internal fun createWebViewBridgeHandler(
     courseConversionRepository = courseConversionRepository,
     onTaskCompleted = {
         coroutineScope.launch {
+            val semesterStartSet = runSuspendCatching {
+                courseConversionRepository.isSemesterStartDateSet()
+            }.getOrDefault(false)
             when (getImportRunState()) {
                 is ImportRunState.Succeeded -> {
-                    if (courseConversionRepository.isSemesterStartDateSet()) {
+                    if (semesterStartSet) {
                         onNavigateSchedule()
                     } else {
                         onNavigateSemesterSettings()
@@ -164,7 +168,7 @@ internal fun createWebViewBridgeHandler(
                 }
                 is ImportRunState.Failed -> Unit
                 else -> {
-                    if (courseConversionRepository.isSemesterStartDateSet()) {
+                    if (semesterStartSet) {
                         onNavigateSchedule()
                     } else {
                         onNavigateSemesterSettings()

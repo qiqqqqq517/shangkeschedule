@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.koin.compiler)
+    alias(libs.plugins.detekt)
 }
 
 kotlin {
@@ -132,11 +133,19 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "ShangKeSchedule"
-            linux {
-                packageName = "shangkeschedule"
-            }
             // 版本单源：取自上方 appVersionName，见文件顶部派生逻辑。
             packageVersion = appVersionName
+            val iconsDir = project.file("src/main/resources/icons")
+            windows {
+                iconFile.set(iconsDir.resolve("app_icon.ico"))
+            }
+            macOS {
+                iconFile.set(iconsDir.resolve("app_icon.icns"))
+            }
+            linux {
+                packageName = "shangkeschedule"
+                iconFile.set(iconsDir.resolve("app_icon.png"))
+            }
         }
     }
 }
@@ -150,4 +159,26 @@ afterEvaluate {
             mainClass.set(previewMainClass)
         }
     }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    parallel = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = layout.projectDirectory.file("detekt-baseline.xml")
+    basePath = rootProject.layout.projectDirectory
+}
+
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+    exclude("**/build/**", "**/generated/**")
+    reports {
+        html.required.set(true)
+        sarif.required.set(true)
+        checkstyle.required.set(false)
+        markdown.required.set(false)
+    }
+}
+
+tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+    exclude("**/build/**", "**/generated/**")
 }

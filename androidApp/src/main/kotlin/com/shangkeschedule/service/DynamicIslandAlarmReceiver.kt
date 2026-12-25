@@ -3,7 +3,7 @@ package com.shangkeschedule.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -44,13 +44,13 @@ class DynamicIslandAlarmReceiver : BroadcastReceiver(), KoinComponent {
                 if (DynamicIslandService.isRunning &&
                     now - lastStartHandledAt.get() < START_DEBOUNCE_MS
                 ) {
-                    Log.d(TAG, "窗口开始闹钟重复投递（服务已在运行），忽略本次")
+                    AppLog.d(TAG, "窗口开始闹钟重复投递（服务已在运行），忽略本次")
                     return
                 }
                 lastStartHandledAt.set(now)
                 launchAsync(
                     tag = TAG,
-                    onError = { e -> Log.e(TAG, "窗口开始同步失败", e) }
+                    onError = { e -> AppLog.e(TAG, "窗口开始同步失败", e) }
                 ) {
                     // sync 内部会再次校验设置、权限与时间窗口，确实在窗口内才启动
                     dynamicIslandManager.sync()
@@ -60,7 +60,7 @@ class DynamicIslandAlarmReceiver : BroadcastReceiver(), KoinComponent {
                 DynamicIslandService.stop(ctx)
                 launchAsync(
                     tag = TAG,
-                    onError = { e -> Log.e(TAG, "窗口结束排程失败", e) }
+                    onError = { e -> AppLog.e(TAG, "窗口结束排程失败", e) }
                 ) {
                     // 跨天兜底：为下一个未来窗口排程闹钟
                     dynamicIslandManager.scheduleNextWindow()

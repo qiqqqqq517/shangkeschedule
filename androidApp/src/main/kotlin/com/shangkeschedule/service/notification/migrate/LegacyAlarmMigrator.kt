@@ -5,7 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.content.edit
 import com.shangkeschedule.service.PermissionNoticeNotifier
 
@@ -56,12 +56,12 @@ object LegacyAlarmMigrator {
             clearLegacyPrefs(context)
 
             prefs.edit { putBoolean(KEY_MIGRATED, true) }
-            Log.i(
+            AppLog.i(
                 TAG,
                 "旧版通知迁移完成：注销 $clearedAlarms 个旧闹钟、$clearedNotifications 条旧通知"
             )
             true
-        }.onFailure { Log.e(TAG, "旧版通知迁移失败（不影响新排程）", it) }.getOrDefault(false)
+        }.onFailure { AppLog.e(TAG, "旧版通知迁移失败（不影响新排程）", it) }.getOrDefault(false)
     }
 
     /**
@@ -73,8 +73,9 @@ object LegacyAlarmMigrator {
      * 避免直接依赖一个计划移除的类。
      */
     private fun clearLegacyAlarms(context: Context): Int {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return 0
-        val legacyReceiver = resolveLegacyReceiver(context) ?: return 0
+        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        val legacyReceiver = if (am != null) resolveLegacyReceiver() else null
+        if (am == null || legacyReceiver == null) return 0
         var cleared = 0
         for (requestCode in LEGACY_SLOT_RANGE) {
             val intent = Intent().apply {
@@ -97,7 +98,7 @@ object LegacyAlarmMigrator {
     }
 
     /** 旧接收器是否仍在（冻结期内）。缺失则说明已彻底移除，无需清理闹钟。 */
-    private fun resolveLegacyReceiver(context: Context): String? {
+    private fun resolveLegacyReceiver(): String? {
         val candidate = "com.shangkeschedule.service.CourseAlarmReceiver"
         return runCatching {
             Class.forName(candidate)
@@ -135,6 +136,6 @@ object LegacyAlarmMigrator {
         runCatching {
             context.getSharedPreferences(LEGACY_ALARM_IDS_PREFS, Context.MODE_PRIVATE)
                 .edit { clear() }
-        }.onFailure { Log.w(TAG, "清理旧闹钟登记簿失败", it) }
+        }.onFailure { AppLog.w(TAG, "清理旧闹钟登记簿失败", it) }
     }
 }

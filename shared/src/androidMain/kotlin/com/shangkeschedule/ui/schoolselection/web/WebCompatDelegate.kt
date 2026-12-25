@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.http.SslError
 import android.os.Message
-import android.util.Log
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.JsPromptResult
@@ -18,6 +17,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.ui.components.ToastManager
 
 /**
@@ -33,6 +33,7 @@ class WebCompatDelegate(private val webView: WebView) {
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            @Suppress("DEPRECATION")
             databaseEnabled = true
             // 本 WebView 只加载 http(s) 教务页面，file:// 相关开关纯属多余攻击面：
             // allowUniversalAccessFromFileURLs / allowFileAccessFromFileURLs 均已 deprecated，
@@ -88,13 +89,20 @@ class WebCompatDelegate(private val webView: WebView) {
         isDesktopModeProvider: () -> Boolean,
         onLoadError: (String) -> Unit
     ): WebViewClient {
+        var pendingMainFrameHost: String? = null
         return object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                if (request?.isForMainFrame == true) {
+                    pendingMainFrameHost = request.url?.host?.lowercase()
+                }
                 return original.shouldOverrideUrlLoading(view, request)
             }
 
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                 if (request != null) {
+                    if (request.isForMainFrame) {
+                        pendingMainFrameHost = request.url?.host?.lowercase()
+                    }
                     val currentDesktopMode = isDesktopModeProvider()
                     val interceptedResponse = requestInterceptor.intercept(request, currentDesktopMode)
                     if (interceptedResponse != null) {
@@ -105,6 +113,7 @@ class WebCompatDelegate(private val webView: WebView) {
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                pendingMainFrameHost = hostOfUrl(url) ?: pendingMainFrameHost
                 original.onPageStarted(view, url, favicon)
                 view?.let { wv ->
                     // 早期注入 JS_INTERCEPT_POST 拦截网络请求
@@ -126,17 +135,14 @@ class WebCompatDelegate(private val webView: WebView) {
             }
 
             override fun onReceivedSslError(v: WebView?, h: SslErrorHandler?, e: SslError?) {
-                // 仅当失败请求与主框架同主机时才提示全屏错误页：
-                // 页面内子资源（统计脚本、外链图片）证书异常不应打断用户，
-                // 否则会误触全屏「加载失败」，且原实现把主机名当作错误描述展示。
-                // 取消行为保持不变（不调用 proceed()）。
-                val mainHost = v?.url?.let { runCatching { java.net.URI(it).host }.getOrNull() }
-                val errHost = e?.url?.let { runCatching { java.net.URI(it).host }.getOrNull() }
-                if (mainHost != null && errHost != null && mainHost == errHost) {
-                    onLoadError(errHost)
+                // 仅当失败请求与当前/待加载主框架同主机（或首次加载尚无已提交 URL）时才提示全屏错误页，
+                // 避免子资源证书异常误触，也避免首次打开 HTTPS 主框架证书错误时只留白屏无提示。
+                val mainHost = hostOfUrl(v?.url) ?: pendingMainFrameHost
+                val errHost = hostOfUrl(e?.url)
+                if (errHost != null && (mainHost == null || mainHost == errHost)) {
+                    onLoadError("SSL: $errHost")
                 }
                 h?.cancel()
-                original.onReceivedSslError(v, h, e)
             }
 
             override fun onReceivedError(v: WebView, q: WebResourceRequest, e: WebResourceError) {
@@ -242,7 +248,7 @@ class WebCompatDelegate(private val webView: WebView) {
 
             override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
                 consoleMessage?.let {
-                    Log.d(
+                    AppLog.d(
                         "ShangKeConsole",
                         "[${it.messageLevel()}] ${it.message()} @${it.sourceId()}:${it.lineNumber()}"
                     )
@@ -268,6 +274,7 @@ class WebCompatDelegate(private val webView: WebView) {
                 proxy.settings.javaScriptEnabled = true
                 proxy.settings.apply {
                     domStorageEnabled = true
+                    @Suppress("DEPRECATION")
                     databaseEnabled = true
                     @Suppress("DEPRECATION")
                     allowUniversalAccessFromFileURLs = false
@@ -276,15 +283,28 @@ class WebCompatDelegate(private val webView: WebView) {
                     allowFileAccess = false
                     allowContentAccess = false
                 }
+                var disposed = false
+                fun disposeProxy() {
+                    if (disposed) return
+                    disposed = true
+                    runCatching {
+                        proxy.stopLoading()
+                        proxy.destroy()
+                    }
+                }
+                // 超时兜底销毁：若页面调用 window.open("about:blank") 后始终不跳转，防止代理 WebView 永久泄漏
+                proxy.postDelayed({ disposeProxy() }, PROXY_WINDOW_TTL_MS)
+
                 proxy.webViewClient = object : WebViewClient() {
-                    /** 转发完成后销毁代理，避免其永久存活（无编号-13）。 */
+                    /** 仅转发合法 http/https 目标并在完成后销毁代理，拒绝非法协议注入。 */
                     private fun forwardAndDispose(url: String?) {
-                        if (!url.isNullOrBlank() && url != "about:blank") {
+                        if (url.isNullOrBlank() || url == "about:blank") return
+                        if (isAllowedWebNavigationUrl(url)) {
                             this@WebCompatDelegate.webView.loadUrl(url)
-                            // 代理从不真正渲染（URL 一律转发给主 WebView），
-                            // 若不销毁，每次 window.open 都会泄漏一个 WebView 实例。
-                            runCatching { proxy.stopLoading(); proxy.destroy() }
+                        } else {
+                            AppLog.w("WebCompatDelegate", "已拦截非 http(s) 新窗口跳转")
                         }
+                        disposeProxy()
                     }
 
                     override fun shouldOverrideUrlLoading(v: WebView?, request: WebResourceRequest?): Boolean {
@@ -304,6 +324,8 @@ class WebCompatDelegate(private val webView: WebView) {
         }
     }
 }
+
+private const val PROXY_WINDOW_TTL_MS = 15_000L
 
 /** 统一注入 Bridge 初始化与 POST 拦截 JS */
 internal fun WebView.injectAllJavaScript() {

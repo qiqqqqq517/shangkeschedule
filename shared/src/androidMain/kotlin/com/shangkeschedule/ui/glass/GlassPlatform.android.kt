@@ -162,12 +162,14 @@ internal actual fun chainLiquidEffects(inner: RenderEffect?, outer: RenderEffect
     }
 
 internal actual fun Paint.liquidBlur(radius: Float) {
+    @Suppress("DEPRECATION")
     this.asFrameworkPaint().maskFilter =
         if (radius > 0f) BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL) else null
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal actual fun Paint.liquidSetShader(shader: LiquidShader?) {
+    @Suppress("DEPRECATION")
     asFrameworkPaint().shader =
         (shader as? AndroidLiquidShader)?.shader
 }

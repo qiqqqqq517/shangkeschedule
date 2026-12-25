@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.notification.plan.MorningAlarmPlan
 
 /**
@@ -48,15 +48,11 @@ import com.shangkeschedule.notification.plan.MorningAlarmPlan
 internal class SystemClockGateway(private val context: Context) {
 
     /**
-     * 是否具备「按标签删除」能力。
-     *
-     * 公版 `AlarmClock.ACTION_DISMISS_ALARM` 的 LABEL 搜索语义**只是可选项**，
-     * 且本机 MIUI 实测**不删除**（只把时钟调到前台）。公版 API 又**没有**
-     * `ACTION_DELETE_ALARM`（经本机 SDK 与 `api-versions.xml` 核实：该常量不存在）。
-     *
-     * 因此这里**恒返回 false**：宁可不删，也不能重复写入造成堆积。
+     * 是否具备「按标签删除」能力（公版 SDK 无 DELETE，实测 DISMISS 不删除，保持 false）。
      */
-    fun supportsLabelDismiss(): Boolean = false
+    val supportsLabelDismiss: Boolean = false
+
+    fun supportsLabelDismiss(): Boolean = supportsLabelDismiss
 
     /** 系统是否有能处理 `ACTION_SET_ALARM` 的时钟应用。 */
     fun hasClockApp(): Boolean {
@@ -112,16 +108,16 @@ internal class SystemClockGateway(private val context: Context) {
      * （此时会抛异常或静默失败）。故所有调用点都在**前台时机**
      * （设置页操作、MainActivity onResume），后台仅做标记，下次前台补写。
      */
-    private fun startQuietly(intent: Intent, what: String): Boolean = try {
+    private fun startQuietly(intent: Intent, what: String): Boolean = runCatching {
         context.startActivity(intent)
         true
-    } catch (e: ActivityNotFoundException) {
-        Log.w(TAG, "$what 失败：系统无对应 Activity", e)
-        false
-    } catch (e: Exception) {
-        Log.w(TAG, "$what 失败（可能受后台启动限制）", e)
-        false
-    }
+    }.onFailure { e ->
+        if (e is ActivityNotFoundException) {
+            AppLog.w(TAG, "$what 失败：系统无对应 Activity", e)
+        } else {
+            AppLog.w(TAG, "$what 失败（可能受后台启动限制）", e)
+        }
+    }.getOrDefault(false)
 
     private companion object {
         const val TAG = "SystemClockGateway"

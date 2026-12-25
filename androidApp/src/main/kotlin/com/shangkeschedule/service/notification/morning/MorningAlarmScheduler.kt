@@ -2,7 +2,7 @@ package com.shangkeschedule.service.notification.morning
 
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.R
 import com.shangkeschedule.data.db.widget.WidgetCourse
 import com.shangkeschedule.data.model.AppSettingsModel
@@ -70,7 +70,8 @@ internal class MorningAlarmScheduler(
             val pending = pendingMorningAlarms(context, settings, plan)
             val result = MorningAlarmWriter(context, now).sync(pending)
             val next = MorningAlarmPlan.nextUpcoming(pending, now)
-            MorningAlarmWriteStatusReporter.report(context, result, next?.let { LocalDateTime(it.alarmDate, it.alarmTime) })
+            val plannedAt = next?.let { LocalDateTime(it.alarmDate, it.alarmTime) }
+            MorningAlarmWriteStatusReporter.report(context, result, plannedAt)
             if (result is MorningAlarmWriter.Result.NoClockApp) {
                 // 系统没有可用时钟应用时，降级为应用内闹钟。
                 scheduleFallback(pending, now)
@@ -90,7 +91,7 @@ internal class MorningAlarmScheduler(
         now: LocalDateTime
     ): Boolean {
         val next = MorningAlarmPlan.nextUpcoming(plan, now) ?: run {
-            Log.d(TAG, "早八降级：无未来闹钟可排")
+            AppLog.d(TAG, "早八降级：无未来闹钟可排")
             return false
         }
         val intent = Intent(context, ReminderAlarmReceiver::class.java).apply {
@@ -103,7 +104,7 @@ internal class MorningAlarmScheduler(
             putExtra(ReminderAlarmReceiver.EXTRA_MORNING_START, MorningAlarmPlan.formatTime(next.courseStart))
         }
         alarms.setMorningFallback(intent, LocalDateTime(next.alarmDate, next.alarmTime))
-        Log.i(TAG, "早八降级闹钟已排：${next.alarmDate} ${next.alarmTime}")
+        AppLog.i(TAG, "早八降级闹钟已排：${next.alarmDate} ${next.alarmTime}")
         return true
     }
 

@@ -12,6 +12,7 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
+import com.shangkeschedule.tool.AppLog
 
 // --- 权限检查逻辑 ---
 
@@ -128,7 +129,7 @@ fun openSystemAlarmList(context: Context) {
 }
 
 /**
- * 安全启动 Activity，防止由于系统裁剪导致 ActivityNotFoundException
+ * 安全启动 Activity，防止由于系统裁剪或 OEM 权限限制导致 ActivityNotFoundException / SecurityException
  */
 private inline fun safelyStartActivity(
     context: Context,
@@ -138,6 +139,10 @@ private inline fun safelyStartActivity(
     try {
         context.startActivity(intent)
     } catch (e: ActivityNotFoundException) {
+        AppLog.w("NotificationSettingUtils", "系统未找到设置页 Activity: ${intent.action}", e)
+        onFallback()
+    } catch (e: SecurityException) {
+        AppLog.w("NotificationSettingUtils", "系统拒绝打开设置页 Activity: ${intent.action}", e)
         onFallback()
     }
 }

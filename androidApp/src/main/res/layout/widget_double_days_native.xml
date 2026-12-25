@@ -5,28 +5,28 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <LinearLayout
+    <RelativeLayout
         android:id="@+id/inner_content_card"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/widget_bg_rounded"
-        android:orientation="vertical"
         android:padding="10dp">
 
         <TextView
             android:id="@+id/tv_current_week"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:textColor="@color/widget_text_secondary"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
             android:includeFontPadding="false"
-            android:textSize="10sp"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="11sp"
             tools:text="第 18 周" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:layout_below="@id/tv_current_week"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
@@ -40,46 +40,44 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical">
 
-                    <LinearLayout
+                    <RelativeLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_height="wrap_content">
 
                         <TextView
                             android:id="@+id/tv_today_date"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/widget_text_primary"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:layout_marginEnd="4dp"
+                            android:layout_toStartOf="@id/tv_today_footer"
+                            android:ellipsize="end"
                             android:includeFontPadding="false"
                             android:maxLines="1"
-                            android:ellipsize="end"
+                            android:textColor="@color/widget_text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             tools:text="今日 1.07 周三" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1"
-                            android:orientation="horizontal" />
 
                         <TextView
                             android:id="@+id/tv_today_footer"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/widget_text_secondary"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
                             android:includeFontPadding="false"
+                            android:textColor="@color/widget_text_secondary"
                             android:textSize="11sp"
                             tools:text="剩余 2 节" />
-                    </LinearLayout>
+                    </RelativeLayout>
 
                     <LinearLayout
                         android:id="@+id/container_today"
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
-                        android:layout_weight="1"
                         android:layout_marginTop="4dp"
+                        android:layout_weight="1"
                         android:orientation="vertical">
                         <include layout="@layout/widget_item_course_common" />
                     </LinearLayout>
@@ -95,9 +93,9 @@
                         android:id="@+id/empty_today"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
                         android:text="@string/text_no_course"
                         android:textColor="@color/widget_text_secondary"
-                        android:includeFontPadding="false"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
@@ -108,7 +106,9 @@
                 android:layout_marginHorizontal="8dp"
                 android:layout_marginVertical="8dp"
                 android:alpha="0.2"
-                android:background="@color/widget_divider" />
+                android:background="@color/widget_divider"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
 
             <RelativeLayout
                 android:layout_width="0dp"
@@ -120,46 +120,44 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical">
 
-                    <LinearLayout
+                    <RelativeLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_height="wrap_content">
 
                         <TextView
                             android:id="@+id/tv_tomorrow_date"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/widget_text_primary"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:layout_marginEnd="4dp"
+                            android:layout_toStartOf="@id/tv_tomorrow_footer"
+                            android:ellipsize="end"
                             android:includeFontPadding="false"
                             android:maxLines="1"
-                            android:ellipsize="end"
+                            android:textColor="@color/widget_text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             tools:text="明日 1.08 周四" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="0dp"
-                            android:layout_weight="1"
-                            android:orientation="horizontal" />
 
                         <TextView
                             android:id="@+id/tv_tomorrow_footer"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/widget_text_secondary"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
                             android:includeFontPadding="false"
+                            android:textColor="@color/widget_text_secondary"
                             android:textSize="11sp"
                             tools:text="共有 4 节" />
-                    </LinearLayout>
+                    </RelativeLayout>
 
                     <LinearLayout
                         android:id="@+id/container_tomorrow"
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
-                        android:layout_weight="1"
                         android:layout_marginTop="4dp"
+                        android:layout_weight="1"
                         android:orientation="vertical">
                         <include layout="@layout/widget_item_course_common" />
                     </LinearLayout>
@@ -175,14 +173,14 @@
                         android:id="@+id/empty_tomorrow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
                         android:text="@string/text_no_course"
                         android:textColor="@color/widget_text_secondary"
-                        android:includeFontPadding="false"
                         android:textSize="11sp" />
                 </LinearLayout>
             </RelativeLayout>
         </LinearLayout>
-    </LinearLayout>
+    </RelativeLayout>
 
     <LinearLayout
         android:id="@+id/container_vacation"
@@ -193,13 +191,12 @@
         android:orientation="vertical"
         android:padding="10dp"
         android:visibility="gone">
-        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
         <TextView
             android:id="@+id/tv_vacation_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/widget_text_primary"
             android:includeFontPadding="false"
+            android:textColor="@color/widget_text_primary"
             android:textSize="16sp"
             android:textStyle="bold"
             tools:text="暑假快乐" />
@@ -208,10 +205,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textColor="@color/widget_text_secondary"
             android:includeFontPadding="false"
+            android:textColor="@color/widget_text_secondary"
             android:textSize="12sp"
             tools:text="愿你的假期充满阳光" />
-        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
     </LinearLayout>
 </RelativeLayout>

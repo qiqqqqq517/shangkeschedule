@@ -125,7 +125,7 @@ internal fun ImportPreviewSection(
                             Text(
                                 text = stringResource(
                                     Res.string.import_preview_meta_fmt,
-                                    course.teacher.toString(), course.position.toString(), course.day,
+                                    course.teacher, course.position, course.day,
                                     (course.startSection ?: "?").toString(), (course.endSection ?: "?").toString(),
                                     course.weeks.size
                                 ),

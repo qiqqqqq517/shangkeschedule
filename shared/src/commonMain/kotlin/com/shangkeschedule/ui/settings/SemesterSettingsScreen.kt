@@ -99,13 +99,7 @@ fun SemesterSettingsScreen(
     val firstDayOfWeekInt = courseTableConfig?.firstDayOfWeek ?: DayOfWeek.MONDAY.isoDayNumber
 
     val semesterStartDate: LocalDate? = remember(semesterStartDateString) {
-        semesterStartDateString?.let {
-            try {
-                LocalDate.parse(it)
-            } catch (e: Exception) {
-                null
-            }
-        }
+        semesterStartDateString?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     }
 
     var showTotalWeeksDialog by remember { mutableStateOf(false) }

@@ -55,6 +55,7 @@ import com.shangkeschedule.ui.components.AppLoading
 import com.shangkeschedule.ui.components.AppSegmentedControl
 import com.shangkeschedule.ui.components.AppTextField
 import com.shangkeschedule.ui.components.ToastManager
+import com.shangkeschedule.ui.components.openUriSafely
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
 import kotlin.time.Clock
@@ -234,7 +235,7 @@ private fun rememberAdapterRequestAction(): (String?) -> Unit {
                     ToastManager.show(getString(Res.string.adapter_request_school_copied, name))
                 }
             }
-            uriHandler.openUri(AppExternalLinks.ADAPTER_REQUEST_FORM)
+            uriHandler.openUriSafely(AppExternalLinks.ADAPTER_REQUEST_FORM, "SchoolSelection")
         }
     }
 }

@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -70,10 +70,10 @@ object PermissionNoticeNotifier {
 
     /** 权限已恢复：清除对应提示，避免残留误导。 */
     fun clear(context: Context, notificationId: Int) {
-        try {
+        runCatching {
             context.getSystemService<NotificationManager>()?.cancel(notificationId)
-        } catch (e: Exception) {
-            Log.w(TAG, "权限提示通知清除失败", e)
+        }.onFailure { e ->
+            AppLog.w(TAG, "权限提示通知清除失败", e)
         }
     }
 
@@ -84,7 +84,7 @@ object PermissionNoticeNotifier {
         textRes: Int,
         settingsIntent: Intent?
     ) {
-        try {
+        runCatching {
             if (!hasNotificationPermission(context)) return
 
             val nm = context.getSystemService<NotificationManager>() ?: return
@@ -104,13 +104,12 @@ object PermissionNoticeNotifier {
                 .build()
 
             nm.notify(notificationId, notification)
-        } catch (e: Exception) {
-            Log.w(TAG, "权限提示通知发送失败", e)
+        }.onFailure { e ->
+            AppLog.w(TAG, "权限提示通知发送失败", e)
         }
     }
 
     private fun ensureChannel(context: Context, nm: NotificationManager) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         // 幂等创建是防御性的：本对象由 WorkManager 周期任务调用，可能在进程冷启动时
         // 先于 NotificationChannels.ensureAll() 发通知。渠道属性与 NotificationChannels 一致。
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return

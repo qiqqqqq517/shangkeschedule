@@ -1,7 +1,7 @@
 package com.shangkeschedule.service.notification.morning
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.notification.morning.MorningAlarmRegistryStore
 import com.shangkeschedule.notification.morning.MorningAlarmSyncGate
 import com.shangkeschedule.notification.plan.MorningAlarmPlan
@@ -84,63 +84,73 @@ class MorningAlarmWriter(
     }
 
     private fun syncLocked(plan: List<MorningAlarmPlan.MorningAlarm>): Result {
-        if (!clock.hasClockApp()) {
-            val hasPendingCourse = MorningAlarmPlan.nextUpcoming(plan, now) != null
-            val hasPendingOldAlarm = MorningAlarmRegistry
-                .prune(loadRegistry(), now, MORNING_ALARM_RETENTION_DAYS)
-                .isNotEmpty()
-            if (!hasPendingCourse && !hasPendingOldAlarm) return Result.Unchanged
-            Log.w(TAG, "无可用系统时钟应用，早八闹钟降级为应用内提醒")
-            return Result.NoClockApp
-        }
+        if (!clock.hasClockApp()) return handleNoClockApp(plan)
 
         val registry = loadRegistry()
-        // 一次性迁移提示：v1 条目无法判断「是否真的写进去了 / 是否已响过」，
-        // 会被 prune 全部丢弃并重写最近一条——请在日志里留下痕迹便于排查。
-        val legacyCount = registry.values.count { it.firedAt == null }
-        if (legacyCount > 0) {
-            Log.i(
-                TAG,
-                "登记簿含 $legacyCount 条 v1 旧格式（只记了「intent 已发出」，无法判断是否写入/已响），" +
-                    "本轮全部丢弃并重写最近一条；系统时钟里可能残留旧闹钟，需用户自行清理"
-            )
-        }
-        // 登记簿回收必须**先**做：已响过的一次性闹钟需要在此失忆，下一条才会被补写。
-        // 丢弃结果要落盘，所以下面即使没有任何写入动作也要保存。
+        logLegacyEntriesIfPresent(registry)
         val persisted = MorningAlarmRegistry.prune(
             registry = registry,
             now = now,
             retentionDays = MORNING_ALARM_RETENTION_DAYS
         )
-
         val state = MorningAlarmWriteDecision.evaluate(
             plan = plan,
             registry = registry,
             now = now,
             visible = ForegroundGate.isAppVisible(context)
         )
-        if (state != MorningAlarmWriteDecision.State.ReadyToWrite) {
+        return if (state != MorningAlarmWriteDecision.State.ReadyToWrite) {
             if (persisted != registry) saveRegistry(persisted)
-            return when (state) {
-                MorningAlarmWriteDecision.State.NoPlan,
-                MorningAlarmWriteDecision.State.AlreadyRegistered -> Result.Unchanged
-                MorningAlarmWriteDecision.State.BlockedByExisting -> Result.BlockedByExisting
-                MorningAlarmWriteDecision.State.NotExpressible -> Result.NotExpressible
-                MorningAlarmWriteDecision.State.Deferred -> Result.Deferred
-                MorningAlarmWriteDecision.State.ReadyToWrite -> error("已处理可写状态")
-            }
+            mapNonReadyState(state)
+        } else {
+            executeReadyWrite(plan, registry, persisted)
         }
-        val next = requireNotNull(MorningAlarmPlan.nextUpcoming(plan, now))
-        val targets = listOf(next)
+    }
 
-        // 真机实测：本机（及多数 OEM）不支持按标签删除，故只做「未登记则写入」。
-        // allowDismiss 保持明确传入，便于未来在确实支持的设备上开启差分删除。
+    private fun handleNoClockApp(plan: List<MorningAlarmPlan.MorningAlarm>): Result {
+        val hasPendingCourse = MorningAlarmPlan.nextUpcoming(plan, now) != null
+        val hasPendingOldAlarm = MorningAlarmRegistry
+            .prune(loadRegistry(), now, MORNING_ALARM_RETENTION_DAYS)
+            .isNotEmpty()
+        return if (!hasPendingCourse && !hasPendingOldAlarm) {
+            Result.Unchanged
+        } else {
+            AppLog.w(TAG, "无可用系统时钟应用，早八闹钟降级为应用内提醒")
+            Result.NoClockApp
+        }
+    }
+
+    private fun logLegacyEntriesIfPresent(registry: Map<String, MorningAlarmRegistry.Entry>) {
+        val legacyCount = registry.values.count { it.firedAt == null }
+        if (legacyCount > 0) {
+            AppLog.i(
+                TAG,
+                "登记簿含 $legacyCount 条 v1 旧格式（只记了「intent 已发出」，无法判断是否写入/已响），" +
+                    "本轮全部丢弃并重写最近一条；系统时钟里可能残留旧闹钟，需用户自行清理"
+            )
+        }
+    }
+
+    private fun mapNonReadyState(state: MorningAlarmWriteDecision.State): Result = when (state) {
+        MorningAlarmWriteDecision.State.NoPlan,
+        MorningAlarmWriteDecision.State.AlreadyRegistered -> Result.Unchanged
+        MorningAlarmWriteDecision.State.BlockedByExisting -> Result.BlockedByExisting
+        MorningAlarmWriteDecision.State.NotExpressible -> Result.NotExpressible
+        MorningAlarmWriteDecision.State.Deferred -> Result.Deferred
+        MorningAlarmWriteDecision.State.ReadyToWrite -> error("已处理可写状态")
+    }
+
+    private fun executeReadyWrite(
+        plan: List<MorningAlarmPlan.MorningAlarm>,
+        registry: Map<String, MorningAlarmRegistry.Entry>,
+        persisted: Map<String, MorningAlarmRegistry.Entry>
+    ): Result {
+        val next = requireNotNull(MorningAlarmPlan.nextUpcoming(plan, now))
         val decisions = MorningAlarmWriteDecision.actions(
-            plan = targets,
+            plan = listOf(next),
             registry = persisted.mapValues { it.value.label },
             allowDismiss = clock.supportsLabelDismiss()
         )
-
         if (decisions.isEmpty()) {
             if (persisted != registry) saveRegistry(persisted)
             return Result.Unchanged
@@ -148,7 +158,6 @@ class MorningAlarmWriter(
 
         var wrote = 0
         val newRegistry = persisted.toMutableMap()
-
         for (decision in decisions) {
             when (decision) {
                 is MorningAlarmWriteDecision.Decision.Dismiss -> {
@@ -158,7 +167,6 @@ class MorningAlarmWriter(
                 is MorningAlarmWriteDecision.Decision.Write -> {
                     if (clock.writeAlarm(decision.alarm, decision.label)) {
                         wrote++
-                        // 记下**真实响铃时刻**：它是判断「这条已响过、可以写下一日」的唯一依据。
                         newRegistry[decision.alarm.courseDate.toString()] = MorningAlarmRegistry.Entry(
                             firedAt = LocalDateTime(decision.alarm.alarmDate, decision.alarm.alarmTime),
                             label = decision.label
@@ -167,7 +175,6 @@ class MorningAlarmWriter(
                 }
             }
         }
-
         saveRegistry(newRegistry)
         return if (wrote > 0) Result.Written(wrote) else Result.WriteFailed
     }
@@ -186,7 +193,7 @@ class MorningAlarmWriter(
     fun markDisabled() {
         val registry = loadRegistry()
         if (registry.isEmpty()) return
-        Log.i(
+        AppLog.i(
             TAG,
             "早八闹钟已停用；登记簿保留 ${registry.size} 条历史（避免重新开启时重复写入）。" +
                 "系统时钟中已写入的闹钟不会被自动清除，已引导用户自行处理"

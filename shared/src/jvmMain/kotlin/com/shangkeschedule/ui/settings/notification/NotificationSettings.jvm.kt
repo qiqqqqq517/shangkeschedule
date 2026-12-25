@@ -17,7 +17,7 @@ actual fun PlatformGeneralSettingsSection(
 
 /**
  * JVM（桌面端）通知弹窗派发器桩：
- * 权限引导/精确闹钟等弹窗均为 Android 专属流程，桌面端无弹窗。
+ * 跨平台的跳过日期弹窗已提升至 commonMain，此处仅保留 Android 专属权限/精确闹钟弹窗位。
  */
 @Composable
 actual fun PlatformNotificationDialogDispatcher(

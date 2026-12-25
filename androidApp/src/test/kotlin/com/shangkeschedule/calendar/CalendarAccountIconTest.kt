@@ -55,7 +55,8 @@ class CalendarAccountIconTest {
         val declarations = manifest.getElementsByTagName("uses-permission")
         assertTrue("账户初始化调用 setIsSyncable 和 setSyncAutomatically 必须声明 WRITE_SYNC_SETTINGS",
             (0 until declarations.length).any {
-                (declarations.item(it) as Element).getAttributeNS(androidNs, "name") == Manifest.permission.WRITE_SYNC_SETTINGS
+                val attrName = (declarations.item(it) as Element).getAttributeNS(androidNs, "name")
+                attrName == Manifest.permission.WRITE_SYNC_SETTINGS
             }
         )
     }

@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.shangkeschedule.data.model.AppThemePreset
 import com.shangkeschedule.ui.schedule.components.resolveCourseBlockColors
-import com.shangkeschedule.ui.today.todayFinishedCourseContentAlpha
+import com.shangkeschedule.ui.today.TODAY_FINISHED_COURSE_CONTENT_ALPHA
 import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,7 +114,7 @@ class ThemeRenewalTest {
 
     @Test
     fun finishedCoursesKeepTheirContentReadable() {
-        assertEquals(1f, todayFinishedCourseContentAlpha)
+        assertEquals(1f, TODAY_FINISHED_COURSE_CONTENT_ALPHA)
     }
 }
 

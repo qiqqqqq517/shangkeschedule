@@ -56,14 +56,23 @@ object CompactNativeRenderer {
         // 渲染周数
         if (currentWeek != null) {
             rv.setViewVisibility(R.id.tv_current_week, View.VISIBLE)
-            rv.setTextViewText(R.id.tv_current_week, context.getString(R.string.status_current_week_format, currentWeek))
+            rv.setTextViewText(
+                R.id.tv_current_week,
+                context.getString(R.string.status_current_week_format, currentWeek)
+            )
         } else {
             rv.setViewVisibility(R.id.tv_current_week, View.GONE)
         }
 
         // 情况 A：假期处理 (直接显示全屏遮罩)
         if (currentWeek == null) {
-            showStatus(rv, context, context.getString(R.string.title_vacation), context.getString(R.string.widget_vacation_expecting), isFullCover = true)
+            showStatus(
+                rv,
+                context,
+                context.getString(R.string.title_vacation),
+                context.getString(R.string.widget_vacation_expecting),
+                isFullCover = true
+            )
             return rv
         }
 
@@ -140,8 +149,8 @@ object CompactNativeRenderer {
 
         addCourseRows(rv, R.id.container_courses, context, courses) { commonCourseRow(context, it, snapshot, space) }
 
-        val footerRes = if (isTomorrow) R.string.widget_course_total_count else R.string.widget_course_remaining_count
-        rv.setTextViewText(R.id.tv_footer, context.getString(footerRes, totalCount))
+        val footerRes = if (isTomorrow) R.plurals.widget_course_total_count else R.plurals.widget_course_remaining_count
+        rv.setTextViewText(R.id.tv_footer, context.resources.getQuantityString(footerRes, totalCount, totalCount))
     }
 
     /**

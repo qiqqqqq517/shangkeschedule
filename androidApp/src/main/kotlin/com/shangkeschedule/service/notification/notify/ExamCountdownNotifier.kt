@@ -3,11 +3,9 @@ package com.shangkeschedule.service.notification.notify
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.MainActivity
 import com.shangkeschedule.R
@@ -52,37 +50,30 @@ class ExamCountdownNotifier(private val context: Context) {
 
         val events = withTimeoutOrNull(READ_TIMEOUT) {
             runSuspendCatching { Deps.scheduleEventRepository.getAllEvents().first() }
-                .onFailure { Log.e(TAG, "读取考试日程失败", it) }
+                .onFailure { AppLog.e(TAG, "读取考试日程失败", it) }
                 .getOrNull()
         }
-        if (events == null) {
-            Log.w(TAG, "考试日程读取超时或失败，本次保留既有提醒")
-            return
-        }
-
-        // R58-01：**日期解析不了的数据在筛选阶段就排除**，不可能成为 nearest。
-        // 旧实现把「解析失败」与「超出提醒窗口」两种语义完全不同的情形合并到同一个
-        // cancel()（旧 :83 `if (days == null || days > WINDOW) { cancel(); return }`）。
-        // `ScheduleEvent.date` 是裸 String（KDoc 声明 yyyy-MM-dd 但无强制手段），
-        // 备份恢复是唯一无校验写入口 ⇒ 脏数据能进库；它只要字典序排在最前就成为
-        // nearest ⇒ days 解析失败 ⇒ cancel() ⇒ **该用户的考试倒计时通知完全消失**，
-        // 且此后每次重排都复现。这与本文件自己声明的容错哲学（「读库失败时保留既有
-        // 提醒」）直接冲突：同一文件里「整库读不到 ⇒ 保留」而「单条脏 ⇒ 全撤」。
-        // 修法：脏数据在筛选阶段剔除；`days` 此后不可能为 null，无需再判。
         val todayJava = runCatching { java.time.LocalDate.parse(today.toString()) }.getOrNull()
-        if (todayJava == null) {
-            Log.w(TAG, "今天日期无法解析，本次保留既有提醒")
+        if (events == null || todayJava == null) {
+            val reason = if (events == null) "考试日程读取超时或失败" else "今天日期无法解析"
+            AppLog.w(TAG, "$reason，本次保留既有提醒")
             return
         }
-        // 计数只用于留痕：Sequence 惰性求值 + firstOrNull 提前终止 ⇒ 是「至少这么多条」。
+        syncWithEvents(events, today, todayJava)
+    }
+
+    private fun syncWithEvents(
+        events: List<com.shangkeschedule.data.db.main.ScheduleEvent>,
+        today: LocalDate,
+        todayJava: java.time.LocalDate
+    ) {
+        // R58-01：脏数据在筛选阶段即排除，避免脏记录触发整条倒计时撤下。
         var skippedDirty = 0
         val nearest = events
             .asSequence()
             .filter { ScheduleCategory.fromKey(it.category) == ScheduleCategory.EXAM }
             .filter { !it.done }
             .filter { it.date >= today.toString() }
-            // 显式 block：短路求值下「|| 右侧必然为 true」虽成立但依赖副作用，
-            // 一旦有人改成 && 或调整顺序就会静默失效，故写成可读的 if/else。
             .filter {
                 if (runCatching { java.time.LocalDate.parse(it.date) }.isSuccess) {
                     true
@@ -94,30 +85,22 @@ class ExamCountdownNotifier(private val context: Context) {
             .sortedWith(compareBy({ it.date }, { it.startTime ?: "" }))
             .firstOrNull()
 
-        if (nearest == null) {
-            cancel()
-            return
-        }
-
-        // 用 java.time 只做「相差几天」这一步：`ScheduleEvent.date` 是 "yyyy-MM-dd" 字符串，
-        // 与 kotlinx.datetime 的 LocalDate 混用时显式转换最不容易出错。
-        val days = ChronoUnit.DAYS.between(todayJava, java.time.LocalDate.parse(nearest.date))
         if (skippedDirty > 0) {
-            Log.w(TAG, "跳过至少 $skippedDirty 条日期格式损坏的考试记录（date 需为 yyyy-MM-dd）")
+            AppLog.w(TAG, "跳过至少 $skippedDirty 条日期格式损坏的考试记录（date 需为 yyyy-MM-dd）")
         }
-        if (days > REMIND_WINDOW_DAYS) {
+        val days = nearest?.let { ChronoUnit.DAYS.between(todayJava, java.time.LocalDate.parse(it.date)) }
+        if (nearest == null || days == null || days > REMIND_WINDOW_DAYS) {
             cancel()
-            return
+        } else {
+            post(nearest.title, days.toInt(), nearest.date, nearest.startTime, nearest.location)
         }
-
-        post(nearest.title, days.toInt(), nearest.date, nearest.startTime, nearest.location)
     }
 
     /** 撤下提醒（关闭开关 / 无考试 / 超出窗口）。 */
     fun cancel() {
         runCatching {
             NotificationManagerCompat.from(context).cancel(NotificationIds.EXAM_COUNTDOWN_ID)
-        }.onFailure { Log.w(TAG, "取消考试倒计时提醒失败: ${it.message}") }
+        }.onFailure { AppLog.w(TAG, "取消考试倒计时提醒失败: ${it.message}") }
     }
 
     private fun post(
@@ -127,8 +110,8 @@ class ExamCountdownNotifier(private val context: Context) {
         startTime: String?,
         location: String?
     ) {
-        if (!hasPermission()) {
-            Log.w(TAG, "通知权限未授予，考试倒计时提醒无法投递")
+        if (!NotificationPermission.canPost(context)) {
+            AppLog.w(TAG, "通知权限未授予，考试倒计时提醒无法投递")
             return
         }
         runCatching {
@@ -137,7 +120,12 @@ class ExamCountdownNotifier(private val context: Context) {
             val head = when (days) {
                 0 -> context.getString(R.string.notification_exam_countdown_today, name)
                 1 -> context.getString(R.string.notification_exam_countdown_tomorrow, name)
-                else -> context.getString(R.string.notification_exam_countdown_days, name, days)
+                else -> context.resources.getQuantityString(
+                    R.plurals.notification_exam_countdown_days,
+                    days,
+                    name,
+                    days
+                )
             }
             val meta = listOfNotNull(date, startTime, location)
                 .filter { it.isNotBlank() }
@@ -154,9 +142,13 @@ class ExamCountdownNotifier(private val context: Context) {
                 .setOnlyAlertOnce(true)
                 .setContentIntent(openAppIntent())
                 .build()
-            NotificationManagerCompat.from(context)
-                .notify(NotificationIds.EXAM_COUNTDOWN_ID, notification)
-        }.onFailure { Log.e(TAG, "投递考试倒计时提醒失败", it) }
+            NotificationPermission.postSafely(
+                context,
+                NotificationIds.EXAM_COUNTDOWN_ID,
+                notification,
+                TAG
+            )
+        }.onFailure { AppLog.e(TAG, "投递考试倒计时提醒失败", it) }
     }
 
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
@@ -167,14 +159,6 @@ class ExamCountdownNotifier(private val context: Context) {
         },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-
-    private fun hasPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-        return ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.POST_NOTIFICATIONS
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    }
 
     /**
      * 局部 Koin 代理（与 `NotificationSchedulerDeps`/`WidgetDependencyContainer` 同构）：

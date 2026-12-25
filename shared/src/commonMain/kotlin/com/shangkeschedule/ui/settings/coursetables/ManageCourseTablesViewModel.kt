@@ -18,12 +18,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import org.koin.core.annotation.KoinViewModel
-import kotlin.time.Clock
 
 /**
  * 负责管理课表管理界面的所有状态和业务逻辑。
@@ -207,18 +208,14 @@ class ManageCourseTablesViewModel(
     }
 
     /** 为指定本人课表创建配对情侣课表（挂起式，供 UI 结果化提示）。 */
-    suspend fun createCoupleTableForNow(selfTableId: String): Boolean {
-        return try {
+    suspend fun createCoupleTableForNow(selfTableId: String): Boolean =
+        runSuspendCatching {
             courseTableRepository.createCoupleTable(selfTableId)
             true
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            // CancellationException 是 Exception 子类：吞掉会把「用户离开页面导致的正常取消」
-            // 误报成「创建情侣课表失败」，且被取消的协程不再向上传播取消。
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
+            AppLog.w(TAG, "创建情侣课表失败（selfTableId=$selfTableId）", e)
             false
         }
-    }
 
     /**
      * 复制学期为新学期模板（课程 / 作息 / 学期配置整体带过来）。
@@ -229,16 +226,14 @@ class ManageCourseTablesViewModel(
      * @param newName 新名称（重名判定已由 UI 层完成）
      * @return 新建成功返回 true
      */
-    suspend fun duplicateSemester(sourceTableId: String, newName: String): Boolean {
-        return try {
+    suspend fun duplicateSemester(sourceTableId: String, newName: String): Boolean =
+        runSuspendCatching {
             courseTableRepository.duplicateCourseTable(sourceTableId, newName)
             true
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.getOrElse { e ->
+            AppLog.w(TAG, "复制学期失败（sourceTableId=$sourceTableId）", e)
             false
         }
-    }
 
     /**
      * 删除一个课表。
@@ -295,7 +290,7 @@ data class SemesterInfo(
         }.getOrNull()
         return if (base == null) {
             0
-        } else if (base.monthNumber >= 9) {
+        } else if (base.month.number >= 9) {
             base.year
         } else {
             base.year - 1

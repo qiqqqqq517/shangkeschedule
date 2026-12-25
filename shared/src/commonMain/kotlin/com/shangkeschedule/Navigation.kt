@@ -322,7 +322,7 @@ val navSerializersModule = SerializersModule {
         subclass(Destination.CourseNote::class)
         subclass(Destination.CourseShare::class)
         subclass(Destination.ThemeShare::class)
-subclass(Destination.WidgetTroubleshoot::class)
+        subclass(Destination.WidgetTroubleshoot::class)
 
         // 导入体系（v4.80.0 整合）
         subclass(Destination.ImportEntry::class)

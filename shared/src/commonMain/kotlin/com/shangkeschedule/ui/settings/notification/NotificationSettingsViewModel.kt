@@ -19,10 +19,12 @@ import com.shangkeschedule.notification.plan.MorningAlarmWeeklyRisk
 import com.shangkeschedule.tool.HolidayRange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
@@ -131,6 +133,7 @@ class NotificationSettingsViewModel(
 
     private val _uiState = MutableStateFlow(NotificationSettingsUiState())
     val uiState: StateFlow<NotificationSettingsUiState> = _uiState.asStateFlow()
+    private var previewJob: Job? = null
 
     init {
         loadSettings()
@@ -142,21 +145,23 @@ class NotificationSettingsViewModel(
     private fun loadSettings() {
         viewModelScope.launch {
             appSettingsRepository.getAppSettings().collect { settings ->
-                _uiState.value = _uiState.value.copy(
-                    reminderEnabled = settings.reminderEnabled,
-                    remindBeforeMinutes = settings.remindBeforeMinutes,
-                    skippedDates = settings.skippedDates,
-                    autoModeEnabled = settings.autoModeEnabled,
-                    autoControlMode = settings.autoControlMode,
-                    compatWearableSync = settings.compatWearableSync,
-                    dynamicIslandEnabled = settings.dynamicIslandEnabled,
-                    nextClassNotificationEnabled = settings.nextClassNotificationEnabled,
-                    examCountdownReminderEnabled = settings.examCountdownReminderEnabled,
-                    morningAlarmEnabled = settings.morningAlarmEnabled,
-                    morningAlarmLeadMinutes = settings.morningAlarmLeadMinutes,
-                    morningAlarmMode = settings.morningAlarmMode,
-                    morningAlarmWeeklyTimes = settings.morningAlarmWeeklyTimes
-                )
+                _uiState.update {
+                    it.copy(
+                        reminderEnabled = settings.reminderEnabled,
+                        remindBeforeMinutes = settings.remindBeforeMinutes,
+                        skippedDates = settings.skippedDates,
+                        autoModeEnabled = settings.autoModeEnabled,
+                        autoControlMode = settings.autoControlMode,
+                        compatWearableSync = settings.compatWearableSync,
+                        dynamicIslandEnabled = settings.dynamicIslandEnabled,
+                        nextClassNotificationEnabled = settings.nextClassNotificationEnabled,
+                        examCountdownReminderEnabled = settings.examCountdownReminderEnabled,
+                        morningAlarmEnabled = settings.morningAlarmEnabled,
+                        morningAlarmLeadMinutes = settings.morningAlarmLeadMinutes,
+                        morningAlarmMode = settings.morningAlarmMode,
+                        morningAlarmWeeklyTimes = settings.morningAlarmWeeklyTimes
+                    )
+                }
                 refreshMorningAlarmPreview()
             }
         }
@@ -172,7 +177,8 @@ class NotificationSettingsViewModel(
      *    与用户设置的提前量和当天第一节完全脱钩。
      */
     fun refreshMorningAlarmPreview() {
-        viewModelScope.launch {
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
             val computed = runSuspendCatching {
                 withContext(Dispatchers.IO) {
                     val state = _uiState.value
@@ -196,10 +202,12 @@ class NotificationSettingsViewModel(
                 ?.mapKeys { (day, _) -> day.isoDayNumber }
                 ?.mapValues { (_, time) -> MorningAlarmPlan.formatTime(time) }
                 .orEmpty()
-            _uiState.value = _uiState.value.copy(
-                nextMorningAlarm = computed?.firstOrNull(),
-                morningAlarmWeekdaySuggestions = suggestions
-            )
+            _uiState.update {
+                it.copy(
+                    nextMorningAlarm = computed?.firstOrNull(),
+                    morningAlarmWeekdaySuggestions = suggestions
+                )
+            }
         }
     }
 
@@ -209,28 +217,28 @@ class NotificationSettingsViewModel(
      * 显示指定的弹窗
      */
     fun showDialog(type: NotificationDialogType) {
-        _uiState.value = _uiState.value.copy(activeDialog = type)
+        _uiState.update { it.copy(activeDialog = type) }
     }
 
     /**
      * 关闭当前弹窗
      */
     fun dismissDialog() {
-        _uiState.value = _uiState.value.copy(activeDialog = NotificationDialogType.None)
+        _uiState.update { it.copy(activeDialog = NotificationDialogType.None) }
     }
 
     /**
      * 更新精确闹钟权限允许状态
      */
     fun updateExactAlarmStatus(hasPermission: Boolean) {
-        _uiState.value = _uiState.value.copy(exactAlarmStatus = hasPermission)
+        _uiState.update { it.copy(exactAlarmStatus = hasPermission) }
     }
 
     /**
      * 更新勿扰权限允许状态
      */
     fun updateDndPermissionStatus(hasPermission: Boolean) {
-        _uiState.value = _uiState.value.copy(dndPermissionStatus = hasPermission)
+        _uiState.update { it.copy(dndPermissionStatus = hasPermission) }
     }
 
     /** 更新课程提醒开关状态。 */
@@ -332,14 +340,15 @@ class NotificationSettingsViewModel(
     // R59-01：改用 Result<Int> 携带实际导入条数；旧实现内部吞异常且不重抛，外层 runCatching 恒得 Success，
     // UI 无法区分「导入成功」与「远端不可达、什么都没导入」。
     fun updateHolidays(onResult: (Result<Int>) -> Unit = {}) {
+        if (_uiState.value.isLoading) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.update { it.copy(isLoading = true) }
             val result = runSuspendCatching {
                 withContext(Dispatchers.IO) {
                     ApiDateImporter.importAndSaveSkippedDates(appSettingsRepository)
                 }
             }
-            _uiState.value = _uiState.value.copy(isLoading = false)
+            _uiState.update { it.copy(isLoading = false) }
             refreshMorningAlarmPreview()
             onResult(result)
         }

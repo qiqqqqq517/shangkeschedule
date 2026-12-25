@@ -2,8 +2,11 @@ package com.shangkeschedule.tool
 
 import org.koin.core.annotation.Single
 import java.io.File
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.util.Base64
@@ -13,163 +16,163 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 @Single
-actual class SecureCrypto {
+actual class SecureCrypto actual constructor() {
 
-    private val transformation = "AES/GCM/NoPadding"
-    private val keyStoreType = "PKCS12"
-    private val alias = "ShangKeApiCryptoKeyAlias"
+    private val engine = JvmSecureCryptoEngine(
+        keyStoreFileProvider = { defaultKeyStoreFile },
+        readPersistedSecret = { DesktopSecretStore.readSecret() },
+        writePersistedSecret = { DesktopSecretStore.writeSecret(it) },
+        deletePersistedSecret = { DesktopSecretStore.deleteSecret() },
+        hasPersistedSecret = { DesktopSecretStore.hasSecret() },
+        envPasswordProvider = { System.getenv("SHANGKE_KEYSTORE_PASSWORD") }
+    )
 
-    /** 旧版密钥库位置（进程当前工作目录下的 data/），仅用于把存量密钥库迁移到应用数据目录。 */
-    private val legacyKeyStoreFile: File
-        get() = File(File(System.getProperty("user.dir"), "data"), "keystore.p12")
+    actual fun encrypt(data: String): CryptoResult? = engine.encrypt(data)
 
-    // FIX(SEC-02): 原先密钥库写死在"进程当前工作目录"下——同一份安装从不同快捷方式启动
-    // （起始位置不同）会读到不同的密钥库，旧密文直接解不开。现统一放到应用数据目录；
-    // 首次升级时把旧文件复制过来以保留存量密文，复制失败则继续使用旧路径（绝不能新建密钥）。
-    private val keyStoreFile: File by lazy {
-        val target = File(DesktopAppDirs.subDir("keystore"), "keystore.p12")
-        if (target.exists()) return@lazy target
+    actual fun decrypt(encryptedData: String, ivString: String): String? =
+        engine.decrypt(encryptedData, ivString)
 
-        val legacy = legacyKeyStoreFile
-        if (!legacy.isFile || legacy.absolutePath == target.absolutePath) return@lazy target
+    private companion object {
+        private val legacyKeyStoreFile: File
+            get() = File(File(System.getProperty("user.dir"), "data"), "keystore.p12")
 
-        val copied = try {
-            legacy.copyTo(target, overwrite = false)
-            target.isFile
-        } catch (e: Exception) {
-            false
-        }
-        if (copied) target else legacy
-    }
-
-    /**
-     * 主口令解析顺序：环境变量 > 已持久化的随机口令 > （密钥库已存在时）旧固定口令 > 新生成并持久化。
-     * 只有密钥库尚不存在时才生成新口令：否则会给存量密钥库配上"解不开自己的口令"。
-     */
-    private fun resolvePrimaryPassword(): CharArray {
-        val fromEnv = System.getenv("SHANGKE_KEYSTORE_PASSWORD")
-        if (!fromEnv.isNullOrBlank()) return fromEnv.toCharArray()
-
-        DesktopSecretStore.readSecret()?.let { return it }
-
-        if (keyStoreFile.exists()) return legacyStorePassword()
-
-        val generated = generateRandomPassword()
-        // 写失败也继续用本次生成的口令：本次会话可用，下次启动会重新生成并再试一次持久化
-        DesktopSecretStore.writeSecret(generated)
-        return generated
-    }
-
-    private fun generateRandomPassword(): CharArray {
-        val bytes = ByteArray(32)
-        SecureRandom().nextBytes(bytes)
-        return Base64.getEncoder().encodeToString(bytes).toCharArray()
-    }
-
-    private fun legacyStorePassword(): CharArray {
-        // 兼容旧密钥库：旧版本使用的固定口令（保留仅为避免存量数据无法解密）。
-        val parts = listOf("ShangKe", "Schedule", "Store", "Password")
-        return parts.joinToString("").toCharArray()
-    }
-
-    private fun isLegacyPassword(password: CharArray): Boolean = password.contentEquals(legacyStorePassword())
-
-    private fun loadKeyStore(password: CharArray): KeyStore? {
-        return try {
-            KeyStore.getInstance(keyStoreType).also { keyStore ->
-                keyStoreFile.inputStream().use { keyStore.load(it, password) }
+        // FIX(SEC-02): 原先密钥库写死在"进程当前工作目录"下，现统一放到应用数据目录；
+        // 首次升级时把旧文件复制过来以保留存量密文，复制失败则继续使用旧路径。
+        private val defaultKeyStoreFile: File by lazy {
+            val target = File(DesktopAppDirs.subDir("keystore"), "keystore.p12")
+            val legacy = legacyKeyStoreFile
+            if (target.exists() || !legacy.isFile || legacy.absolutePath == target.absolutePath) {
+                target
+            } else {
+                val copied = try {
+                    legacy.copyTo(target, overwrite = false)
+                    target.isFile
+                } catch (e: IOException) {
+                    AppLog.w(TAG, "迁移桌面端旧密钥库文件失败，沿用旧路径", e)
+                    false
+                }
+                if (copied) target else legacy
             }
-        } catch (e: Exception) {
-            // 口令不对或文件损坏：交给调用方尝试下一个候选口令
-            null
+        }
+
+        private const val TAG = "SecureCrypto"
+    }
+}
+
+/**
+ * 桌面端 PKCS12 密钥库加解密引擎（抽离以便在隔离目录中做口令迁移与自愈回归测试）。
+ */
+internal class JvmSecureCryptoEngine(
+    private val keyStoreFileProvider: () -> File,
+    private val readPersistedSecret: () -> CharArray?,
+    private val writePersistedSecret: (CharArray) -> Boolean,
+    private val deletePersistedSecret: () -> Unit,
+    private val hasPersistedSecret: () -> Boolean,
+    private val envPasswordProvider: () -> String?
+) {
+
+    private val keyStoreFile: File by lazy { keyStoreFileProvider() }
+
+    private fun resolvePrimaryPassword(): CharArray {
+        val fromEnv = envPasswordProvider()?.takeIf { it.isNotBlank() }?.toCharArray()
+        val existing = fromEnv ?: readPersistedSecret()
+        return when {
+            existing != null -> existing
+            keyStoreFile.exists() -> legacyStorePassword()
+            else -> generateRandomPassword().also { writePersistedSecret(it) }
+        }
+    }
+
+    private fun loadKeyStore(password: CharArray): KeyStore? = try {
+        KeyStore.getInstance(KEYSTORE_TYPE).also { keyStore ->
+            keyStoreFile.inputStream().use { keyStore.load(it, password) }
+        }
+    } catch (e: GeneralSecurityException) {
+        AppLog.d(TAG, "桌面端密钥库尝试候选口令未命中", e)
+        null
+    } catch (e: IOException) {
+        AppLog.d(TAG, "桌面端密钥库读取或口令校验未命中", e)
+        null
+    }
+
+    private fun extractSecretKey(keyStore: KeyStore, entryPassword: CharArray): SecretKey? = try {
+        val entry = keyStore.getEntry(ALIAS, KeyStore.PasswordProtection(entryPassword))
+        (entry as? KeyStore.SecretKeyEntry)?.secretKey
+    } catch (e: GeneralSecurityException) {
+        AppLog.d(TAG, "桌面端密钥条目口令校验未命中", e)
+        null
+    }
+
+    private fun resolveKeyFromCandidate(password: CharArray, legacy: CharArray): SecretKey? {
+        val keyStore = loadKeyStore(password) ?: return null
+        return when {
+            !keyStore.containsAlias(ALIAS) -> createAndPersistEntry(keyStore, password)
+            else -> {
+                val direct = extractSecretKey(keyStore, password)
+                if (direct != null) {
+                    migrateLegacyPasswordIfNeeded(password, direct)
+                    direct
+                } else if (!password.contentEquals(legacy)) {
+                    // 自愈路径：历史版本 rewriteKeyStore 只改了外层库口令未改内部条目口令，
+                    // 用旧口令解出后重写对齐，修复已迁移过的受损密钥库。
+                    extractSecretKey(keyStore, legacy)?.also { recovered ->
+                        runCatching { rewriteKeyStoreWithKey(keyStoreFile, recovered, password) }
+                            .onFailure { AppLog.w(TAG, "自愈重写桌面端密钥库失败", it) }
+                    }
+                } else {
+                    null
+                }
+            }
         }
     }
 
     private fun getSecretKey(): SecretKey {
         val primary = resolvePrimaryPassword()
-
         if (!keyStoreFile.exists()) {
-            val keyStore = KeyStore.getInstance(keyStoreType)
+            val keyStore = KeyStore.getInstance(KEYSTORE_TYPE)
             keyStore.load(null, primary)
             return createAndPersistEntry(keyStore, primary)
         }
 
-        // 依次尝试主口令与旧口令：口令可能刚随机化，但存量密钥库仍由旧口令保护
-        for (password in listOf(primary, legacyStorePassword())) {
-            val keyStore = loadKeyStore(password) ?: continue
-
-            if (keyStore.containsAlias(alias)) {
-                val entry = keyStore.getEntry(alias, KeyStore.PasswordProtection(password))
-                if (entry is KeyStore.SecretKeyEntry) {
-                    migrateLegacyPasswordIfNeeded(password)
-                    return entry.secretKey
-                }
-            }
-
-            // 能解开但里面还没有密钥条目：补一条并按当前口令落盘
-            return createAndPersistEntry(keyStore, password)
+        val legacy = legacyStorePassword()
+        val resolved = listOf(primary, legacy).firstNotNullOfOrNull { candidate ->
+            resolveKeyFromCandidate(candidate, legacy)
         }
-
-        // 密钥库存在却没有任何候选口令能解开：宁可失败（上层 catch 后返回 null），
-        // 也不能覆盖写 —— 那会让存量密文永久无法解密。
-        throw IllegalStateException("无法解锁桌面端密钥库：${keyStoreFile.absolutePath}")
+        return resolved ?: throw IllegalStateException("无法解锁桌面端密钥库：${keyStoreFile.absolutePath}")
     }
 
     private fun createAndPersistEntry(keyStore: KeyStore, password: CharArray): SecretKey {
         val keyGenerator = KeyGenerator.getInstance("AES")
-        keyGenerator.init(256)
+        keyGenerator.init(AES_KEY_BITS)
         val secretKey = keyGenerator.generateKey()
 
-        keyStore.setEntry(alias, KeyStore.SecretKeyEntry(secretKey), KeyStore.PasswordProtection(password))
+        keyStoreFile.parentFile?.mkdirs()
+        keyStore.setEntry(ALIAS, KeyStore.SecretKeyEntry(secretKey), KeyStore.PasswordProtection(password))
         keyStoreFile.outputStream().use { keyStore.store(it, password) }
-
         return secretKey
     }
 
-    /**
-     * 存量密钥库仍由硬编码旧口令保护时，把口令替换为随机口令并重新落盘。
-     * 顺序刻意设计为"先持久化新口令，再重写密钥库"；任一步失败都回滚已存口令，
-     * 保证磁盘上的密钥库与已存口令始终一致（最坏情况是保持旧口令，而不是彻底解不开）。
-     */
-    private fun migrateLegacyPasswordIfNeeded(usedPassword: CharArray) {
-        if (!isLegacyPassword(usedPassword)) return
-        if (DesktopSecretStore.hasSecret()) return
-
+    private fun migrateLegacyPasswordIfNeeded(usedPassword: CharArray, secretKey: SecretKey) {
+        if (!isLegacyPassword(usedPassword) || hasPersistedSecret()) return
         val newPassword = generateRandomPassword()
-        if (!DesktopSecretStore.writeSecret(newPassword)) return
+        if (!writePersistedSecret(newPassword)) return
 
         val rewritten = try {
-            rewriteKeyStore(usedPassword, newPassword)
-        } catch (e: Exception) {
+            rewriteKeyStoreWithKey(keyStoreFile, secretKey, newPassword)
+        } catch (e: IOException) {
+            AppLog.w(TAG, "重写桌面端密钥库 IO 失败，回滚口令", e)
+            false
+        } catch (e: GeneralSecurityException) {
+            AppLog.w(TAG, "重写桌面端密钥库安全异常，回滚口令", e)
             false
         }
-
-        // 重写失败时必须把刚写入的新口令删掉，否则磁盘上会留下"解不开当前密钥库的口令"，
-        // 之后每次启动都只能走旧口令回退分支。
-        if (!rewritten) DesktopSecretStore.deleteSecret()
+        if (!rewritten) deletePersistedSecret()
     }
 
-    private fun rewriteKeyStore(oldPassword: CharArray, newPassword: CharArray): Boolean {
-        val keyStore = loadKeyStore(oldPassword) ?: return false
-
-        val tmp = File(keyStoreFile.parentFile, "${keyStoreFile.name}.tmp")
-        tmp.outputStream().use { keyStore.store(it, newPassword) }
-
-        try {
-            Files.move(
-                tmp.toPath(), keyStoreFile.toPath(),
-                StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE
-            )
-        } catch (e: Exception) {
-            Files.move(tmp.toPath(), keyStoreFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        }
-        return true
-    }
-
-    actual fun encrypt(data: String): CryptoResult? {
+    fun encrypt(data: String): CryptoResult? {
         if (data.isEmpty()) return null
         return try {
-            val cipher = Cipher.getInstance(transformation)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getSecretKey())
             val encryptedBytes = cipher.doFinal(data.toByteArray(Charsets.UTF_8))
 
@@ -177,31 +180,99 @@ actual class SecureCrypto {
                 encryptedData = Base64.getEncoder().encodeToString(encryptedBytes),
                 iv = Base64.getEncoder().encodeToString(cipher.iv)
             )
-        } catch (e: Exception) {
+        } catch (e: GeneralSecurityException) {
             AppLog.e(TAG, "桌面端加密失败", e)
+            null
+        } catch (e: IOException) {
+            AppLog.e(TAG, "桌面端加密密钥库读取失败", e)
+            null
+        } catch (e: IllegalStateException) {
+            AppLog.e(TAG, "桌面端加密无法解锁密钥库", e)
             null
         }
     }
 
-    actual fun decrypt(encryptedData: String, ivString: String): String? {
+    fun decrypt(encryptedData: String, ivString: String): String? {
         if (encryptedData.isEmpty() || ivString.isEmpty()) return null
         return try {
-            val cipher = Cipher.getInstance(transformation)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
             val ivBytes = Base64.getDecoder().decode(ivString)
-            val gcmSpec = GCMParameterSpec(128, ivBytes)
+            val gcmSpec = GCMParameterSpec(GCM_TAG_BITS, ivBytes)
 
             cipher.init(Cipher.DECRYPT_MODE, getSecretKey(), gcmSpec)
             val decryptedBytes = cipher.doFinal(Base64.getDecoder().decode(encryptedData))
             String(decryptedBytes, Charsets.UTF_8)
                 .replace("\u0000", "")
                 .trim()
-        } catch (e: Exception) {
+        } catch (e: GeneralSecurityException) {
             AppLog.e(TAG, "桌面端解密失败", e)
+            null
+        } catch (e: IOException) {
+            AppLog.e(TAG, "桌面端解密密钥库读取失败", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            AppLog.e(TAG, "桌面端解密密文格式无效", e)
+            null
+        } catch (e: IllegalStateException) {
+            AppLog.e(TAG, "桌面端解密无法解锁密钥库", e)
             null
         }
     }
 
     private companion object {
         const val TAG = "SecureCrypto"
+        const val TRANSFORMATION = "AES/GCM/NoPadding"
+        const val KEYSTORE_TYPE = "PKCS12"
+        const val ALIAS = "ShangKeApiCryptoKeyAlias"
+        const val AES_KEY_BITS = 256
+        const val GCM_TAG_BITS = 128
     }
+}
+
+private const val JVM_CRYPTO_TAG = "SecureCrypto"
+private const val JVM_KEYSTORE_TYPE = "PKCS12"
+private const val JVM_KEY_ALIAS = "ShangKeApiCryptoKeyAlias"
+private const val RANDOM_PASSWORD_BYTES = 32
+
+private fun generateRandomPassword(): CharArray {
+    val bytes = ByteArray(RANDOM_PASSWORD_BYTES)
+    SecureRandom().nextBytes(bytes)
+    return Base64.getEncoder().encodeToString(bytes).toCharArray()
+}
+
+private fun legacyStorePassword(): CharArray {
+    val parts = listOf("ShangKe", "Schedule", "Store", "Password")
+    return parts.joinToString("").toCharArray()
+}
+
+private fun isLegacyPassword(password: CharArray): Boolean = password.contentEquals(legacyStorePassword())
+
+/**
+ * 用新口令同时重新封装外层 PKCS12 与内部 SecretKeyEntry，避免出现「外层新口令 / 内层旧口令」失配。
+ */
+private fun rewriteKeyStoreWithKey(keyStoreFile: File, secretKey: SecretKey, newPassword: CharArray): Boolean {
+    val newKeyStore = KeyStore.getInstance(JVM_KEYSTORE_TYPE)
+    newKeyStore.load(null, newPassword)
+    newKeyStore.setEntry(
+        JVM_KEY_ALIAS,
+        KeyStore.SecretKeyEntry(secretKey),
+        KeyStore.PasswordProtection(newPassword)
+    )
+
+    keyStoreFile.parentFile?.mkdirs()
+    val tmp = File(keyStoreFile.parentFile, "${keyStoreFile.name}.tmp")
+    tmp.outputStream().use { newKeyStore.store(it, newPassword) }
+
+    try {
+        Files.move(
+            tmp.toPath(),
+            keyStoreFile.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE
+        )
+    } catch (e: AtomicMoveNotSupportedException) {
+        AppLog.d(JVM_CRYPTO_TAG, "文件系统不支持原子替换密钥库，降级普通替换", e)
+        Files.move(tmp.toPath(), keyStoreFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+    return true
 }

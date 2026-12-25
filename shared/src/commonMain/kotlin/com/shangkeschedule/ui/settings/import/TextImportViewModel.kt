@@ -91,13 +91,17 @@ class TextImportViewModel(
 
     fun updateInputText(text: String) {
         invalidateParse()
-        _uiState.value = _uiState.value.copy(inputText = text, parseResult = null, error = null, detectedFormat = "", isLoading = false)
+        _uiState.update {
+            it.copy(inputText = text, parseResult = null, error = null, detectedFormat = "", isLoading = false)
+        }
     }
 
     /** 清除已解析的文件（重新选择文件前的状态复位） */
     fun clearFile() {
         invalidateParse()
-        _uiState.value = _uiState.value.copy(fileName = null, parseResult = null, error = null, detectedFormat = "", isLoading = false)
+        _uiState.update {
+            it.copy(fileName = null, parseResult = null, error = null, detectedFormat = "", isLoading = false)
+        }
     }
 
     /**
@@ -120,7 +124,7 @@ class TextImportViewModel(
         }
 
         parseJob = viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.update { it.copy(isLoading = true) }
             val result = withContext(Dispatchers.Default) { parseTextContent(text, forcedFormat = null) }
             applyParseResult(result, revision)
         }
@@ -199,7 +203,7 @@ class TextImportViewModel(
         }
 
         parseJob = viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, fileName = fileName, parseResult = null, error = null)
+            _uiState.update { it.copy(isLoading = true, fileName = fileName, parseResult = null, error = null) }
 
             val result = withContext(Dispatchers.IO) {
                 try {
@@ -242,8 +246,10 @@ class TextImportViewModel(
      * 回写到解析结果。后续「导入新课表 / 覆盖已有课表」都使用编辑后的数据。
      */
     fun updateParsedCourses(courses: List<CourseImportExport.ImportCourseJsonModel>) {
-        val current = _uiState.value.parseResult ?: return
-        _uiState.value = _uiState.value.copy(parseResult = current.copy(courses = courses))
+        _uiState.update { state ->
+            val current = state.parseResult ?: return@update state
+            state.copy(parseResult = current.copy(courses = courses))
+        }
     }
 
     /**
@@ -259,6 +265,7 @@ class TextImportViewModel(
         onError: (String) -> Unit,
         fallbackTableName: String = ""
     ) {
+        if (_uiState.value.isLoading) return
         viewModelScope.launch {
             val model = _uiState.value.parseResult
             if (model == null) {
@@ -279,24 +286,25 @@ class TextImportViewModel(
                 onError(getString(Res.string.tivm_error_table_name_empty))
                 return@launch
             }
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.update { it.copy(isLoading = true) }
             try {
                 val tableId = courseTableRepository.createNewCourseTable(resolvedName)
                 courseConversionRepository.importCourseTableFromJson(tableId, model)
-                _uiState.value = _uiState.value.copy(importSuccess = true)
+                _uiState.update { it.copy(importSuccess = true) }
                 onSuccess(tableId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 onError(getString(Res.string.tivm_import_failed_fmt, e.message ?: ""))
             } finally {
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }
 
     /** 导入到已有表（预览确认后） */
     fun importToExistingTable(tableId: String, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
+        if (_uiState.value.isLoading) return
         viewModelScope.launch {
             val model = _uiState.value.parseResult
             if (model == null) {
@@ -312,17 +320,17 @@ class TextImportViewModel(
                 onError(msg)
                 return@launch
             }
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            _uiState.update { it.copy(isLoading = true) }
             try {
                 courseConversionRepository.importCourseTableFromJson(tableId, model)
-                _uiState.value = _uiState.value.copy(importSuccess = true)
+                _uiState.update { it.copy(importSuccess = true) }
                 onSuccess(tableId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 onError(getString(Res.string.tivm_import_failed_fmt, e.message ?: ""))
             } finally {
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }

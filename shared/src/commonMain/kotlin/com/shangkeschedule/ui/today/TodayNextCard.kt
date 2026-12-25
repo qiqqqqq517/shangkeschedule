@@ -434,6 +434,8 @@ internal fun TodayNextClassCard(
                                 lineHeight = 13.sp
                             ),
                             color = labelColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(bottom = 2.dp)
                         )
                     }

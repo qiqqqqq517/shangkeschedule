@@ -14,18 +14,21 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- widget_root 承载统一点击热区，inner_content_card 承载动态卡片背景，两者均为承重 ID -->
     <LinearLayout
         android:id="@+id/inner_content_card"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/widget_bg_rounded"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="12dp"
+        tools:ignore="UselessParent">
 
         <LinearLayout
             android:id="@+id/container_info"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:baselineAligned="false"
             android:orientation="horizontal"
             tools:visibility="visible">
 

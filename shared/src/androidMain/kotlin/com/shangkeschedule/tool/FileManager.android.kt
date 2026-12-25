@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -228,14 +229,13 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
             return@rememberLauncherForActivityResult
         }
         scope.launch(Dispatchers.IO) {
-            val bitmap = try {
+            val bitmap = runSuspendCatching {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
                     BitmapFactory.decodeStream(stream)?.asImageBitmap()
                 }
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 AppLog.e(TAG, "解码所选图片失败", e)
-                null
-            }
+            }.getOrNull()
             withContext(Dispatchers.Main) {
                 currentCallbacks.onImagePicked?.invoke(bitmap)
             }
@@ -256,7 +256,7 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
         }
         scope.launch(Dispatchers.IO) {
             var importError: FileImportError? = null
-            val bytes = try {
+            val bytes = runSuspendCatching {
                 val stream = context.contentResolver.openInputStream(uri)
                 if (stream == null) {
                     importError = FileImportError.READ_FAILED
@@ -271,11 +271,10 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
                         read
                     }
                 }
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 AppLog.e(TAG, "读取导入文件失败", e)
                 importError = FileImportError.READ_FAILED
-                null
-            }
+            }.getOrNull()
             val fileName = queryDisplayName(context, uri)
             val failedReason = importError
             withContext(Dispatchers.Main) {
@@ -302,29 +301,30 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
         val maxBytes = pendingStreamMaxBytes
         scope.launch(Dispatchers.IO) {
             val fileName = queryDisplayName(context, uri)
-            val tempFile = java.io.File.createTempFile("shangke_import_", ".zip", context.cacheDir)
+            var tempFile: java.io.File? = null
             var resultPath: String? = null
             var error: FileImportError? = null
-            try {
+            runSuspendCatching {
+                val created = java.io.File.createTempFile("shangke_import_", ".zip", context.cacheDir)
+                tempFile = created
                 val stream = context.contentResolver.openInputStream(uri)
                 if (stream == null) {
                     error = FileImportError.READ_FAILED
                 } else {
-                    val copied = stream.use { copyStreamAtMostToFile(it, tempFile, maxBytes) }
+                    val copied = stream.use { copyStreamAtMostToFile(it, created, maxBytes) }
                     if (copied == null) {
                         AppLog.w(TAG, "流式导入文件超过上限 $maxBytes 字节，已中止读取")
                         error = FileImportError.TOO_LARGE
                     } else {
-                        resultPath = tempFile.absolutePath
+                        resultPath = created.absolutePath
                     }
                 }
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 AppLog.e(TAG, "流式读取导入文件失败", e)
                 error = FileImportError.READ_FAILED
-            } finally {
-                if (resultPath == null) {
-                    runCatching { tempFile.delete() }
-                }
+            }
+            if (resultPath == null) {
+                tempFile?.let { f -> runCatching { f.delete() } }
             }
             withContext(Dispatchers.Main) {
                 currentCallbacks.onFileStreamImported?.invoke(resultPath, fileName, error)
@@ -333,14 +333,18 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
     }
 
     // 3. 文件导出器 (CreateDocument)
-    var pendingExportBytes by remember { mutableStateOf<ByteArray?>(null) }
+    // 将待导出字节暂存到 cacheDir 临时文件并用 rememberSaveable 持有路径，
+    // 防止打开系统文件选择器期间 Activity 重建导致内存 ByteArray 丢失。
+    var pendingExportTempPath by rememberSaveable { mutableStateOf<String?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("*/*")
     ) { uri ->
-        val bytesToWrite = pendingExportBytes
-        pendingExportBytes = null
-        if (uri == null || bytesToWrite == null) {
+        val tempPath = pendingExportTempPath
+        pendingExportTempPath = null
+        val tempFile = tempPath?.let { java.io.File(it) }
+        if (uri == null || tempFile == null || !tempFile.isFile) {
+            tempFile?.let { runCatching { it.delete() } }
             val status = if (uri == null) FileExportStatus.CANCELLED else FileExportStatus.FAILED
             currentCallbacks.onFileExported?.invoke(false)
             currentCallbacks.onFileExportResult?.invoke(status)
@@ -348,16 +352,21 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
         }
         scope.launch(Dispatchers.IO) {
             val success = try {
-                val output = context.contentResolver.openOutputStream(uri)
-                    ?: throw java.io.IOException("输出流为空")
-                output.use { stream ->
-                    stream.write(bytesToWrite)
-                    stream.flush()
-                }
-                true
-            } catch (e: Exception) {
-                AppLog.e(TAG, "写出导出文件失败", e)
-                false
+                runSuspendCatching {
+                    val output = context.contentResolver.openOutputStream(uri)
+                        ?: error("输出流为空")
+                    tempFile.inputStream().use { input ->
+                        output.use { stream ->
+                            input.copyTo(stream)
+                            stream.flush()
+                        }
+                    }
+                    true
+                }.onFailure { e ->
+                    AppLog.e(TAG, "写出导出文件失败", e)
+                }.getOrDefault(false)
+            } finally {
+                runCatching { tempFile.delete() }
             }
             withContext(Dispatchers.Main) {
                 currentCallbacks.onFileExported?.invoke(success)
@@ -368,14 +377,12 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
         }
     }
 
-    // i18n（2026-10-03 巡检第 11 轮）：下面 5 条提示原先硬编码简体中文，英语 / 繁体用户会看到中文。
-    // ToastManager.show 只收 String，而 remember 的 lambda 不是 composable 作用域，
-    // 故在此处（composable 体内）先按当前语言取值，lambda 里只负责 .format(明细)。
-    val msgImagePickerOpenFailed = stringResource(Res.string.toast_image_picker_open_failed)
-    val msgFilePickerOpenFailed = stringResource(Res.string.toast_file_picker_open_failed)
-    val msgSaveDialogOpenFailed = stringResource(Res.string.toast_save_dialog_open_failed)
-    val msgSavedTo = stringResource(Res.string.toast_saved_to)
-    val msgSaveFileFailed = stringResource(Res.string.toast_save_file_failed)
+    // i18n：用 rememberUpdatedState 保证应用内切换语言后提示文案实时跟随。
+    val msgImagePickerOpenFailed by rememberUpdatedState(stringResource(Res.string.toast_image_picker_open_failed))
+    val msgFilePickerOpenFailed by rememberUpdatedState(stringResource(Res.string.toast_file_picker_open_failed))
+    val msgSaveDialogOpenFailed by rememberUpdatedState(stringResource(Res.string.toast_save_dialog_open_failed))
+    val msgSavedTo by rememberUpdatedState(stringResource(Res.string.toast_saved_to))
+    val msgSaveFileFailed by rememberUpdatedState(stringResource(Res.string.toast_save_file_failed))
     return remember {
         AndroidFileManager(
             onPickImage = {
@@ -406,14 +413,39 @@ actual fun rememberFileManager(callbacks: FileManagerCallbacks): FileManager {
             },
             onExportFile = { fileName, bytes ->
                 if (canCreateDocument(context)) {
-                    pendingExportBytes = bytes
-                    try {
-                        exportLauncher.launch(fileName)
-                    } catch (e: Exception) {
-                        pendingExportBytes = null
-                        ToastManager.show(msgSaveDialogOpenFailed.format(e.message ?: ""))
-                        currentCallbacks.onFileExported?.invoke(false)
-                        currentCallbacks.onFileExportResult?.invoke(FileExportStatus.FAILED)
+                    scope.launch(Dispatchers.IO) {
+                        var staging: java.io.File? = null
+                        val stagedFile = runSuspendCatching {
+                            val file = java.io.File.createTempFile("shangke_export_", ".tmp", context.cacheDir)
+                            staging = file
+                            file.outputStream().use { out ->
+                                out.write(bytes)
+                                out.flush()
+                            }
+                            file
+                        }.onFailure { e ->
+                            staging?.let { runCatching { it.delete() } }
+                            AppLog.e(TAG, "暂存导出文件失败", e)
+                        }.getOrNull()
+                        withContext(Dispatchers.Main) {
+                            if (stagedFile == null) {
+                                ToastManager.show(msgSaveFileFailed.format("cache write failed"))
+                                currentCallbacks.onFileExported?.invoke(false)
+                                currentCallbacks.onFileExportResult?.invoke(FileExportStatus.FAILED)
+                                return@withContext
+                            }
+                            pendingExportTempPath?.let { old -> runCatching { java.io.File(old).delete() } }
+                            pendingExportTempPath = stagedFile.absolutePath
+                            try {
+                                exportLauncher.launch(fileName)
+                            } catch (e: Exception) {
+                                pendingExportTempPath = null
+                                runCatching { stagedFile.delete() }
+                                ToastManager.show(msgSaveDialogOpenFailed.format(e.message ?: ""))
+                                currentCallbacks.onFileExported?.invoke(false)
+                                currentCallbacks.onFileExportResult?.invoke(FileExportStatus.FAILED)
+                            }
+                        }
                     }
                 } else {
                     // 本机无 SAF 保存入口（如 MIUI 禁用 DocumentsUI）：直接写入公共下载目录

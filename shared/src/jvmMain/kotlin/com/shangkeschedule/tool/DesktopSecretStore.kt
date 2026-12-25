@@ -79,7 +79,11 @@ internal object DesktopSecretStore {
 
             val plain = runPowerShell(script = DPAPI_UNPROTECT_SCRIPT, stdinText = blob) ?: return null
             plain.trim().ifBlank { null }?.toCharArray()
-        } catch (e: Exception) {
+        } catch (e: java.io.IOException) {
+            AppLog.w("DesktopSecretStore", "读取 DPAPI 密钥库口令失败", e)
+            null
+        } catch (e: SecurityException) {
+            AppLog.w("DesktopSecretStore", "读取 DPAPI 密钥库口令被拒绝", e)
             null
         }
     }
@@ -88,21 +92,26 @@ internal object DesktopSecretStore {
         return try {
             if (!fallbackFile.isFile) return null
             fallbackFile.readText(StandardCharsets.UTF_8).trim().ifBlank { null }?.toCharArray()
-        } catch (e: Exception) {
+        } catch (e: java.io.IOException) {
+            AppLog.w("DesktopSecretStore", "读取回退密钥库口令失败", e)
+            null
+        } catch (e: SecurityException) {
+            AppLog.w("DesktopSecretStore", "读取回退密钥库口令被拒绝", e)
             null
         }
     }
 
     /**
      * 以"临时文件 + 原子替换"的方式写入口令文件，避免写到一半崩溃留下半截口令。
-     * 同时尽力把文件权限收紧到仅属主可读写。
+     * 同时尽力把文件权限收紧到仅属主可读写，失败时必删临时文件避免明文残留。
      */
     private fun writeAtomically(file: File, content: String): Boolean {
+        val parent = file.parentFile
+        val tmp = File(parent, "${file.name}.tmp")
+        var moved = false
         return try {
-            val parent = file.parentFile
             if (parent != null && !parent.exists()) parent.mkdirs()
 
-            val tmp = File(parent, "${file.name}.tmp")
             tmp.writeText(content, StandardCharsets.UTF_8)
             restrictToOwner(tmp)
 
@@ -111,15 +120,23 @@ internal object DesktopSecretStore {
                     tmp.toPath(), file.toPath(),
                     StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE
                 )
-            } catch (e: Exception) {
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
                 // 部分文件系统（如某些网络盘）不支持原子移动，退化为普通替换
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
-
+            moved = true
             restrictToOwner(file)
             true
-        } catch (e: Exception) {
+        } catch (e: java.io.IOException) {
+            AppLog.w("DesktopSecretStore", "持久化密钥库口令失败", e)
             false
+        } catch (e: SecurityException) {
+            AppLog.w("DesktopSecretStore", "持久化密钥库口令被拒绝", e)
+            false
+        } finally {
+            if (!moved && tmp.exists()) {
+                runCatching { tmp.delete() }
+            }
         }
     }
 
@@ -145,28 +162,38 @@ internal object DesktopSecretStore {
      * 待加/解密的文本走 stdin，结果走 stdout。任何一步失败都返回 null，由调用方回退到文件存储。
      */
     private fun runPowerShell(script: String, stdinText: String): String? {
+        var process: Process? = null
         return try {
             val encodedCommand = Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
-            val process = ProcessBuilder(
+            val started = ProcessBuilder(
                 "powershell.exe",
                 "-NoProfile",
                 "-NonInteractive",
                 "-ExecutionPolicy", "Bypass",
                 "-EncodedCommand", encodedCommand
             ).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            process = started
 
-            process.outputStream.use { it.write(stdinText.toByteArray(StandardCharsets.UTF_8)) }
+            started.outputStream.use { it.write(stdinText.toByteArray(StandardCharsets.UTF_8)) }
 
-            if (!process.waitFor(POWERSHELL_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-                process.destroyForcibly()
-                return null
+            val finished = started.waitFor(POWERSHELL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            val output = if (finished && started.exitValue() == 0) {
+                started.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                    .trim()
+                    .ifBlank { null }
+            } else {
+                null
             }
-            if (process.exitValue() != 0) return null
-
-            val output = process.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-            output.trim().ifBlank { null }
-        } catch (e: Exception) {
+            output
+        } catch (e: java.io.IOException) {
+            AppLog.w("DesktopSecretStore", "调用 PowerShell DPAPI 失败", e)
             null
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            AppLog.w("DesktopSecretStore", "调用 PowerShell DPAPI 被中断", e)
+            null
+        } finally {
+            process?.takeIf { it.isAlive }?.destroyForcibly()
         }
     }
 

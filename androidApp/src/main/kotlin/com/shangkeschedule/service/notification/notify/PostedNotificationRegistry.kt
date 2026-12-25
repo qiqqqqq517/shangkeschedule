@@ -2,7 +2,7 @@ package com.shangkeschedule.service.notification.notify
 
 import android.app.NotificationManager
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
 
@@ -51,7 +51,7 @@ class PostedNotificationRegistry(context: Context) {
             // 这里也只保留本次这一条，落地集合里不会累积同 key 记录。
             val next = load().toMutableMap().apply { put(occurrenceKey, notificationId) }
             persist(next)
-        }.onFailure { Log.w(TAG, "登记通知失败", it) }
+        }.onFailure { AppLog.w(TAG, "登记通知失败", it) }
     }
 
     /**
@@ -74,7 +74,7 @@ class PostedNotificationRegistry(context: Context) {
         val dupKeys = parsed.groupingBy { it.first }.eachCount().filterValues { it > 1 }.keys
         if (dupKeys.isNotEmpty()) {
             // 只记数量与键的个数，不打印 occKey 原文（含课程 ID）
-            Log.w(TAG, "登记簿存在重键 ${dupKeys.size} 个：收敛时只能保留其中一条，另一条通知将无法被取消")
+            AppLog.w(TAG, "登记簿存在重键 ${dupKeys.size} 个：收敛时只能保留其中一条，另一条通知将无法被取消")
         }
         parsed.toMap()
     }.getOrDefault(emptyMap())
@@ -93,10 +93,10 @@ class PostedNotificationRegistry(context: Context) {
         if (stale.isEmpty()) return 0
         val nm = appContext.getSystemService<NotificationManager>()
         stale.values.forEach { id ->
-            runCatching { nm?.cancel(id) }.onFailure { Log.w(TAG, "取消陈旧通知失败 id=$id", it) }
+            runCatching { nm?.cancel(id) }.onFailure { AppLog.w(TAG, "取消陈旧通知失败 id=$id", it) }
         }
         persist(current.filterKeys { it in keepOccurrenceKeys })
-        Log.d(TAG, "已回收 ${stale.size} 条陈旧课程提醒通知")
+        AppLog.d(TAG, "已回收 ${stale.size} 条陈旧课程提醒通知")
         return stale.size
     }
 
@@ -106,10 +106,10 @@ class PostedNotificationRegistry(context: Context) {
         if (current.isEmpty()) return 0
         val nm = appContext.getSystemService<NotificationManager>()
         current.values.forEach { id ->
-            runCatching { nm?.cancel(id) }.onFailure { Log.w(TAG, "取消通知失败 id=$id", it) }
+            runCatching { nm?.cancel(id) }.onFailure { AppLog.w(TAG, "取消通知失败 id=$id", it) }
         }
         persist(emptyMap())
-        Log.d(TAG, "已回收全部 ${current.size} 条已登记通知")
+        AppLog.d(TAG, "已回收全部 ${current.size} 条已登记通知")
         return current.size
     }
 
@@ -122,7 +122,7 @@ class PostedNotificationRegistry(context: Context) {
             val current = load()
             if (current.none { it.value == notificationId }) return@runCatching
             persist(current.filterValues { it != notificationId })
-        }.onFailure { Log.w(TAG, "移除通知登记失败 id=$notificationId", it) }
+        }.onFailure { AppLog.w(TAG, "移除通知登记失败 id=$notificationId", it) }
     }
 
     private fun persist(entries: Map<String, Int>) {
@@ -135,7 +135,7 @@ class PostedNotificationRegistry(context: Context) {
                     entries.map { "${it.value}$ENTRY_SEPARATOR${it.key}" }.sorted().toSet()
                 )
             }
-        }.onFailure { Log.w(TAG, "持久化通知登记簿失败", it) }
+        }.onFailure { AppLog.w(TAG, "持久化通知登记簿失败", it) }
     }
 
     private companion object {

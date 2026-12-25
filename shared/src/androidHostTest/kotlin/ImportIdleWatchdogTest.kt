@@ -110,9 +110,10 @@ class ImportIdleWatchdogTest {
 
     @Test
     fun `超时时长常量仍为 idle 语义且取值合理`() {
-        val m = Regex("""IMPORT_IDLE_TIMEOUT_MS\s*=\s*([0-9_]+)L""").find(handlerSrc)
-        assertTrue(m != null, "未找到 IMPORT_IDLE_TIMEOUT_MS 常量")
-        val ms = m!!.groupValues[1].replace("_", "").toLong()
+        val m = requireNotNull(Regex("""IMPORT_IDLE_TIMEOUT_MS\s*=\s*([0-9_]+)L""").find(handlerSrc)) {
+            "未找到 IMPORT_IDLE_TIMEOUT_MS 常量"
+        }
+        val ms = m.groupValues[1].replace("_", "").toLong()
         assertTrue(ms in 10_000..120_000, "空闲超时时长不合理：${ms}ms（应为 10s~120s）")
     }
 }

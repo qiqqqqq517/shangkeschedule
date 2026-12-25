@@ -5,8 +5,6 @@ import com.shangkeschedule.data.db.main.CourseNote
 import com.shangkeschedule.data.db.main.CourseTableDao
 import com.shangkeschedule.data.db.main.MainAppDatabase
 import com.shangkeschedule.data.model.CourseImportExport
-import com.shangkeschedule.data.model.CourseImportExport.TotalAppBackupEnvelope
-import com.shangkeschedule.data.model.CourseImportExport.UserDataBackupEnvelope
 import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.tool.runSuspendCatching
 import kotlin.time.Clock
@@ -29,7 +27,6 @@ import shangkeschedule.shared.generated.resources.backup_err_corrupted
 import shangkeschedule.shared.generated.resources.backup_err_empty
 import shangkeschedule.shared.generated.resources.backup_err_missing_modules
 import shangkeschedule.shared.generated.resources.backup_err_upload_failed
-import shangkeschedule.shared.generated.resources.backup_err_version_too_new
 import shangkeschedule.shared.generated.resources.error_webdav_unconfigured
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -337,145 +334,74 @@ class BackupRepository(
     private suspend fun restoreFullSoftwareBackupLocked(
         backupPackage: AppBackupPackage
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            backupPackage.meta.modules.forEach { info ->
-                val maxVersion = when (info.key) {
-                    BackupModule.COURSE.key -> CourseImportExport.COURSE_SCHEMA_VERSION
-                    BackupModule.STYLE.key -> StyleSettingsRepository.STYLE_SCHEMA_VERSION
-                    BackupModule.APP_SETTINGS.key -> APP_SETTINGS_SCHEMA_VERSION
-                    BackupModule.USER_DATA.key -> CourseImportExport.USER_DATA_SCHEMA_VERSION
-                    else -> null
-                }
-                if (maxVersion != null && info.schemaVersion > maxVersion) {
-                    return@withContext Result.failure(IllegalStateException(getString(Res.string.backup_err_version_too_new)))
-                }
-            }
-            val declaredKnownKeys = backupPackage.meta.modules
-                .map { it.key }
-                .filter { key -> BackupModule.entries.any { it.key == key } }
-                .distinct()
-            val missingModuleKeys = declaredKnownKeys.filter { key ->
-                val data = backupPackage.payloadMap[key]
-                data == null || data.isEmpty()
-            }
-            if (missingModuleKeys.isNotEmpty()) {
-                return@withContext Result.failure(
-                    IllegalStateException(
-                        getString(Res.string.backup_err_missing_modules, missingModuleKeys.joinToString(", "))
-                    )
-                )
-            }
-
+        runSuspendCatching {
             val preRestoreNotes = database.courseNoteDao().getAllNotesOnce()
-            val incomingUserDataBytes = backupPackage.payloadMap[BackupModule.USER_DATA.key]
-            val incomingCourseBytes = backupPackage.payloadMap[BackupModule.COURSE.key]
-            val userDataNeedsLegacyNoteRetain = when {
-                incomingUserDataBytes == null -> incomingCourseBytes != null
-                else -> {
-                    val envelope = runCatching {
-                        CourseImportExport.cbor.decodeFromByteArray(UserDataBackupEnvelope.serializer(), incomingUserDataBytes)
-                    }.getOrNull() ?: return@withContext Result.failure(
-                        IllegalStateException(getString(Res.string.backup_err_corrupted))
-                    )
-                    if (envelope.appVersionCode > CourseImportExport.USER_DATA_SCHEMA_VERSION) {
-                        return@withContext Result.failure(
-                            IllegalStateException(getString(Res.string.backup_err_version_too_new))
-                        )
-                    }
-                    when {
-                        envelope.notes == null && envelope.appVersionCode < 3 -> true
-                        envelope.notes == null && envelope.appVersionCode >= 3 ->
-                            return@withContext Result.failure(
-                                IllegalStateException(getString(Res.string.backup_err_corrupted))
-                            )
-                        else -> false
-                    }
-                }
-            }
-            if (userDataNeedsLegacyNoteRetain && incomingCourseBytes != null && preRestoreNotes.isNotEmpty()) {
-                val courseEnvelope = runCatching {
-                    CourseImportExport.cbor.decodeFromByteArray(TotalAppBackupEnvelope.serializer(), incomingCourseBytes)
-                }.getOrNull() ?: return@withContext Result.failure(
-                    IllegalStateException(getString(Res.string.backup_err_corrupted))
-                )
-                val incomingCourseIds = courseEnvelope.allTables.flatMap { pack ->
-                    pack.tableData.courses.map { it.id }
-                }.toSet()
-                val unmatched = preRestoreNotes.filter { it.courseId !in incomingCourseIds }
-                if (unmatched.isNotEmpty()) {
-                    return@withContext Result.failure(
-                        IllegalStateException(
-                            "旧版备份缺少课堂笔记字段，且有 ${unmatched.size} 条本机笔记无法匹配备份课程，已中止恢复"
-                        )
-                    )
-                }
-            }
+            val plan = BackupRestoreValidator.validate(
+                backupPackage = backupPackage,
+                preRestoreNotes = preRestoreNotes,
+                appSettingsMaxSchema = APP_SETTINGS_SCHEMA_VERSION
+            ).getOrThrow()
 
-            val courseSnapshot = exportAllCourseTablesCbor()
-            val styleSnapshot = exportAppStyleBytes()
-            val appSettingsSnapshot = exportAppSettingsBytes()
-            val userDataSnapshot = exportUserDataBytes()
-            check(styleSnapshot != null && appSettingsSnapshot != null && userDataSnapshot != null) {
+            val snapshots = listOf(
+                RestoreSnapshotStep("课表", exportAllCourseTablesCbor(), ::restoreAllCourseTablesCbor),
+                RestoreSnapshotStep("样式", exportAppStyleBytes(), ::restoreAppStyleBytes),
+                RestoreSnapshotStep("应用设置", exportAppSettingsBytes(), ::restoreAppSettingsBytes),
+                RestoreSnapshotStep("用户数据(含课堂笔记)", exportUserDataBytes()) { bytes -> restoreUserDataBytes(bytes) }
+            )
+            check(snapshots.drop(1).all { it.snapshot != null }) {
                 "无法创建恢复前的完整快照，已保留本机数据"
             }
 
-            try {
-                // N21：按固定顺序分发（见 RESTORE_ORDER）。
-                val presentKeys = declaredKnownKeys.toSet()
-                for (module in RESTORE_ORDER) {
-                    if (module.key !in presentKeys) continue
-                    val data = backupPackage.payloadMap[module.key]
-                        ?: throw IllegalStateException(getString(Res.string.backup_err_missing_modules, module.key))
-                    val result = when (module) {
-                        BackupModule.COURSE -> restoreAllCourseTablesCbor(data)
-                        BackupModule.STYLE -> restoreAppStyleBytes(data)
-                        BackupModule.APP_SETTINGS -> restoreAppSettingsBytes(data)
-                        BackupModule.USER_DATA -> restoreUserDataBytes(
-                            data,
-                            preRestoreNotes = if (userDataNeedsLegacyNoteRetain) preRestoreNotes else null
-                        )
-                    }
-                    if (result.isFailure) {
-                        throw result.exceptionOrNull()
-                            ?: IllegalStateException("备份模块恢复失败：${module.key}")
-                    }
-                }
-                if (BackupModule.USER_DATA.key !in presentKeys && userDataNeedsLegacyNoteRetain && preRestoreNotes.isNotEmpty()) {
-                    settingsAndUserDataChannel.restoreRetainedLocalNotes(preRestoreNotes)
-                }
-                Result.success(Unit)
-            } catch (e: Throwable) {
-                if (e is CancellationException) throw e
+            runSuspendCatching {
+                applyBackupModulesInOrder(backupPackage, plan, preRestoreNotes)
+            }.onFailure { cause ->
                 // P2-12：按依赖顺序逐项回滚并记录成败，USER_DATA 必须最后恢复。
-                val rollbackFailures = mutableListOf<String>()
-                suspend fun rollbackStep(name: String, snapshot: ByteArray?, restore: suspend (ByteArray) -> Result<Unit>) {
+                val rollbackFailures = snapshots.mapNotNull { step ->
+                    val snapshot = step.snapshot
                     if (snapshot == null) {
-                        rollbackFailures += "$name 无快照可回滚"
-                        return
+                        "${step.name} 无快照可回滚"
+                    } else {
+                        runSuspendCatching { step.restore(snapshot).getOrThrow() }.exceptionOrNull()?.let { err ->
+                            "${step.name} 回滚失败：${err.message ?: err::class.simpleName}"
+                        }
                     }
-                    runSuspendCatching { restore(snapshot).getOrThrow() }
-                        .onFailure { rollbackFailures += "$name 回滚失败：${it.message ?: it::class.simpleName}" }
                 }
-                rollbackStep("课表", courseSnapshot) { restoreAllCourseTablesCbor(it) }
-                rollbackStep("样式", styleSnapshot) { restoreAppStyleBytes(it) }
-                rollbackStep("应用设置", appSettingsSnapshot) { restoreAppSettingsBytes(it) }
-                rollbackStep("用户数据(含课堂笔记)", userDataSnapshot) { restoreUserDataBytes(it) }
-
-                if (rollbackFailures.isEmpty()) {
-                    Result.failure(e)
-                } else {
-                    Result.failure(
-                        IllegalStateException(
-                            "恢复失败且回滚不完整：" + rollbackFailures.joinToString("；"),
-                            e
-                        )
+                if (rollbackFailures.isNotEmpty()) {
+                    throw IllegalStateException(
+                        "恢复失败且回滚不完整：" + rollbackFailures.joinToString("；"),
+                        cause
                     )
                 }
+            }.getOrThrow()
+        }
+    }
+
+    private suspend fun applyBackupModulesInOrder(
+        backupPackage: AppBackupPackage,
+        plan: ValidatedBackupRestorePlan,
+        preRestoreNotes: List<CourseNote>
+    ) {
+        // N21：按固定顺序分发（见 RESTORE_ORDER）。
+        for (module in RESTORE_ORDER) {
+            if (module.key !in plan.presentKeys) continue
+            val data = backupPackage.payloadMap[module.key]
+                ?: throw IllegalStateException(getString(Res.string.backup_err_missing_modules, module.key))
+            val result = when (module) {
+                BackupModule.COURSE -> restoreAllCourseTablesCbor(data)
+                BackupModule.STYLE -> restoreAppStyleBytes(data)
+                BackupModule.APP_SETTINGS -> restoreAppSettingsBytes(data)
+                BackupModule.USER_DATA -> restoreUserDataBytes(
+                    data,
+                    preRestoreNotes = if (plan.retainLegacyNotes) preRestoreNotes else null
+                )
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Result.failure(e)
+            result.getOrThrow()
+        }
+        val shouldRetainWithoutUserData = BackupModule.USER_DATA.key !in plan.presentKeys &&
+            plan.retainLegacyNotes &&
+            preRestoreNotes.isNotEmpty()
+        if (shouldRetainWithoutUserData) {
+            settingsAndUserDataChannel.restoreRetainedLocalNotes(preRestoreNotes)
         }
     }
 

@@ -5,6 +5,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 /**
@@ -156,7 +157,7 @@ object MorningAlarmPlan {
     }
 
     fun formatMonthDay(date: LocalDate): String =
-        "${pad2(date.monthNumber)}-${pad2(date.dayOfMonth)}"
+        "${pad2(date.month.number)}-${pad2(date.day)}"
 
     fun formatTime(time: LocalTime): String =
         "${pad2(time.hour)}:${pad2(time.minute)}"

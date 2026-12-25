@@ -3,7 +3,7 @@ package com.shangkeschedule.service.notification.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.service.launchAsync
 import com.shangkeschedule.service.notification.notify.NextClassNotifier
@@ -32,7 +32,7 @@ class NextClassControlReceiver : BroadcastReceiver() {
 
         launchAsync(
             tag = TAG,
-            onError = { e -> Log.e(TAG, "关闭「下一节课」常驻通知失败", e) }
+            onError = { e -> AppLog.e(TAG, "关闭「下一节课」常驻通知失败", e) }
         ) {
             Deps.appSettingsRepository.updateNextClassNotificationEnabled(false)
             NextClassNotificationWorker.cancel(appContext)

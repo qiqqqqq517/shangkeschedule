@@ -105,7 +105,7 @@ class BackupViewModel(
     val uiState: StateFlow<BackupUiState> = _uiState.asStateFlow()
 
     private var cachedConfig: WebDavConfig? = null
-    private val FIXED_BACKUP_DIR = "Backup"
+    private val fixedBackupDir = "Backup"
 
     init {
         // 监听并同步本地存储的 WebDAV 配置变化
@@ -151,6 +151,7 @@ class BackupViewModel(
         rootPath: String,
         allowInsecureHttp: Boolean = false
     ) {
+        if (_uiState.value.isTesting || _uiState.value.isBusy) return
         viewModelScope.launch {
             _uiState.update { it.copy(isTesting = true, testResult = TestResult.Idle) }
             val trimmedUrl = baseUrl.trim()
@@ -235,6 +236,7 @@ class BackupViewModel(
      * 将全量应用数据打包并上传备份至 WebDAV 服务器
      */
     fun backupToWebDav() {
+        if (_uiState.value.isBusy || _uiState.value.isTesting) return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
             val result = backupRepository.uploadFullBackupToWebDav()
@@ -254,6 +256,7 @@ class BackupViewModel(
      * 从 WebDAV 服务器拉取备份数据并恢复应用数据
      */
     fun restoreFromWebDav() {
+        if (_uiState.value.isBusy || _uiState.value.isTesting) return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
 
@@ -282,7 +285,7 @@ class BackupViewModel(
                     tempFiles.add(metaPath)
 
                     val corruptedMsg = getString(Res.string.backup_err_corrupted)
-                    if (!client.downloadFile("$FIXED_BACKUP_DIR/meta.json", metaPath)) {
+                    if (!client.downloadFile("$fixedBackupDir/meta.json", metaPath)) {
                         throw IllegalStateException(corruptedMsg)
                     }
 
@@ -321,6 +324,8 @@ class BackupViewModel(
 
                     val packageObj = AppBackupPackage(safeMeta, payloadMap)
                     packageObj
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     // 原为静默 `Result.failure(e)`：失败原因只在 UI 里以 message 出现一次，
                     // 日志无痕。补日志，便于用户反馈时定位。
@@ -374,6 +379,7 @@ class BackupViewModel(
 
     /** 按默认保留策略手动清理多余的 WebDAV 历史快照。 */
     fun pruneWebDavSnapshots() {
+        if (_uiState.value.isBusy || _uiState.value.isTesting) return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
             val result = backupRepository.pruneOldWebDavSnapshots()
@@ -458,8 +464,8 @@ class BackupViewModel(
         _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
         try {
             val fileSize = FileSystem.SYSTEM.metadataOrNull(tempZipPath)?.size ?: 0L
-            if (fileSize <= 0L) throw Exception(getString(Res.string.backup_err_corrupted))
-            if (fileSize > MAX_BACKUP_ZIP_BYTES) throw Exception(getString(Res.string.backup_err_local_zip_too_large))
+            check(fileSize > 0L) { getString(Res.string.backup_err_corrupted) }
+            check(fileSize <= MAX_BACKUP_ZIP_BYTES) { getString(Res.string.backup_err_local_zip_too_large) }
             restoreFromZipFileLocked(tempZipPath)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -544,28 +550,16 @@ class BackupViewModel(
                 val fileName = filePath.name
                 when {
                     fileName == "meta.json" -> {
-                        val content = zipFs.read(filePath) { readUtf8() }
-                        meta = Json.decodeFromString(BackupMeta.serializer(), content)
+                        val bytes = zipFs.readBoundedZipEntry(filePath, MAX_BACKUP_META_BYTES, corruptedMsg)
+                        totalPayloadBytes += bytes.size
+                        check(totalPayloadBytes <= MAX_BACKUP_TOTAL_BYTES) { corruptedMsg }
+                        meta = Json.decodeFromString(BackupMeta.serializer(), bytes.decodeToString())
                     }
                     fileName.endsWith(".cbor") -> {
                         val key = fileName.removeSuffix(".cbor")
-                        val bytes = zipFs.read(filePath) {
-                            val chunkBuffer = okio.Buffer()
-                            var entryBytes = 0L
-                            while (true) {
-                                val read = read(chunkBuffer, BACKUP_READ_CHUNK_BYTES)
-                                if (read == -1L) break
-                                entryBytes += read
-                                if (entryBytes > MAX_BACKUP_ENTRY_BYTES) {
-                                    throw Exception(corruptedMsg)
-                                }
-                            }
-                            chunkBuffer.readByteArray()
-                        }
+                        val bytes = zipFs.readBoundedZipEntry(filePath, MAX_BACKUP_ENTRY_BYTES, corruptedMsg)
                         totalPayloadBytes += bytes.size
-                        if (totalPayloadBytes > MAX_BACKUP_TOTAL_BYTES) {
-                            throw Exception(corruptedMsg)
-                        }
+                        check(totalPayloadBytes <= MAX_BACKUP_TOTAL_BYTES) { corruptedMsg }
                         payloadMap[key] = bytes
                     }
                 }
@@ -574,8 +568,8 @@ class BackupViewModel(
             zipFs.close()
         }
 
-        val finalMeta = meta ?: throw Exception(corruptedMsg)
-        if (payloadMap.isEmpty()) throw Exception(corruptedMsg)
+        val finalMeta = meta ?: throw IllegalStateException(corruptedMsg)
+        check(payloadMap.isNotEmpty()) { corruptedMsg }
 
         // 写入前校验清单声明的每个已知模块是否齐全，缺件即中止并列出缺失名称
         val declaredKnownKeys = finalMeta.modules
@@ -603,6 +597,9 @@ class BackupViewModel(
     }
 }
 
+/** 备份清单 meta.json 允许解压的上限（防 Zip 炸弹 OOM）。 */
+private const val MAX_BACKUP_META_BYTES = 1L * 1024 * 1024
+
 /** 单条备份条目允许解压的上限。 */
 private const val MAX_BACKUP_ENTRY_BYTES = 128L * 1024 * 1024
 
@@ -614,3 +611,20 @@ private const val TAG = "BackupViewModel"
 
 /** 分块读取块大小。 */
 private const val BACKUP_READ_CHUNK_BYTES = 64L * 1024
+
+/** 带上限读取 ZIP 内的单个条目，防止 Zip 炸弹 OOM。 */
+private fun FileSystem.readBoundedZipEntry(
+    filePath: Path,
+    maxBytes: Long,
+    corruptedMsg: String
+): ByteArray = read(filePath) {
+    val chunkBuffer = okio.Buffer()
+    var entryBytes = 0L
+    while (true) {
+        val read = read(chunkBuffer, BACKUP_READ_CHUNK_BYTES)
+        if (read == -1L) break
+        entryBytes += read
+        check(entryBytes <= maxBytes) { corruptedMsg }
+    }
+    chunkBuffer.readByteArray()
+}

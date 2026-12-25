@@ -19,16 +19,30 @@ internal object MorningAlarmReviewDecision {
         else -> Notice.KEEP
     }
 
-    fun requiresReview(settings: AppSettingsModel, confirmed: Map<DayOfWeek, LocalTime>, projection: MorningAlarmSemesterProjection.Result): Boolean {
-        if (settings.morningAlarmMode != MorningAlarmMode.HYBRID_WEEKLY) return settings.morningAlarmWeeklyTimes.isNotEmpty()
+    fun requiresReview(
+        settings: AppSettingsModel,
+        confirmed: Map<DayOfWeek, LocalTime>,
+        projection: MorningAlarmSemesterProjection.Result
+    ): Boolean {
+        if (settings.morningAlarmMode != MorningAlarmMode.HYBRID_WEEKLY) {
+            return settings.morningAlarmWeeklyTimes.isNotEmpty()
+        }
         val times = settings.morningAlarmWeeklyTimes
-        if (times.isEmpty() || times != MorningAlarmWeeklyTimes.normalize(times)) return true
-        val expected = times.mapKeys { (day, _) -> DayOfWeek.entries.first { it.isoDayNumber == day } }
-            .mapValues { (_, value) -> LocalTime.parse(value) }
-        if (confirmed != expected || !projection.complete) return true
-        val start = projection.coverageStart ?: return true
-        val end = projection.coverageEnd ?: return true
-        return MorningAlarmWeeklyRisk.assess(start, end, true, projection.alarms, expected).unsafe.isNotEmpty()
+        val normalizedValid = times.isNotEmpty() && times == MorningAlarmWeeklyTimes.normalize(times)
+        val expected = if (normalizedValid) {
+            times.mapKeys { (day, _) -> DayOfWeek.entries.first { it.isoDayNumber == day } }
+                .mapValues { (_, value) -> LocalTime.parse(value) }
+        } else {
+            null
+        }
+        val start = projection.coverageStart
+        val end = projection.coverageEnd
+        return expected == null ||
+            confirmed != expected ||
+            !projection.complete ||
+            start == null ||
+            end == null ||
+            MorningAlarmWeeklyRisk.assess(start, end, true, projection.alarms, expected).unsafe.isNotEmpty()
     }
 
     fun sameSettings(first: AppSettingsModel, second: AppSettingsModel): Boolean =

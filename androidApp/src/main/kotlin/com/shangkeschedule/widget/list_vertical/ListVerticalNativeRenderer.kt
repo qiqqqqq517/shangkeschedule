@@ -87,14 +87,28 @@ object ListVerticalNativeRenderer {
                 // 弃用语义重复的 title_current_week（第 %1$s 周）——v3.66.3
                 val weekText = context.getString(R.string.status_current_week_format, currentWeek)
                 rv.setTextViewText(R.id.tv_header_title, "$weekText  $dayOfWeekStr")
-                rv.setTextViewText(R.id.tv_header_count_summary, context.getString(R.string.widget_remaining_courses_format_today, todayRemaining.size))
+                rv.setTextViewText(
+                    R.id.tv_header_count_summary,
+                    context.resources.getQuantityString(
+                        R.plurals.widget_remaining_courses_format_today,
+                        todayRemaining.size,
+                        todayRemaining.size
+                    )
+                )
                 attachScrollableList(context, rv, todayRemaining, maxCourseCount, space) {
                     renderCourseContent(context, rv, todayRemaining.take(maxCourseCount), snapshot, space)
                 }
             }
             tomorrowCourses.isNotEmpty() -> {
                 rv.setTextViewText(R.id.tv_header_title, context.getString(R.string.widget_tomorrow_course_preview))
-                rv.setTextViewText(R.id.tv_header_count_summary, context.getString(R.string.widget_remaining_courses_format_tomorrow, tomorrowCourses.size))
+                rv.setTextViewText(
+                    R.id.tv_header_count_summary,
+                    context.resources.getQuantityString(
+                        R.plurals.widget_remaining_courses_format_tomorrow,
+                        tomorrowCourses.size,
+                        tomorrowCourses.size
+                    )
+                )
                 attachScrollableList(context, rv, tomorrowCourses, maxCourseCount, space) {
                     renderCourseContent(context, rv, tomorrowCourses.take(maxCourseCount), snapshot, space)
                 }
@@ -136,6 +150,8 @@ object ListVerticalNativeRenderer {
             staticFallback()
             return
         }
+        // minSdk=26 兼容 ListView RemoteViews 需要沿用 Intent 版 setRemoteAdapter。
+        @Suppress("DEPRECATION")
         rv.setRemoteAdapter(
             R.id.container_courses,
             CourseListRemoteViewsService.intent(context, CourseListRemoteViewsService.Mode.TODAY)

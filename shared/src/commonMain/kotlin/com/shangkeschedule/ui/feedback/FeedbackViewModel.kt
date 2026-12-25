@@ -6,11 +6,17 @@ import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
 import com.shangkeschedule.data.repository.SchoolHistoryRepository
 import com.shangkeschedule.tool.runSuspendCatching
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.Path
 import org.koin.core.annotation.KoinViewModel
+import org.koin.core.annotation.Named
 
 /**
  * 反馈页「附带排查信息」的数据（v4.66.0）。
@@ -37,7 +43,9 @@ data class FeedbackDiagnosticsInfo(
 class FeedbackViewModel(
     private val appSettingsRepository: AppSettingsRepository,
     private val courseTableRepository: CourseTableRepository,
-    private val schoolHistoryRepository: SchoolHistoryRepository
+    private val schoolHistoryRepository: SchoolHistoryRepository,
+    private val fileSystem: FileSystem,
+    @Named("FilesDir") private val filesDir: Path
 ) : ViewModel() {
 
     private val _info = MutableStateFlow(FeedbackDiagnosticsInfo())
@@ -67,5 +75,19 @@ class FeedbackViewModel(
                 )
             }.onSuccess { _info.value = it }
         }
+    }
+
+    /**
+     * 将反馈截图附件写入 `filesDir/share/`，返回绝对路径；失败返回 null。
+     * 只在用户点击发送/反馈出口时调用，同名文件直接覆盖。
+     */
+    suspend fun saveAttachment(name: String, bytes: ByteArray): String? = withContext(Dispatchers.IO) {
+        runSuspendCatching {
+            val dir = filesDir / "share"
+            fileSystem.createDirectories(dir)
+            val target = dir / name
+            fileSystem.write(target) { write(bytes) }
+            target.toString()
+        }.getOrNull()
     }
 }

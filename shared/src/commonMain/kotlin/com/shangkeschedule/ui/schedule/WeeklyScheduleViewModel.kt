@@ -16,6 +16,7 @@ import com.shangkeschedule.data.time.currentDateFlow
 import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.tool.TimeTextUtils
 import com.shangkeschedule.ui.schedule.components.ScheduleGridStyleComposed.Companion.toComposedStyle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -544,6 +545,8 @@ class WeeklyScheduleViewModel(
                     val finalClonedCourse = updatedCourseForTime.copy(id = Uuid.random().toString())
                     courseTableRepository.upsertCourse(finalClonedCourse, listOf(targetWeek))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLog.e(TAG, "跨周复制课程失败", e)
                 _gestureSaveFailed.tryEmit(Unit)
@@ -631,6 +634,8 @@ class WeeklyScheduleViewModel(
                     val finalClonedCourse = updatedCourseForTime.copy(id = Uuid.random().toString())
                     courseTableRepository.upsertCourse(finalClonedCourse, listOf(currentWeek))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLog.e(TAG, "课程移动到目标周失败", e)
                 _gestureSaveFailed.tryEmit(Unit)

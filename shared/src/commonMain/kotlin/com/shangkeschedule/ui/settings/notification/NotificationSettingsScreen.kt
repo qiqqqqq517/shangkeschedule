@@ -94,6 +94,12 @@ fun NotificationSettingsScreen(
         }
     }
 
+    // 跨平台通用弹窗（清除/管理跳过日期）在 commonMain 统一派发，桌面端与 iOS 端立即可用
+    CommonNotificationDialogDispatcher(
+        uiState = uiState,
+        viewModel = viewModel
+    )
+
     // 平台专属的弹窗派发器也通过 expect 隔离
     PlatformNotificationDialogDispatcher(
         uiState = uiState,

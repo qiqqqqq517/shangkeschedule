@@ -3,7 +3,7 @@ package com.shangkeschedule.service.notification.morning
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.shangkeschedule.MainActivity
@@ -27,8 +27,12 @@ object MorningAlarmWriteStatusReporter {
         // 保留同一条已显示的待处理状态，避免每次后台同步反复提醒。
         if (old == status && old?.kind != Kind.UNKNOWN) return true
         val saved = if (status == null) store.clear() else store.save(status)
-        if (!saved) Log.w(TAG, "无法保存早八闹钟状态")
-        if (status == null && saved) clearNotification(context) else postNotification(context, status ?: Status(Kind.UNKNOWN, plannedAt))
+        if (!saved) AppLog.w(TAG, "无法保存早八闹钟状态")
+        if (status == null && saved) {
+            clearNotification(context)
+        } else {
+            postNotification(context, status ?: Status(Kind.UNKNOWN, plannedAt))
+        }
         return saved
     }
 
@@ -60,13 +64,13 @@ object MorningAlarmWriteStatusReporter {
                 .setAutoCancel(true)
                 .setContentIntent(intent)
                 .build()
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-        }.onFailure { Log.w(TAG, "无法显示早八闹钟状态通知", it) }
+            NotificationPermission.postSafely(context, NOTIFICATION_ID, notification, TAG)
+        }.onFailure { AppLog.w(TAG, "无法显示早八闹钟状态通知", it) }
     }
 
     /** 关闭功能后清理旧状态，重新开启时可重新计算并提示。 */
     fun clear(context: Context) {
-        if (!MorningAlarmWriteStatusStore(context).clear()) Log.w(TAG, "无法清除早八闹钟状态")
+        if (!MorningAlarmWriteStatusStore(context).clear()) AppLog.w(TAG, "无法清除早八闹钟状态")
         clearNotification(context)
     }
 

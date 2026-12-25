@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -282,7 +283,7 @@ internal fun rememberTodayCardMotion(index: Int, isFinished: Boolean): TodayCard
     val entranceFactor = if (entranceEnabled) entrance else 1f
 
     val finishedAlpha by animateFloatAsState(
-        targetValue = if (isFinished) todayFinishedCourseContentAlpha else 1f,
+        targetValue = if (isFinished) TODAY_FINISHED_COURSE_CONTENT_ALPHA else 1f,
         animationSpec = tween(tokens.statusFadeMs, easing = tokens.entranceEasing),
         label = "todayCardStatusFade"
     )
@@ -664,7 +665,7 @@ internal fun TodayMetaSlot(
     tint: Color,
     height: Dp
 ) {
-    Row(modifier = Modifier.height(height), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = Modifier.heightIn(min = height), verticalAlignment = Alignment.CenterVertically) {
         if (text != null) {
             Icon(
                 painter = painterResource(icon),

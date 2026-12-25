@@ -7,6 +7,7 @@ import com.shangkeschedule.data.model.CategoryLastSchool
 import com.shangkeschedule.data.model.SchoolCategoryTab
 import com.shangkeschedule.data.model.SchoolHistoryModel
 import com.shangkeschedule.tool.AppLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -66,6 +67,8 @@ class SchoolRepository(
             cacheMutex.withLock {
                 val metadata = try {
                     fileSystem.metadataOrNull(internalPath)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     null
                 }
@@ -82,6 +85,8 @@ class SchoolRepository(
                     cachedIndex = decoded
                     cacheKey = currentKey
                     decoded
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     AppLog.e(TAG, "学校索引解码失败", e)
                     null

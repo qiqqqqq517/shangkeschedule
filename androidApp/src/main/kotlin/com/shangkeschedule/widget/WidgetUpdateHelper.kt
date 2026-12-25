@@ -3,7 +3,7 @@ package com.shangkeschedule.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -18,6 +18,7 @@ import com.shangkeschedule.data.model.toProto
 import com.shangkeschedule.data.repository.TodoRepository
 import com.shangkeschedule.data.repository.ScheduleEventRepository
 import com.shangkeschedule.data.repository.WidgetRepository
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.widget.agenda_list.AgendaListNativeProvider
 import com.shangkeschedule.widget.agenda_list.AgendaListNativeRenderer
 import com.shangkeschedule.widget.compact.CompactNativeProvider
@@ -34,7 +35,6 @@ import com.shangkeschedule.widget.tiny.TinyNativeProvider
 import com.shangkeschedule.widget.tiny.TinyNativeRenderer
 import com.shangkeschedule.widget.week_courses.WeekCoursesNativeProvider
 import com.shangkeschedule.widget.week_courses.WeekCoursesNativeRenderer
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -69,6 +69,12 @@ private const val MAX_WIDGET_AGENDA = 8
 
 /** 「周课程」组件的数据窗口（天，含今天，v4.67.0）：今天起连续 7 天。 */
 private const val WIDGET_WEEK_WINDOW_DAYS = 7
+
+/** Compact / DoubleDays 规格按高度分档阈值（dp）与最大条数。 */
+private const val COMPACT_ONE_ROW_MAX_HEIGHT_DP = 90
+private const val COMPACT_TWO_ROWS_MAX_HEIGHT_DP = 150
+private const val COMPACT_MAX_ROWS = 3
+private const val WIDGET_DEFAULT_HEIGHT_DP = 110
 
 /**
  * 周次读取结果的包装。
@@ -109,181 +115,136 @@ suspend fun updateAllWidgets(
 }
 
 private suspend fun performUpdate(context: Context) {
-    try {
-        // 1. 从 Koin 容器中动态获取单例化的仓库与 DataStore
-        val repository = WidgetDependencyContainer.repository
-        val styleDataStore = WidgetDependencyContainer.styleDataStore
+    runSuspendCatching {
+        val snapshot = loadWidgetSnapshot() ?: return@runSuspendCatching
+        dispatchWidgetUpdates(context, snapshot)
+    }.onFailure { e ->
+        AppLog.e("WidgetUpdateHelper", "更新流程异常: ${e.stackTraceToString()}")
+    }
+}
 
-        // 2. 准备基础数据
-        val today = LocalDate.now()
-        val tomorrow = today.plusDays(1)
-        // 「周课程」要连续 7 天（含今天），故读取窗口放宽到一周；其余七个规格仍只消费
-        // 今天 + 明天（下方 dbCourses 过滤），数据面与 v4.67.0 之前逐字段一致。
-        val weekEnd = today.plusDays((WIDGET_WEEK_WINDOW_DAYS - 1).toLong())
+private suspend fun loadWidgetSnapshot(): WidgetSnapshot? {
+    val repository = WidgetDependencyContainer.repository
+    val styleDataStore = WidgetDependencyContainer.styleDataStore
+    val today = LocalDate.now()
+    val tomorrow = today.plusDays(1)
+    val weekEnd = today.plusDays((WIDGET_WEEK_WINDOW_DAYS - 1).toLong())
 
-        // 读取超时时直接跳过本次渲染（保留旧快照）——清成空列表会让组件整体空白到下个 15min tick
-        val allCourses = withTimeoutOrNull(3.seconds) {
-            repository.getWidgetCoursesByDateRange(today.toString(), weekEnd.toString()).first()
-        } ?: run {
-            Log.w("WidgetSync", "widget 数据读取超时，跳过本次渲染以保留旧快照")
-            return
-        }
-        val dbCourses = allCourses.filter { it.date <= tomorrow.toString() }
-
-        // 周次读取超时必须与课程数据同策略：跳过本次渲染、保留旧快照。
-        // 旧实现为 `?: 0`，而六个课程类 Renderer 一律以 `current_week <= 0` 判定假期——Room 读取
-        // 一旦超过 2s，组件会误显示「假期中 / 期待新学期」，与上方「保留旧快照」的注释自相矛盾。
-        val weekRead = withTimeoutOrNull(2.seconds) {
+    val allCourses = withTimeoutOrNull(3.seconds) {
+        repository.getWidgetCoursesByDateRange(today.toString(), weekEnd.toString()).first()
+    }
+    val weekRead = if (allCourses != null) {
+        withTimeoutOrNull(2.seconds) {
             WeekRead(repository.getCurrentWeekFlow().first())
-        } ?: run {
-            Log.w("WidgetSync", "widget 周次读取超时，跳过本次渲染以保留旧快照")
-            return
         }
-        // WidgetSnapshot.current_week 是非空 int32，用 0 表示「假期 / 未知」（Renderer 按 <= 0 处理）
-        val currentWeek = weekRead.value ?: 0
+    } else {
+        null
+    }
+    if (allCourses == null || weekRead == null) {
+        val label = if (allCourses == null) "widget 数据" else "widget 周次"
+        AppLog.w("WidgetSync", "${label}读取超时，跳过本次渲染以保留旧快照")
+        return null
+    }
 
-        val currentStyle = withTimeoutOrNull(2.seconds) {
-            styleDataStore.data.first()
-        }
+    val currentStyle = withTimeoutOrNull(2.seconds) { styleDataStore.data.first() }
+    val finalStyleToSync = (if (currentStyle == null || currentStyle.course_color_maps.isEmpty()) {
+        ScheduleGridStyle.DEFAULT.toProto()
+    } else {
+        currentStyle
+    }).copy(course_color_maps = widgetCoursePaletteProto())
 
-        val finalStyleToSync = if (currentStyle == null || currentStyle.course_color_maps.isEmpty()) {
-            ScheduleGridStyle.DEFAULT.toProto()
-        } else {
-            currentStyle
-        }.copy(
-            // 小组件课程色与主题解耦（v4.63.2）：12 档固定色板覆盖主题色板，
-            // 主题切换不再改变组件外观（见 WidgetCoursePalette.kt）。
-            course_color_maps = widgetCoursePaletteProto()
-        )
+    val upcomingEvents = loadUpcomingEvents(today.toString())
+    val todos = withTimeoutOrNull(2.seconds) {
+        WidgetDependencyContainer.todoRepository.getAllTodos().first()
+    }.orEmpty()
 
-        // 2.5 未来日程（v4.67.0）：「考试倒计时」与「日程清单」的共同数据源，取自主库日程表。
-        //     日期 >= 今天、按（日期, 开始时间）升序；已勾选的条目不进快照——勾掉的考试不该继续
-        //     倒计时，被划掉的待办也不该继续占清单（口径与 G3 通知的 ExamCountdownNotifier 一致）。
-        //     读取超时按「暂无」渲染：日程表是小表，2s 内读不到属异常，下一个 15 分钟 tick 会自愈；
-        //     这里不做「保留旧快照」，因为与「宁可显示空态也不显示过期倒计时」的取向冲突
-        //     （过期倒计时比空态更误导）。
-        val upcomingEvents = withTimeoutOrNull(2.seconds) {
-            WidgetDependencyContainer.scheduleEventRepository.getAllEvents().first()
-                .asSequence()
-                .filter { !it.done }
-                .filter { it.date >= today.toString() }
-                .sortedWith(compareBy({ it.date }, { it.startTime ?: "" }))
-                .toList()
-        } ?: run {
-            Log.w("WidgetSync", "日程读取超时，本次按「暂无考试 / 暂无日程」渲染")
-            emptyList()
-        }
+    return WidgetSnapshot(
+        current_week = weekRead.value ?: 0,
+        style = finalStyleToSync,
+        courses = allCourses.filter { it.date <= tomorrow.toString() }.map { it.toProto() },
+        exams = buildExamProtos(upcomingEvents),
+        week_courses = allCourses.map { it.toProto() },
+        agenda = buildWidgetAgenda(upcomingEvents, todos, today.toString(), MAX_WIDGET_AGENDA)
+    )
+}
 
-        // 「考试倒计时」只取最近若干场考试：渲染消费第一场，其余用于「还有 N 场考试」计数。
-        val examProtoList = upcomingEvents.asSequence()
-            .filter { ScheduleCategory.fromKey(it.category) == ScheduleCategory.EXAM }
-            .take(MAX_WIDGET_EXAMS)
-            .map { event ->
-                WidgetExamProto(
-                    id = event.id,
-                    title = event.title,
-                    date = event.date,
-                    start_time = event.startTime ?: "",
-                    location = event.location ?: ""
-                )
-            }
+private suspend fun loadUpcomingEvents(todayStr: String) =
+    withTimeoutOrNull(2.seconds) {
+        WidgetDependencyContainer.scheduleEventRepository.getAllEvents().first()
+            .asSequence()
+            .filter { !it.done }
+            .filter { it.date >= todayStr }
+            .sortedWith(compareBy({ it.date }, { it.startTime ?: "" }))
             .toList()
+    } ?: run {
+        AppLog.w("WidgetSync", "日程读取超时，本次按「暂无考试 / 暂无日程」渲染")
+        emptyList()
+    }
 
-        // 「日程清单」消费全部类别（待办 / 活动 / 作业 / 考试 / 其他），仅取前 MAX_WIDGET_AGENDA 条。
-        val todos = withTimeoutOrNull(2.seconds) {
-            WidgetDependencyContainer.todoRepository.getAllTodos().first()
-        }.orEmpty()
-        val agendaProtoList = buildWidgetAgenda(upcomingEvents, todos, today.toString(), MAX_WIDGET_AGENDA)
-
-        // 3. 构造数据快照 (Protobuf)
-        val courseProtoList = dbCourses.map { it.toProto() }
-        // 「周课程」消费完整一周（含今天/明天，与 courses 同源同映射，不引入第二个事实来源）
-        val weekCourseProtoList = allCourses.map { it.toProto() }
-
-        val snapshot = WidgetSnapshot(
-            current_week = currentWeek,
-            style = finalStyleToSync,
-            courses = courseProtoList,
-            exams = examProtoList,
-            week_courses = weekCourseProtoList,
-            agenda = agendaProtoList
+private fun buildExamProtos(
+    upcomingEvents: List<com.shangkeschedule.data.db.main.ScheduleEvent>
+): List<WidgetExamProto> = upcomingEvents.asSequence()
+    .filter { ScheduleCategory.fromKey(it.category) == ScheduleCategory.EXAM }
+    .take(MAX_WIDGET_EXAMS)
+    .map { event ->
+        WidgetExamProto(
+            id = event.id,
+            title = event.title,
+            date = event.date,
+            start_time = event.startTime ?: "",
+            location = event.location ?: ""
         )
+    }
+    .toList()
 
-        // 4. 定义所有原生尺寸的映射列表（同时携带各自规格，用于按类型推算可容纳条数）
-        val appWidgetManager = AppWidgetManager.getInstance(context)
-        val nativeConfigs = listOf(
-            Triple(TinyNativeProvider::class.java, WidgetKind.TINY, TinyNativeRenderer::render),
-            Triple(CompactNativeProvider::class.java, WidgetKind.COMPACT, CompactNativeRenderer::render),
-            Triple(DoubleDaysNativeProvider::class.java, WidgetKind.DOUBLE_DAYS, DoubleDaysNativeRenderer::render),
-            Triple(ListVerticalNativeProvider::class.java, WidgetKind.LIST_VERTICAL, ListVerticalNativeRenderer::render),
-            Triple(NextCourseNativeProvider::class.java, WidgetKind.NEXT_COURSE, NextCourseNativeRenderer::render),
-            Triple(ExamCountdownNativeProvider::class.java, WidgetKind.EXAM_COUNTDOWN, ExamCountdownNativeRenderer::render),
-            Triple(WeekCoursesNativeProvider::class.java, WidgetKind.WEEK_COURSES, WeekCoursesNativeRenderer::render),
-            Triple(AgendaListNativeProvider::class.java, WidgetKind.AGENDA_LIST, AgendaListNativeRenderer::render)
-        )
+private suspend fun dispatchWidgetUpdates(context: Context, snapshot: WidgetSnapshot) {
+    val appWidgetManager = AppWidgetManager.getInstance(context)
+    val nativeConfigs = listOf(
+        Triple(TinyNativeProvider::class.java, WidgetKind.TINY, TinyNativeRenderer::render),
+        Triple(CompactNativeProvider::class.java, WidgetKind.COMPACT, CompactNativeRenderer::render),
+        Triple(DoubleDaysNativeProvider::class.java, WidgetKind.DOUBLE_DAYS, DoubleDaysNativeRenderer::render),
+        Triple(
+            ListVerticalNativeProvider::class.java,
+            WidgetKind.LIST_VERTICAL,
+            ListVerticalNativeRenderer::render
+        ),
+        Triple(NextCourseNativeProvider::class.java, WidgetKind.NEXT_COURSE, NextCourseNativeRenderer::render),
+        Triple(
+            ExamCountdownNativeProvider::class.java,
+            WidgetKind.EXAM_COUNTDOWN,
+            ExamCountdownNativeRenderer::render
+        ),
+        Triple(WeekCoursesNativeProvider::class.java, WidgetKind.WEEK_COURSES, WeekCoursesNativeRenderer::render),
+        Triple(AgendaListNativeProvider::class.java, WidgetKind.AGENDA_LIST, AgendaListNativeRenderer::render)
+    )
 
-        // 4.5 实测列表型组件的条目高度（每次刷新至多测一次，各规格按需测量）。
-        //     仅三个列表型规格消费该值，其余规格的条数是固定档位。
-        //     v4.61.0 起条目带放大字号渲染，测量必须用「空间档最大字号」（L 档），
-        //     否则条数算多溢出。
-        //
-        //     `by lazy`（v4.64.22）：测量会 inflate + measure 一份行布局，有实测开销；
-        //     而桌面没有该规格组件时算出的值永远不被消费 —— 无探针即可证伪的纯浪费。
-        //     [RowHeights] 保持「首次需要时才测」，测量本身纯读 density + inflate、无副作用。
-        val density = context.resources.displayMetrics.density
-        // 头部文字高度随系统字体缩放，故 chrome 不能取常量（v4.67.29）。
-        val fontScale = context.resources.configuration.fontScale
-        val rowHeights = RowHeights(context)
+    val density = context.resources.displayMetrics.density
+    val fontScale = context.resources.configuration.fontScale
+    val rowHeights = RowHeights(context)
 
-        // 5. 统一分发更新
-        nativeConfigs.forEachIndexed { index, (providerClass, kind, renderFunc) ->
-            val componentName = ComponentName(context, providerClass)
-            val ids = appWidgetManager.getAppWidgetIds(componentName)
+    nativeConfigs.forEachIndexed { index, (providerClass, kind, renderFunc) ->
+        val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, providerClass))
+        if (ids.isEmpty()) return@forEachIndexed
+        if (index > 0) delay(300.milliseconds)
 
-            if (ids.isNotEmpty()) {
-                if (index > 0) {
-                    delay(300.milliseconds)
+        ids.forEach { widgetId ->
+            runSuspendCatching {
+                val space = resolveSpaceClass(appWidgetManager, widgetId)
+                val maxCourses = resolveMaxCourseCount(
+                    kind, appWidgetManager, widgetId, rowHeights, density, fontScale
+                )
+                val remoteViews = renderFunc(context, snapshot, maxCourses, space)
+                appWidgetManager.updateAppWidget(widgetId, remoteViews)
+                if (kind == WidgetKind.LIST_VERTICAL || kind == WidgetKind.WEEK_COURSES) {
+                    // ListView RemoteViews 在 minSdk=26 下需沿用 notifyAppWidgetViewDataChanged。
+                    @Suppress("DEPRECATION")
+                    appWidgetManager.notifyAppWidgetViewDataChanged(widgetId, R.id.container_courses)
                 }
-
-                ids.forEach { widgetId ->
-                    try {
-                        // v4.61.0：按组件宽度定空间档，字号按空间放大（Tiny 内部强制 S 档）。
-                        val space = resolveSpaceClass(appWidgetManager, widgetId)
-                        val remoteViews = renderFunc(
-                            context,
-                            snapshot,
-                            resolveMaxCourseCount(kind, appWidgetManager, widgetId, rowHeights, density, fontScale),
-                            space
-                        )
-                        appWidgetManager.updateAppWidget(widgetId, remoteViews)
-                        // v4.83.0：列表型规格的行容器是 ListView（课程多时可滑动），
-                        // 静态渲染只更新头部/空态/适配器挂载；行数据必须显式通知 Factory
-                        // 重取（onDataSetChanged → 重读主库），否则桌面仍显示上一轮的行。
-                        when (kind) {
-                            WidgetKind.LIST_VERTICAL ->
-                                appWidgetManager.notifyAppWidgetViewDataChanged(
-                                    widgetId, R.id.container_courses
-                                )
-                            WidgetKind.WEEK_COURSES ->
-                                appWidgetManager.notifyAppWidgetViewDataChanged(
-                                    widgetId, R.id.container_courses
-                                )
-                            else -> Unit
-                        }
-                        Log.d("WidgetUpdateHelper", "成功刷新组件 $widgetId (${providerClass.simpleName})")
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.e("WidgetUpdateHelper", "组件 $widgetId 渲染失败 (${providerClass.simpleName})", e)
-                    }
-                }
+                AppLog.d("WidgetUpdateHelper", "成功刷新组件 $widgetId (${providerClass.simpleName})")
+            }.onFailure { e ->
+                AppLog.e("WidgetUpdateHelper", "组件 $widgetId 渲染失败 (${providerClass.simpleName})", e)
             }
         }
-
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Log.e("WidgetUpdateHelper", "更新流程异常: ${e.stackTraceToString()}")
     }
 }
 
@@ -420,7 +381,7 @@ private fun resolveMaxCourseCount(
     val options = appWidgetManager.getAppWidgetOptions(widgetId)
     val heightDp = options.getInt(
         AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,
-        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
+        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, WIDGET_DEFAULT_HEIGHT_DP)
     )
 
     // 三种列表型规格共用同一公式，只有实测行高不同；chrome 随 fontScale 缩放（v4.67.29）。
@@ -436,9 +397,9 @@ private fun resolveMaxCourseCount(
         // 单节课展示，不消费条数上限（Tiny 一节课、NextCourse 一节课、ExamCountdown 一场考试）
         WidgetKind.TINY, WidgetKind.NEXT_COURSE, WidgetKind.EXAM_COUNTDOWN -> 1
         WidgetKind.COMPACT, WidgetKind.DOUBLE_DAYS -> when {
-            heightDp < 90 -> 1
-            heightDp < 150 -> 2
-            else -> 3
+            heightDp < COMPACT_ONE_ROW_MAX_HEIGHT_DP -> 1
+            heightDp < COMPACT_TWO_ROWS_MAX_HEIGHT_DP -> 2
+            else -> COMPACT_MAX_ROWS
         }
         // 列表型规格：可用高度 = 组件高度 − 卡片 padding 与头部占位；向下取整，宁可少显示不可裁切。
         // 公式与边界由 WidgetListCapacity 持有并单测覆盖（v3.66.4 的「算多导致裁切」事故即在此防回归）。

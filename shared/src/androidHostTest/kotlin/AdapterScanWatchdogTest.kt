@@ -80,9 +80,10 @@ class AdapterScanWatchdogTest {
 
     @Test
     fun `超时时长有明确常量且在合理区间`() {
-        val m = Regex("""ADAPTER_SCAN_TIMEOUT_MS\s*=\s*([0-9_]+)L""").find(handlerSrc)
-        assertTrue(m != null, "未找到 ADAPTER_SCAN_TIMEOUT_MS 常量")
-        val ms = m!!.groupValues[1].replace("_", "").toLong()
+        val m = requireNotNull(Regex("""ADAPTER_SCAN_TIMEOUT_MS\s*=\s*([0-9_]+)L""").find(handlerSrc)) {
+            "未找到 ADAPTER_SCAN_TIMEOUT_MS 常量"
+        }
+        val ms = m.groupValues[1].replace("_", "").toLong()
         assertTrue(ms in 5_000..60_000, "超时时长不合理：${ms}ms（应为 5s~60s）")
     }
 

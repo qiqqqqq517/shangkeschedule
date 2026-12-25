@@ -84,16 +84,20 @@ internal object MorningAlarmWriteDecision {
     ): State {
         val unexpired = MorningAlarmRegistry.prune(registry, now, MORNING_ALARM_RETENTION_DAYS)
         val next = MorningAlarmPlan.nextUpcoming(plan, now)
-            ?: return if (unexpired.isEmpty()) State.NoPlan else State.BlockedByExisting
-        val targetTime = LocalDateTime(next.alarmDate, next.alarmTime)
-        val registered = unexpired[next.courseDate.toString()]
-        if (unexpired.size == 1 && registered?.firedAt == targetTime && registered.label == MorningAlarmPlan.label(next)) {
-            return State.AlreadyRegistered
+        val targetTime = next?.let { LocalDateTime(it.alarmDate, it.alarmTime) }
+        val registered = next?.let { unexpired[it.courseDate.toString()] }
+        val alreadyMatches = next != null &&
+            unexpired.size == 1 &&
+            registered?.firedAt == targetTime &&
+            registered?.label == MorningAlarmPlan.label(next)
+        return when {
+            next == null -> if (unexpired.isEmpty()) State.NoPlan else State.BlockedByExisting
+            alreadyMatches -> State.AlreadyRegistered
+            unexpired.isNotEmpty() -> State.BlockedByExisting
+            !MorningAlarmPlan.expressibleBySystemClock(next, now) -> State.NotExpressible
+            !visible -> State.Deferred
+            else -> State.ReadyToWrite
         }
-        if (unexpired.isNotEmpty()) return State.BlockedByExisting
-        if (!MorningAlarmPlan.expressibleBySystemClock(next, now)) return State.NotExpressible
-        if (!visible) return State.Deferred
-        return State.ReadyToWrite
     }
 
     /**

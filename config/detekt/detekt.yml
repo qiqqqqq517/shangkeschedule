@@ -1,0 +1,68 @@
+# Detekt 2.0 静态代码分析配置（Kotlin 2.4 + Compose Multiplatform）
+# 配合 buildUponDefaultConfig = true 使用，仅覆写针对本项目与 Compose 风格调整的规则。
+# 规则文档：https://detekt.dev/docs/next/introduction/compose/
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  LargeClass:
+    active: true
+    # 与 scripts/check_kotlin_hygiene.py 的 1000 行上限对齐
+    allowedLines: 1000
+  LongMethod:
+    active: true
+    # Composable 页面函数天然偏长，适当放宽，后续逐步收敛
+    allowedLines: 120
+  LongParameterList:
+    active: true
+    # Compose 组件常含多个带默认值的回调/样式参数
+    ignoreDefaultParameters: true
+    allowedFunctionParameters: 10
+    allowedConstructorParameters: 10
+  TooManyFunctions:
+    active: true
+    ignoreAnnotatedFunctions:
+      - 'Preview'
+
+naming:
+  FunctionNaming:
+    active: true
+    # @Composable 返回 Unit 的组件使用 PascalCase
+    ignoreAnnotated:
+      - 'Composable'
+  TopLevelPropertyNaming:
+    active: true
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+potential-bugs:
+  UnsafeCallOnNullableType:
+    active: true
+
+style:
+  MagicNumber:
+    active: true
+    # 豁免 Color(0xFF...) 等属性/伴生对象声明及测试代码
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreConstantDeclaration: true
+    ignoreAnnotation: true
+    ignoreNamedArgument: true
+    ignoreEnums: true
+    ignoreRanges: true
+    ignoreExtensionFunctions: true
+  MaxLineLength:
+    active: true
+    # 与根目录 .editorconfig 的 max_line_length = 120 对齐
+    maxLineLength: 120
+    excludePackageStatements: true
+    excludeImportStatements: true
+    excludeCommentStatements: true
+    excludeRawStrings: true
+  UnusedPrivateFunction:
+    active: true
+    ignoreAnnotated:
+      - 'Preview'
+  WildcardImport:
+    active: false

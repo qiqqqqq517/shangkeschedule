@@ -1,13 +1,16 @@
 package com.shangkeschedule.service.notification.notify
 
 import android.Manifest
+import android.app.Notification
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.shangkeschedule.tool.AppLog
 
 /**
- * `POST_NOTIFICATIONS` 权限检查的**唯一**实现。
+ * `POST_NOTIFICATIONS` 权限检查与安全投递的**唯一**实现。
  *
  * ## 为什么必须收敛
  *
@@ -29,5 +32,33 @@ object NotificationPermission {
             context,
             Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    /**
+     * 校验通知权限后投递通知，显式处理 [SecurityException]，同时满足运行时安全与 Android Lint 权限分析。
+     *
+     * @return true 表示已成功投递；false 表示缺少权限或被系统拒绝。
+     */
+    fun postSafely(
+        context: Context,
+        notificationId: Int,
+        notification: Notification,
+        tag: String
+    ): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        return try {
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+            true
+        } catch (e: SecurityException) {
+            AppLog.w(tag, "通知权限不足，跳过通知投递", e)
+            false
+        }
     }
 }

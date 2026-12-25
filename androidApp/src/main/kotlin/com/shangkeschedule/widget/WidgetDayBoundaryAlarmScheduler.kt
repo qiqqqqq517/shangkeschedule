@@ -5,7 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.notification.plan.WidgetRefreshEngine
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -73,26 +73,25 @@ internal class WidgetDayBoundaryAlarmScheduler(private val context: Context) {
         val triggerAt = WidgetRefreshEngine.nextDayBoundary(now)
         val triggerMillis = runCatching {
             triggerAt.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-        }.getOrElse {
-            Log.w(TAG, "跨天锚点时刻换算失败：$triggerAt", it)
-            return false
-        }
+        }.onFailure {
+            AppLog.w(TAG, "跨天锚点时刻换算失败：$triggerAt", it)
+        }.getOrNull()
 
-        return try {
-            val pi = pendingIntent()
-            // 与边界闹钟同策略：缺 SCHEDULE_EXACT_ALARM 时降级为非精确。
-            // 降级在这里可接受 —— 组件迟几分钟翻页远好于「排了但完全不响」。
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
-            } else {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
-            }
-            Log.d(TAG, "跨天锚点已排定：$triggerAt")
-            true
-        } catch (t: Throwable) {
-            // OEM 定制下 setExactAndAllowWhileIdle 可能抛 SecurityException
-            Log.w(TAG, "挂跨天锚点失败（$triggerAt）：${t.message}", t)
+        return if (triggerMillis == null) {
             false
+        } else {
+            runCatching {
+                val pi = pendingIntent()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
+                } else {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
+                }
+                AppLog.d(TAG, "跨天锚点已排定：$triggerAt")
+                true
+            }.onFailure { t ->
+                AppLog.w(TAG, "挂跨天锚点失败（$triggerAt）：${t.message}", t)
+            }.getOrDefault(false)
         }
     }
 

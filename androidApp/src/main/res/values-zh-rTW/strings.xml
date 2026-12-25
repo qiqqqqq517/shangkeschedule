@@ -51,20 +51,28 @@
     <string name="widget_exam_today">今天</string>
     <string name="widget_exam_past">已結束</string>
     <string name="widget_exam_tomorrow">明天</string>
-    <string name="widget_exam_days">%1$d 天後</string>
+    <plurals name="widget_exam_days">
+        <item quantity="other">%1$d 天後</item>
+    </plurals>
     <string name="widget_exam_none">暫無考試安排</string>
     <string name="widget_exam_none_hint">在「日程」頁新增考試即可倒數</string>
-    <string name="widget_exam_more">還有 %1$d 場考試</string>
+    <plurals name="widget_exam_more">
+        <item quantity="other">還有 %1$d 場考試</item>
+    </plurals>
     <!-- 「週課程」小工具（v4.67.0，C3） -->
     <string name="widget_name_week_courses">課表 · 一週</string>
-    <string name="widget_week_remaining">本週還有 %1$d 節課</string>
+    <plurals name="widget_week_remaining">
+        <item quantity="other">本週還有 %1$d 節課</item>
+    </plurals>
     <string name="widget_week_finished">本週課程已結束</string>
     <string name="widget_week_finished_hint">下週一見</string>
     <!-- 「日程清單」小工具（v4.67.0，C4） -->
     <string name="widget_name_agenda_list">日程 · 全部</string>
     <string name="widget_agenda_today">今日日程</string>
     <string name="widget_agenda_upcoming">未來日程</string>
-    <string name="widget_agenda_count">共 %1$d 項</string>
+    <plurals name="widget_agenda_count">
+        <item quantity="other">共 %1$d 項</item>
+    </plurals>
     <string name="widget_agenda_none">暫無日程</string>
     <string name="widget_agenda_none_hint">在「日程」頁新增待辦、考試或活動</string>
     <string name="widget_agenda_all_day">全天</string>
@@ -77,14 +85,20 @@
     <string name="widget_tomorrow_course_preview">明日預告</string>
     <string name="widget_today_courses_finished">今日課程已結束</string>
     <string name="widget_vacation_expecting">期待新學期</string>
-    <string name="widget_remaining_courses_format_today">今日還有 %1$d 節課</string>
-    <string name="widget_remaining_courses_format_tomorrow">明天有 %1$d 節課</string>
+    <plurals name="widget_remaining_courses_format_today">
+        <item quantity="other">今日還有 %1$d 節課</item>
+    </plurals>
+    <plurals name="widget_remaining_courses_format_tomorrow">
+        <item quantity="other">明天有 %1$d 節課</item>
+    </plurals>
     <string name="widget_title_today">今天</string>
     <string name="widget_title_tomorrow">明天</string>
     <string name="text_no_courses_tomorrow">明天沒有課程</string>
     
     <!-- 通知設定 -->
-    <string name="widget_course_total_count">共有 %1$d 節</string>
+    <plurals name="widget_course_total_count">
+        <item quantity="other">共有 %1$d 節</item>
+    </plurals>
     <string name="item_course_reminder">課程提醒</string>
     <string name="action_close">關閉</string>
     
@@ -117,7 +131,9 @@
     <!-- 快捷操作 -->
 
     <!-- 快速刪除課程 -->
-    <string name="widget_course_remaining_count">剩餘 %1$d 節</string>
+    <plurals name="widget_course_remaining_count">
+        <item quantity="other">剩餘 %1$d 節</item>
+    </plurals>
 
     <!-- 状态栏灵动岛（Android 16 实时更新） -->
     <string name="dynamic_island_channel_name">狀態欄即時課程</string>
@@ -126,7 +142,9 @@
     <string name="dynamic_island_no_class_text">今天沒有安排課程</string>
     <string name="dynamic_island_no_class_sub">可在「課程提醒設定」中關閉此即時顯示</string>
     <string name="dynamic_island_all_done_title">今日課程已結束</string>
-    <string name="dynamic_island_all_done_text">今天共 %1$d 節課</string>
+    <plurals name="dynamic_island_all_done_text">
+        <item quantity="other">今天共 %1$d 節課</item>
+    </plurals>
     <string name="dynamic_island_all_done_sub">明天也要加油喔</string>
     <string name="dynamic_island_in_class_text">正在上課 · %1$s</string>
     <string name="dynamic_island_in_class_sub">還剩 %1$d 分鐘</string>
@@ -156,7 +174,9 @@
     <string name="notification_exam_countdown_title">考試倒數</string>
     <string name="notification_exam_countdown_today">%1$s 就在今天</string>
     <string name="notification_exam_countdown_tomorrow">%1$s 就在明天</string>
-    <string name="notification_exam_countdown_days">%1$s 還有 %2$d 天</string>
+    <plurals name="notification_exam_countdown_days">
+        <item quantity="other">%1$s 還有 %2$d 天</item>
+    </plurals>
 
     <string name="notification_channel_live_update">即時提醒</string>
     <string name="notification_channel_live_update_desc">在即時動態裡顯示課程與事件的進行中狀態</string>

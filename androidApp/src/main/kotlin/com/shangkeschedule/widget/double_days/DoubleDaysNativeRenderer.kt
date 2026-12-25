@@ -135,11 +135,13 @@ object DoubleDaysNativeRenderer {
             rootRv.setViewVisibility(footerId, View.VISIBLE)
 
             // 设置统计文案：今日显示“剩余”，其他显示“共有”
-            val countRes = if (isToday) R.string.widget_course_remaining_count else R.string.widget_course_total_count
-            rootRv.setTextViewText(footerId, context.getString(countRes, totalCount))
+            val countRes = if (isToday) R.plurals.widget_course_remaining_count else R.plurals.widget_course_total_count
+            rootRv.setTextViewText(footerId, context.resources.getQuantityString(countRes, totalCount, totalCount))
 
             // 循环渲染所有课程（行内容与分隔线统一走 WidgetCourseRows）
-            addCourseRows(rootRv, containerId, context, displayCourses) { commonCourseRow(context, it, snapshot, space) }
+            addCourseRows(rootRv, containerId, context, displayCourses) {
+                commonCourseRow(context, it, snapshot, space)
+            }
         }
     }
 }

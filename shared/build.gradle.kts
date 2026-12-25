@@ -18,9 +18,15 @@ plugins {
     alias(libs.plugins.androidx.room3)
     alias(libs.plugins.wire)
     alias(libs.plugins.aboutLibraries)
+    alias(libs.plugins.detekt)
 }
 
 kotlin {
+    compilerOptions {
+        // KMP expect/actual class 特性仍标记为 Beta（KT-61573），本项目已按官方指引显式启用。
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     listOf(
         iosArm64(),
         iosSimulatorArm64()
@@ -382,4 +388,37 @@ tasks.withType<Test>().configureEach {
     dependsOn(packSchoolsZip)
     systemProperty("shangke.repoRoot", repositoryRootPath)
     systemProperty("shangke.offlineArchive", offlineRepoArchive.get().asFile.absolutePath)
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    parallel = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = layout.projectDirectory.file("detekt-baseline.xml")
+    basePath = rootProject.layout.projectDirectory
+    // KMP 模块默认的 `:shared:detekt` 无源码绑定（会报 NO-SOURCE），显式收拢全部手写 Kotlin 源集
+    source.setFrom(
+        "src/commonMain/kotlin",
+        "src/androidMain/kotlin",
+        "src/jvmCommonMain/kotlin",
+        "src/jvmMain/kotlin",
+        "src/iosMain/kotlin",
+        "src/commonTest/kotlin",
+        "src/jvmTest/kotlin",
+        "src/androidHostTest/kotlin",
+    )
+}
+
+tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+    exclude("**/build/**", "**/generated/**")
+    reports {
+        html.required.set(true)
+        sarif.required.set(true)
+        checkstyle.required.set(false)
+        markdown.required.set(false)
+    }
+}
+
+tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+    exclude("**/build/**", "**/generated/**")
 }

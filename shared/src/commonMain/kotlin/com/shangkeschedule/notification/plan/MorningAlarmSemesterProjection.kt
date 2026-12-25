@@ -10,6 +10,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
+import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 /** 从完整课表快照展开各个实际日期，无法解释的数据不得视为无课。 */
@@ -61,7 +62,7 @@ object MorningAlarmSemesterProjection {
         while (day <= last) {
             val week = first.daysUntil(day) / 7 + 1
             val activeScheme = if (table.autoSwitchScheme) {
-                val monthDay = day.monthNumber * 100 + day.dayOfMonth
+                val monthDay = day.month.number * 100 + day.day
                 schemes.firstOrNull { it.isActiveAt(monthDay) }?.schemeId ?: table.currentSchemeId
             } else table.currentSchemeId
             val slots = slotsByScheme[activeScheme].orEmpty().associateBy { it.number }

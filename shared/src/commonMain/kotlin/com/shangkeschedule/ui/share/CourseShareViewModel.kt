@@ -3,10 +3,13 @@ package com.shangkeschedule.ui.share
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.codec.CourseShareCodec
+import com.shangkeschedule.data.di.AppStorage
 import com.shangkeschedule.data.repository.CourseConversionRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
 import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +17,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.SYSTEM
 import org.koin.core.annotation.KoinViewModel
 
 /** 可分享的课表（下拉选择用）。 */
@@ -50,18 +55,21 @@ data class CourseShareUiState(
 @KoinViewModel
 class CourseShareViewModel(
     private val courseConversionRepository: CourseConversionRepository,
-    private val courseTableRepository: CourseTableRepository
+    private val courseTableRepository: CourseTableRepository,
+    private val appStorage: AppStorage
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CourseShareUiState())
     val uiState: StateFlow<CourseShareUiState> = _uiState.asStateFlow()
+    private var generateJob: Job? = null
 
     init {
         load()
     }
 
     fun load() {
-        viewModelScope.launch {
+        generateJob?.cancel()
+        generateJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, encodeFailed = false) }
             val tables = runSuspendCatching { courseTableRepository.getAllCourseTables().first() }
                 .getOrDefault(emptyList())
@@ -91,15 +99,28 @@ class CourseShareViewModel(
     fun selectTable(tableId: String) {
         if (tableId == _uiState.value.selectedTableId) return
         _uiState.update { it.copy(selectedTableId = tableId, isLoading = true, encodeFailed = false) }
-        viewModelScope.launch { generate(tableId) }
+        generateJob?.cancel()
+        generateJob = viewModelScope.launch { generate(tableId) }
     }
 
     fun setMode(mode: CourseShareCodec.Mode) {
         _uiState.update { it.copy(mode = mode) }
     }
 
+    /** 把分享串写进 `cacheDir/share_temp`，返回绝对路径（失败返回 null）。 */
+    suspend fun writeShareTextFile(fileName: String, code: String): String? = withContext(Dispatchers.IO) {
+        runSuspendCatching {
+            val dir = appStorage.cacheDir / "share_temp"
+            val file = dir / fileName
+            FileSystem.SYSTEM.createDirectories(dir)
+            FileSystem.SYSTEM.write(file) { writeUtf8(code) }
+            file.toString()
+        }.getOrNull()
+    }
+
     private suspend fun generate(tableId: String) {
         val export = runSuspendCatching { courseConversionRepository.exportCourseTableToJson(tableId) }.getOrNull()
+        if (tableId != _uiState.value.selectedTableId) return
         if (export == null || export.courses.isEmpty()) {
             _uiState.update {
                 it.copy(
@@ -123,29 +144,32 @@ class CourseShareViewModel(
             }.getOrNull()
             full to compact
         }
-        val full = codes.first
-        if (full == null) {
-            _uiState.update {
+        if (tableId == _uiState.value.selectedTableId) {
+            applyEncodedResult(codes.first, codes.second, export.courses.size)
+        }
+    }
+
+    private fun applyEncodedResult(full: String?, compact: String?, courseCount: Int) {
+        _uiState.update {
+            if (full == null) {
                 it.copy(
                     isLoading = false,
                     isEmptyTable = false,
                     encodeFailed = true,
                     fullCode = "",
                     compactCode = "",
-                    courseCount = export.courses.size
+                    courseCount = courseCount
+                )
+            } else {
+                it.copy(
+                    isLoading = false,
+                    isEmptyTable = false,
+                    encodeFailed = false,
+                    fullCode = full,
+                    compactCode = compact ?: full,
+                    courseCount = courseCount
                 )
             }
-            return
-        }
-        _uiState.update {
-            it.copy(
-                isLoading = false,
-                isEmptyTable = false,
-                encodeFailed = false,
-                fullCode = full,
-                compactCode = codes.second ?: full,
-                courseCount = export.courses.size
-            )
         }
     }
 }

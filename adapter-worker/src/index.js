@@ -18,6 +18,7 @@ const CACHE_SECONDS = 300;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 120;
 const RATE_BUCKET_LIMIT = 10_000;
+const UPSTREAM_TIMEOUT_MS = 10_000;
 
 const REJECT_HEADERS = {
   "Cache-Control": "no-store",
@@ -159,6 +160,7 @@ async function fetchFromGitHub(path, env) {
       Authorization: `Bearer ${env.GH_PAT}`,
       "User-Agent": "shangke-adapter-gateway",
     },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 }
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MatchingDeclarationName:WidgetCoursePalette.kt:WidgetCourseColor</ID>
+    <ID>MatchingDeclarationName:WidgetTextScale.kt:WidgetSpaceClass</ID>
+    <ID>PackageNaming:AgendaListNativeProvider.kt:package com.shangkeschedule.widget.agenda_list</ID>
+    <ID>PackageNaming:AgendaListNativeRenderer.kt:package com.shangkeschedule.widget.agenda_list</ID>
+    <ID>PackageNaming:DoubleDaysNativeProvider.kt:package com.shangkeschedule.widget.double_days</ID>
+    <ID>PackageNaming:DoubleDaysNativeRenderer.kt:package com.shangkeschedule.widget.double_days</ID>
+    <ID>PackageNaming:ExamCountdownNativeProvider.kt:package com.shangkeschedule.widget.exam_countdown</ID>
+    <ID>PackageNaming:ExamCountdownNativeRenderer.kt:package com.shangkeschedule.widget.exam_countdown</ID>
+    <ID>PackageNaming:ListVerticalNativeProvider.kt:package com.shangkeschedule.widget.list_vertical</ID>
+    <ID>PackageNaming:ListVerticalNativeRenderer.kt:package com.shangkeschedule.widget.list_vertical</ID>
+    <ID>PackageNaming:NextCourseNativeProvider.kt:package com.shangkeschedule.widget.next_course</ID>
+    <ID>PackageNaming:NextCourseNativeRenderer.kt:package com.shangkeschedule.widget.next_course</ID>
+    <ID>PackageNaming:WeekCoursesNativeProvider.kt:package com.shangkeschedule.widget.week_courses</ID>
+    <ID>PackageNaming:WeekCoursesNativeRenderer.kt:package com.shangkeschedule.widget.week_courses</ID>
+    <ID>TooManyFunctions:DynamicIslandService.kt:DynamicIslandService : ServiceKoinComponent</ID>
+  </CurrentIssues>
+</SmellBaseline>

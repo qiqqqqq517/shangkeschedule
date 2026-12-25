@@ -7,8 +7,11 @@ import sys
 
 SRC_DIRS = (
     "androidApp/src/main/kotlin",
+    "desktopApp/src/main/kotlin",
     "shared/src/commonMain/kotlin",
     "shared/src/androidMain/kotlin",
+    "shared/src/jvmMain/kotlin",
+    "shared/src/jvmCommonMain/kotlin",
 )
 
 MAX_FILE_LINES = 1000

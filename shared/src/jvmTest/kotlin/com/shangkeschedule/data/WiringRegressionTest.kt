@@ -111,7 +111,7 @@ class WiringRegressionTest {
             TimeSlot(1, "08:00", "08:45", "sample"),
             TimeSlot(1, "09:00", "09:45", "sample", schemeId = "special")
         ))
-        val monthDay = "%02d-%02d".format(tomorrow.monthNumber, tomorrow.dayOfMonth)
+        val monthDay = "%02d-%02d".format(tomorrow.month.number, tomorrow.day)
         db.timeSlotSchemeDao().insertOrUpdate(TimeSlotScheme("sample", "special", monthDay, monthDay))
         db.courseDao().insertAll(listOf(Course("lesson", "sample", "测试课", "教师", "A101",
             tomorrow.dayOfWeek.isoDayNumber, 1, 1, false, null, null, 0)))

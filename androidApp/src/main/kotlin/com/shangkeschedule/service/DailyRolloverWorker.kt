@@ -2,10 +2,11 @@
 package com.shangkeschedule.service
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.shangkeschedule.data.sync.WidgetDataSynchronizer
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.widget.WorkManagerHelper
 import org.koin.android.annotation.KoinWorker
 
@@ -29,16 +30,12 @@ class DailyRolloverWorker(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        Log.d("DailyRollover", "每日零点自愈开始：同步课表数据并重排提醒与小组件")
-        val result = try {
+        AppLog.d("DailyRollover", "每日零点自愈开始：同步课表数据并重排提醒与小组件")
+        val result = runSuspendCatching {
             widgetDataSynchronizer.syncNow()
             Result.success()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            // Worker 被 REPLACE / 约束变更打断：透传取消，不打断续链外的生命周期语义
-            throw e
-        } catch (e: Exception) {
-            // 失败不 retry（避免长期后台空转）；链仍在下方续到次日零点，次日自动补跑
-            Log.e("DailyRollover", "每日零点自愈同步失败", e)
+        }.getOrElse { e ->
+            AppLog.e("DailyRollover", "每日零点自愈同步失败", e)
             Result.failure()
         }
         // 无论成败都续链到下一次零点（WorkManager 对 OneTime 任务不自动重排）

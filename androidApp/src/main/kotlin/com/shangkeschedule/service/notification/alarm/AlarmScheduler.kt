@@ -119,14 +119,22 @@ internal class AlarmScheduler(private val context: Context) {
         val am = alarmManager ?: return
         codeBook.reset()
         for (offset in 0 until ALARM_SLOT_LIMIT) {
-            cancelByCode(am, applicationCancelIntent(), ALARM_CODE_BASE + offset)
+            cancelByCode(
+                am,
+                cancelIntent(ReminderAlarmReceiver::class.java, ReminderAlarmReceiver.ACTION_COURSE_REMINDER),
+                ALARM_CODE_BASE + offset
+            )
         }
     }
 
     /** 仅撤销早八应用内兜底闹钟，不影响课程提醒。 */
     fun cancelMorningFallback() {
         val am = alarmManager ?: return
-        cancelByCode(am, morningFallbackCancelIntent(), MORNING_FALLBACK_CODE)
+        cancelByCode(
+            am,
+            cancelIntent(ReminderAlarmReceiver::class.java, ReminderAlarmReceiver.ACTION_MORNING_ALARM_FALLBACK),
+            MORNING_FALLBACK_CODE
+        )
     }
 
     /**
@@ -136,47 +144,37 @@ internal class AlarmScheduler(private val context: Context) {
      * 漏掉的槽位会带着上一次的 Intent 继续触发。
      */
     fun cancelAll() {
-        // R41-12：**节流状态复位必须早于 alarmManager 的空判**。
-        // 旧实现首行 `val am = alarmManager ?: return`，导致 alarmManager 不可用时
-        // 直接跳过下面的复位 —— 而「本轮已提示」是个跨轮存活的字段，
-        // 权限恢复后残留的 true 会让该轮的精确闹钟降级提示被静默吞掉，
-        // 只能靠下一轮排程才清理，用户在这中间看到的是「降级了但没有任何说明」。
         exactAlarmNoticeSentThisRound = false
         val am = alarmManager ?: return
         codeBook.reset()
+        val courseIntent = cancelIntent(
+            ReminderAlarmReceiver::class.java,
+            ReminderAlarmReceiver.ACTION_COURSE_REMINDER
+        )
         for (offset in 0 until ALARM_SLOT_LIMIT) {
-            cancelByCode(am, applicationCancelIntent(), ALARM_CODE_BASE + offset)
+            cancelByCode(am, courseIntent, ALARM_CODE_BASE + offset)
         }
+        val autoStartIntent = cancelIntent(
+            AutoModeAlarmReceiver::class.java,
+            AutoModeAlarmReceiver.ACTION_AUTO_MODE_START
+        )
+        val autoEndIntent = cancelIntent(
+            AutoModeAlarmReceiver::class.java,
+            AutoModeAlarmReceiver.ACTION_AUTO_MODE_END
+        )
         for (offset in 0 until AUTO_MODE_SLOT_LIMIT) {
-            cancelByCode(am, autoModeCancelIntent(), AUTO_MODE_CODE_BASE + offset)
-            // PendingIntent.filterEquals 只比较 action（不含 extras），而上课/下课是
-            // 同一个 requestCode 槽位上两个不同 action —— 只取消 START 会让上一次
-            // 排程的「下课」闹钟残留，新排程中途把勿扰提前关掉（卡在静音态）。
-            cancelByCode(am, autoModeEndCancelIntent(), AUTO_MODE_CODE_BASE + offset)
+            cancelByCode(am, autoStartIntent, AUTO_MODE_CODE_BASE + offset)
+            cancelByCode(am, autoEndIntent, AUTO_MODE_CODE_BASE + offset)
         }
-        // 早八降级闹钟（系统无时钟应用时使用）
-        cancelByCode(am, morningFallbackCancelIntent(), MORNING_FALLBACK_CODE)
+        cancelByCode(
+            am,
+            cancelIntent(ReminderAlarmReceiver::class.java, ReminderAlarmReceiver.ACTION_MORNING_ALARM_FALLBACK),
+            MORNING_FALLBACK_CODE
+        )
     }
 
-    private fun applicationCancelIntent(): Intent =
-        Intent(context, ReminderAlarmReceiver::class.java).apply {
-            action = ReminderAlarmReceiver.ACTION_COURSE_REMINDER
-        }
-
-    private fun autoModeCancelIntent(): Intent =
-        Intent(context, AutoModeAlarmReceiver::class.java).apply {
-            action = AutoModeAlarmReceiver.ACTION_AUTO_MODE_START
-        }
-
-    private fun autoModeEndCancelIntent(): Intent =
-        Intent(context, AutoModeAlarmReceiver::class.java).apply {
-            action = AutoModeAlarmReceiver.ACTION_AUTO_MODE_END
-        }
-
-    private fun morningFallbackCancelIntent(): Intent =
-        Intent(context, ReminderAlarmReceiver::class.java).apply {
-            action = ReminderAlarmReceiver.ACTION_MORNING_ALARM_FALLBACK
-        }
+    private fun cancelIntent(receiverClass: Class<*>, action: String): Intent =
+        Intent(context, receiverClass).apply { this.action = action }
 
     private fun cancelByCode(am: AlarmManager, intent: Intent, requestCode: Int) {
         val pi = PendingIntent.getBroadcast(

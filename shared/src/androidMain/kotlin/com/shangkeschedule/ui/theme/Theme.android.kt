@@ -52,6 +52,7 @@ actual fun SetupPlatformThemeEffects(
             // 保护性遮罩 —— 与 Android 11+ 不同，Android 10 上这块遮罩更实，正好压在我们
             // 悬浮玻璃底栏的下缘。这里显式关掉，让导航栏区域真正透出内容（与新版一致）。
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                @Suppress("DEPRECATION")
                 window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
             }

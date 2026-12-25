@@ -33,7 +33,7 @@ const SITE = {
     if (url.protocol === 'https:' && url.hostname === 'pan.baidu.com' && url.pathname.startsWith('/s/')) {
       baiduUrl = url.href;
       const code = url.searchParams.get('pwd') || '';
-      if (/^[a-z0-9]{4}$/.test(code)) baiduCode = code;
+      if (/^[a-z0-9]{4}$/i.test(code)) baiduCode = code;
     }
   } catch (e) { /* 未配置时隐藏 */ }
 
@@ -70,6 +70,7 @@ const SITE = {
 
   document.querySelectorAll('[data-copy]').forEach((btn) => {
     const label = btn.textContent;
+    let resetTimer = null;
     btn.addEventListener('click', () => {
       const values = {
         quark: SITE.quarkCode,
@@ -82,7 +83,8 @@ const SITE = {
       if (!text) return;
       const done = (ok) => {
         btn.textContent = ok ? '已复制 ✓' : '请手动复制';
-        setTimeout(() => { btn.textContent = label; }, 2200);
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { btn.textContent = label; }, 2200);
       };
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(text).then(() => done(true), () => done(false));

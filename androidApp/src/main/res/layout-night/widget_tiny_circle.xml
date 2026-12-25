@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    tools:ignore="MergeRootFrame">
 
     <ImageView
         android:id="@+id/bubble_bg_image_dark"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:src="@drawable/widget_shape_circle_base" />
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_shape_circle_base"
+        tools:ignore="InconsistentLayout" />
 </FrameLayout>

@@ -8,10 +8,10 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Build
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
 import com.shangkeschedule.MainActivity
 import com.shangkeschedule.R
 import com.shangkeschedule.data.db.widget.WidgetCourse
@@ -67,19 +67,21 @@ class CourseReminderNotifier(private val context: Context) {
         val notificationId = NotificationIds.forOccurrence(course)
         val occurrenceKey = NotificationIds.occurrenceKey(course)
 
-        if (!hasNotificationPermission()) {
-            Log.w(TAG, "通知权限未授予，跳过课程提醒投递")
+        if (!NotificationPermission.canPost(context)) {
+            AppLog.w(TAG, "通知权限未授予，跳过课程提醒投递")
             return null
         }
 
         return runCatching {
             NotificationChannels.ensureAll(context)
             val notification = build(course, notificationId, compatWearableSync)
-            NotificationManagerCompat.from(context).notify(notificationId, notification)
+            if (!NotificationPermission.postSafely(context, notificationId, notification, TAG)) {
+                return@runCatching null
+            }
             // 登记以便后续重排/停用时回收（修复旧实现「通知永不清理」缺陷）
             registry.register(occurrenceKey, notificationId)
             notificationId
-        }.onFailure { Log.e(TAG, "投递课程提醒失败", it) }.getOrNull()
+        }.onFailure { AppLog.e(TAG, "投递课程提醒失败", it) }.getOrNull()
     }
 
     private fun build(
@@ -142,8 +144,8 @@ class CourseReminderNotifier(private val context: Context) {
 
         applyWearableCompatSemantics(builder, course, compatWearableSync)
 
-        // Android 16 实时更新特性（与原实现一致）
-        if (Build.VERSION.SDK_INT >= 36) {
+        // Android 16 (API 36 / BAKLAVA) 实时更新特性（与原实现一致）
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             builder.setRequestPromotedOngoing(true)
             builder.setShortCriticalText(context.getString(R.string.notification_live_status_preparing))
         }
@@ -213,14 +215,6 @@ class CourseReminderNotifier(private val context: Context) {
         }.getOrNull()
     }
 
-    private fun hasNotificationPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-        return ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.POST_NOTIFICATIONS
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    }
-
     // ---------------------------------------------------------------------
     // 大图标（自适应图标光栅化）
     // ---------------------------------------------------------------------
@@ -233,61 +227,58 @@ class CourseReminderNotifier(private val context: Context) {
      * 由系统蒙版裁出圆角。
      * （历史写法 `BitmapFactory.decodeResource` 直接解该 XML 必然返回 null ⇒ 大图标恒为空。）
      */
-    private fun launcherIconBitmap(): Bitmap? = try {
+    private fun launcherIconBitmap(): Bitmap? = runCatching {
         val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
         if (drawable != null) {
             val size = LAUNCHER_ICON_SIZE_PX
-            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            try {
+            val bitmap = createBitmap(size, size)
+            runCatching {
                 drawable.setBounds(0, 0, size, size)
                 drawable.draw(Canvas(bitmap))
                 bitmap
-            } catch (e: Exception) {
-                bitmap.recycle()
-                throw e
-            }
+            }.onFailure { bitmap.recycle() }.getOrThrow()
         } else {
             fallbackLauncherIcon()
         }
-    } catch (e: Exception) {
-        Log.w(TAG, "通知大图标光栅化失败，改用背景色+前景合成", e)
-        fallbackLauncherIcon()
-    }
+    }.onFailure { e ->
+        AppLog.w(TAG, "通知大图标光栅化失败，改用背景色+前景合成", e)
+    }.getOrElse { fallbackLauncherIcon() }
 
     /** 回退合成：品牌背景色圆角底 + 前景层（前景为全出血图，直接贴会有方形硬边）。 */
     private fun fallbackLauncherIcon(): Bitmap? {
-        val foreground = try {
+        val foreground = runCatching {
             BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher_foreground)
-        } catch (e: Exception) {
-            null
-        } ?: return null
+        }.onFailure { e ->
+            AppLog.w(TAG, "解码通知前景图标资源失败", e)
+        }.getOrNull() ?: return null
         val size = LAUNCHER_ICON_SIZE_PX
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        try {
-            val canvas = Canvas(bitmap)
-            val radius = size / 2f * LAUNCHER_ICON_CORNER_RATIO
-            val bgPaint = android.graphics.Paint().apply {
-                isAntiAlias = true
-                color = ContextCompat.getColor(context, R.color.ic_launcher_background)
-            }
-            canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), radius, radius, bgPaint)
-            val iconPaint = android.graphics.Paint().apply {
-                isAntiAlias = true
-                isFilterBitmap = true
-            }
-            // 前景按安全区缩放（0.72：自适应图标前景在 108dp 画布内的可见区比例）
-            val inset = size * (1f - LAUNCHER_ICON_SAFE_ZONE_RATIO) / 2f
-            canvas.drawBitmap(
-                foreground,
-                null,
-                android.graphics.RectF(inset, inset, size - inset, size - inset),
-                iconPaint
-            )
-            return bitmap
-        } catch (e: Exception) {
-            bitmap.recycle()
-            Log.w(TAG, "通知大图标回退合成失败", e)
-            return null
+        val bitmap = createBitmap(size, size)
+        return try {
+            runCatching {
+                val canvas = Canvas(bitmap)
+                val radius = size / 2f * LAUNCHER_ICON_CORNER_RATIO
+                val bgPaint = android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    color = ContextCompat.getColor(context, R.color.ic_launcher_background)
+                }
+                canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), radius, radius, bgPaint)
+                val iconPaint = android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    isFilterBitmap = true
+                }
+                // 前景按安全区缩放（0.72：自适应图标前景在 108dp 画布内的可见区比例）
+                val inset = size * (1f - LAUNCHER_ICON_SAFE_ZONE_RATIO) / 2f
+                canvas.drawBitmap(
+                    foreground,
+                    null,
+                    android.graphics.RectF(inset, inset, size - inset, size - inset),
+                    iconPaint
+                )
+                bitmap
+            }.onFailure { e ->
+                bitmap.recycle()
+                AppLog.w(TAG, "通知大图标回退合成失败", e)
+            }.getOrNull()
         } finally {
             foreground.recycle()
         }

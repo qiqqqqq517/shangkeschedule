@@ -4,7 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.notification.plan.WidgetRefreshEngine
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -72,7 +72,7 @@ internal class WidgetBoundaryAlarmScheduler(private val context: Context) {
         )
         // 少了的点分两类，都不是故障、但都值得留痕：① 已过期的点（正常）② 超出槽位上限（异常）。
         if (points.size != scheduled.size) {
-            Log.w(
+            AppLog.w(
                 TAG,
                 "刷新点 ${points.size} 个 → 排 ${scheduled.size} 个" +
                     "（差额 = 已过期 ${points.count { LocalDateTime(it.date, it.time) <= now }}" +
@@ -94,7 +94,7 @@ internal class WidgetBoundaryAlarmScheduler(private val context: Context) {
      * 降级在这里是**可接受**的：组件刷新迟几分不会让用户受损，
      * 而「排了但完全不响」才是真故障 —— 故不弹权限提示，避免与课程提醒的提示重复打扰。
      */
-    private fun setExact(am: AlarmManager, triggerAt: LocalDateTime, requestCode: Int): Boolean = try {
+    private fun setExact(am: AlarmManager, triggerAt: LocalDateTime, requestCode: Int): Boolean = runCatching {
         val triggerMillis = triggerAt
             .toInstant(TimeZone.currentSystemDefault())
             .toEpochMilliseconds()
@@ -112,12 +112,9 @@ internal class WidgetBoundaryAlarmScheduler(private val context: Context) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
         }
         true
-    } catch (t: Throwable) {
-        // OEM 定制下 setExactAndAllowWhileIdle 可能抛 SecurityException；
-        // 单个刷新点挂不上不应中断整轮排程（其余点仍可挂）。
-        Log.w(TAG, "挂小组件刷新闹钟失败 rc=$requestCode：${t.message}", t)
-        false
-    }
+    }.onFailure { t ->
+        AppLog.w(TAG, "挂小组件刷新闹钟失败 rc=$requestCode：${t.message}", t)
+    }.getOrDefault(false)
 
     private fun refreshIntent(): Intent =
         Intent(context, WidgetRefreshAlarmReceiver::class.java).apply {

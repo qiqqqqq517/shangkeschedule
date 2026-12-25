@@ -148,23 +148,27 @@ internal fun buildAiChatEndpoint(baseUrl: String): String {
     return if (base.endsWith("/chat/completions")) base else "$base/chat/completions"
 }
 
+private val WEBP_RIFF_MAGIC = intArrayOf(0x52, 0x49, 0x46, 0x46)
+private val WEBP_TAG_MAGIC = intArrayOf(0x57, 0x45, 0x42, 0x50)
+private const val WEBP_TAG_OFFSET = 8
+private const val WEBP_MIN_HEADER_BYTES = 12
+
+private fun ByteArray.matchesMagicAt(offset: Int, magic: IntArray): Boolean =
+    size >= offset + magic.size &&
+        magic.indices.all { i -> (this[offset + i].toInt() and 0xFF) == magic[i] }
+
 /**
  * 按魔数判断图片类型（不看文件名后缀：截图从聊天工具转存常常是错的）。
  * 认不出返回 null，界面据此提示「只支持 PNG / JPG / WebP 截图」。
  */
 internal fun sniffImageMimeType(bytes: ByteArray): String? {
-    fun startsWith(vararg signature: Int): Boolean {
-        if (bytes.size < signature.size) return false
-        return signature.withIndex().all { (index, expected) -> (bytes[index].toInt() and 0xFF) == expected }
-    }
+    fun startsWith(vararg signature: Int): Boolean = bytes.matchesMagicAt(0, signature)
 
     // RIFF....WEBP：前 4 字节 RIFF、第 8-11 字节 WEBP，中间 4 字节是长度。
-    fun isWebp(): Boolean {
-        if (bytes.size < 12) return false
-        val riff = String(bytes, 0, 4, Charsets.US_ASCII)
-        val webp = String(bytes, 8, 4, Charsets.US_ASCII)
-        return riff == "RIFF" && webp == "WEBP"
-    }
+    // 使用纯字节比较，不依赖 JVM 专属 Charsets.US_ASCII（保证 iOS Kotlin/Native 可编译）。
+    fun isWebp(): Boolean = bytes.size >= WEBP_MIN_HEADER_BYTES &&
+        bytes.matchesMagicAt(0, WEBP_RIFF_MAGIC) &&
+        bytes.matchesMagicAt(WEBP_TAG_OFFSET, WEBP_TAG_MAGIC)
 
     return when {
         startsWith(0x89, 0x50, 0x4E, 0x47) -> "image/png"
@@ -422,12 +426,14 @@ class AiImportClient {
         var total = 0L
         while (!channel.isClosedForRead) {
             val read = channel.readAvailable(chunk)
-            if (read <= 0) break
-            total += read
-            if (total > MAX_RESPONSE_BYTES) {
-                throw IllegalStateException("response exceeds $MAX_RESPONSE_BYTES bytes")
+            if (read < 0) break
+            if (read > 0) {
+                total += read
+                if (total > MAX_RESPONSE_BYTES) {
+                    throw IllegalStateException("response exceeds $MAX_RESPONSE_BYTES bytes")
+                }
+                buffer.write(chunk, 0, read)
             }
-            buffer.write(chunk, 0, read)
         }
         return buffer.readByteArray().decodeToString()
     }

@@ -424,7 +424,7 @@ class AddEditCourseViewModel(
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }
-            result?.let { _uiEvent.send(it) }
+            _uiEvent.send(result)
         }
     }
 

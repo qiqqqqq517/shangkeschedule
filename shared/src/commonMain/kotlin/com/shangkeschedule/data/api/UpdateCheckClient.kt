@@ -82,10 +82,30 @@ internal fun parseUpdateManifest(body: String): UpdateManifest? =
     runCatching { UPDATE_MANIFEST_JSON.decodeFromString<UpdateManifest>(body) }.getOrNull()
 
 /**
+ * 校验更新清单中的外部链接是否为合法 HTTPS 地址（仅允许 `https://` 且含有效非空主机名）。
+ * 防止清单异常或被篡改时打开 `javascript:`、`file:`、`intent:` 等非安全协议。
+ */
+internal fun isSafeExternalHttpsUrl(url: String): Boolean {
+    val trimmed = url.trim()
+    val hasValidPrefix = trimmed.startsWith("https://", ignoreCase = true) &&
+        trimmed.none { it.isWhitespace() || it.isISOControl() }
+    val host = if (hasValidPrefix) {
+        val rest = trimmed.substring("https://".length)
+        val authorityEnd = rest.indexOfFirst { it == '/' || it == '?' || it == '#' }
+        val authority = if (authorityEnd < 0) rest else rest.substring(0, authorityEnd)
+        authority.substringAfter('@').substringBefore(':')
+    } else {
+        ""
+    }
+    return host.isNotBlank() && host.contains('.')
+}
+
+/**
  * 纯函数比对（便于单测，不需要网络）：
  * - 清单缺失 / 版本号<=0 / 版本名为空 → 明确失败；
  * - 远端版本号 <= 本地 → 已是最新（此时**不要求**下载地址，历史清单缺字段也不该报错）；
- * - 确认有新版但没有下载地址 → 明确失败（不能给一个点不动的「打开下载页」）。
+ * - 确认有新版但没有合法 HTTPS 下载地址 → 明确失败（不能给一个点不动或非法协议的入口）；
+ * - 更新说明链接非空但不是合法 HTTPS 地址时安全清空，避免触发非法协议跳转。
  */
 internal fun evaluateUpdateManifest(
     localVersionCode: Int,
@@ -99,10 +119,16 @@ internal fun evaluateUpdateManifest(
     if (manifest.versionCode <= localVersionCode) {
         return UpdateCheckResult.UpToDate(localVersionName)
     }
-    if (manifest.downloadUrl.isBlank()) {
+    if (!isSafeExternalHttpsUrl(manifest.downloadUrl)) {
         return UpdateCheckResult.Failed(UpdateFailureKind.INCOMPLETE)
     }
-    return UpdateCheckResult.UpdateAvailable(manifest)
+    val safeNotesUrl = manifest.releaseNotesUrl.trim().takeIf { isSafeExternalHttpsUrl(it) }.orEmpty()
+    val sanitized = if (safeNotesUrl == manifest.releaseNotesUrl) {
+        manifest
+    } else {
+        manifest.copy(releaseNotesUrl = safeNotesUrl)
+    }
+    return UpdateCheckResult.UpdateAvailable(sanitized)
 }
 
 /**
@@ -189,12 +215,14 @@ class UpdateCheckClient(
         var total = 0L
         while (!channel.isClosedForRead) {
             val read = channel.readAvailable(chunk)
-            if (read <= 0) break
-            total += read
-            if (total > MAX_MANIFEST_BYTES) {
-                throw IllegalStateException("response exceeds $MAX_MANIFEST_BYTES bytes")
+            if (read < 0) break
+            if (read > 0) {
+                total += read
+                if (total > MAX_MANIFEST_BYTES) {
+                    throw IllegalStateException("response exceeds $MAX_MANIFEST_BYTES bytes")
+                }
+                buffer.write(chunk, 0, read)
             }
-            buffer.write(chunk, 0, read)
         }
         return buffer.readByteArray().decodeToString()
     }

@@ -19,19 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shangkeschedule.Destination
-import com.shangkeschedule.data.api.UpdateCheckClient
-import com.shangkeschedule.data.api.UpdateCheckResult
-import com.shangkeschedule.data.api.UpdateFailureKind
-import com.shangkeschedule.data.api.UpdateManifest
 import com.shangkeschedule.tool.AppExternalLinks
 import com.shangkeschedule.tool.copyToClipboard
 import com.shangkeschedule.ui.components.AppAlertDialog
@@ -39,8 +33,7 @@ import com.shangkeschedule.ui.components.AppDialogActions
 import com.shangkeschedule.ui.components.AppSectionHeader
 import com.shangkeschedule.ui.components.AppTopAppBar
 import com.shangkeschedule.ui.components.ToastManager
-import com.shangkeschedule.tool.AdapterRemoteUpdater
-import com.shangkeschedule.tool.AdapterSyncResult
+import com.shangkeschedule.ui.components.openUriSafely
 import com.shangkeschedule.ui.settings.SectionCard
 import com.shangkeschedule.ui.settings.SectionDivider
 import com.shangkeschedule.ui.settings.SettingItem
@@ -49,8 +42,6 @@ import com.shangkeschedule.ui.settings.SettingsViewModel
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
@@ -99,11 +90,7 @@ import shangkeschedule.shared.generated.resources.item_user_agreement
 import shangkeschedule.shared.generated.resources.settings_sub_adapter_status
 import shangkeschedule.shared.generated.resources.settings_sub_auto_sync_adapter
 import shangkeschedule.shared.generated.resources.sync_alt_24px
-import shangkeschedule.shared.generated.resources.sync_status_disabled
-import shangkeschedule.shared.generated.resources.sync_status_failed
 import shangkeschedule.shared.generated.resources.sync_status_syncing
-import shangkeschedule.shared.generated.resources.sync_status_up_to_date
-import shangkeschedule.shared.generated.resources.sync_status_updated
 import shangkeschedule.shared.generated.resources.title_adapter_status
 import shangkeschedule.shared.generated.resources.label_version_prefix
 import shangkeschedule.shared.generated.resources.language_24px
@@ -111,7 +98,6 @@ import shangkeschedule.shared.generated.resources.link_24px
 import shangkeschedule.shared.generated.resources.list_alt_24px
 import shangkeschedule.shared.generated.resources.refresh_24px
 import shangkeschedule.shared.generated.resources.school_24px
-import shangkeschedule.shared.generated.resources.adapter_remote_update_failed
 import shangkeschedule.shared.generated.resources.build_24px
 import shangkeschedule.shared.generated.resources.section_more_about
 import shangkeschedule.shared.generated.resources.section_more_adapter
@@ -121,13 +107,7 @@ import shangkeschedule.shared.generated.resources.share_copy_failed
 import shangkeschedule.shared.generated.resources.star_24px
 import shangkeschedule.shared.generated.resources.sticky_note_2_24px
 import shangkeschedule.shared.generated.resources.title_more_options
-import shangkeschedule.shared.generated.resources.update_check_available
 import shangkeschedule.shared.generated.resources.update_check_checking
-import shangkeschedule.shared.generated.resources.update_check_failed_http
-import shangkeschedule.shared.generated.resources.update_check_failed_network
-import shangkeschedule.shared.generated.resources.update_check_failed_parse
-import shangkeschedule.shared.generated.resources.update_check_failed_payload
-import shangkeschedule.shared.generated.resources.update_check_up_to_date
 import shangkeschedule.shared.generated.resources.update_dialog_copy_token
 import shangkeschedule.shared.generated.resources.update_dialog_current
 import shangkeschedule.shared.generated.resources.update_dialog_notes
@@ -143,7 +123,8 @@ import shangkeschedule.shared.generated.resources.update_token_copied
 fun MoreOptionsScreen(
     onNavigate: (Destination) -> Unit,
     onBack: () -> Unit,
-    viewModel: SettingsViewModel = koinViewModel()
+    viewModel: SettingsViewModel = koinViewModel(),
+    moreOptionsViewModel: MoreOptionsViewModel = koinViewModel()
 ) {
     val scrollState = rememberScrollState()
     val uriHandler = LocalUriHandler.current
@@ -155,7 +136,7 @@ fun MoreOptionsScreen(
         if (AppExternalLinks.ADAPTER_REQUEST_FORM.isBlank()) {
             ToastManager.show(adapterFormUnavailableText)
         } else {
-            uriHandler.openUri(AppExternalLinks.ADAPTER_REQUEST_FORM)
+            uriHandler.openUriSafely(AppExternalLinks.ADAPTER_REQUEST_FORM, "MoreOptions")
         }
     }
 
@@ -164,75 +145,10 @@ fun MoreOptionsScreen(
 
     // 状态观察
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val maintenanceState by moreOptionsViewModel.uiState.collectAsStateWithLifecycle()
     val isDeveloperModeEnabled = uiState.appSettings.developerModeEnabled
-
-    // 教务适配「自动同步」（v4.66.2 从「我的」页搬来）：状态机整段随行搬迁。
-    // 同步结果写回该行副标题并弹一次 toast —— 与搬走前在「我的」页的行为逐字一致，
-    // 用户感知不到入口换了位置，只是不再占据「我的」页首屏。
-    val adapterRemoteUpdater: AdapterRemoteUpdater = koinInject()
-    val adapterSyncScope = rememberCoroutineScope()
-    var adapterSyncing by remember { mutableStateOf(false) }
-    var adapterSyncStatusText by remember { mutableStateOf<String?>(null) }
-    fun triggerAdapterSync() {
-        if (adapterSyncing) return
-        adapterSyncing = true
-        adapterSyncStatusText = null
-        adapterSyncScope.launch {
-            val result = adapterRemoteUpdater.sync()
-            val text = when (result) {
-                is AdapterSyncResult.Updated ->
-                    getString(Res.string.sync_status_updated, result.fileCount)
-                AdapterSyncResult.UpToDate -> getString(Res.string.sync_status_up_to_date)
-                AdapterSyncResult.Disabled -> getString(Res.string.sync_status_disabled)
-                is AdapterSyncResult.VerificationFailed ->
-                    getString(Res.string.adapter_remote_update_failed)
-                // P2-6：部分成功如实告知「更新了几个」——不假装全部成功，也不整轮判失败。
-                is AdapterSyncResult.PartiallyUpdated ->
-                    getString(Res.string.sync_status_updated, result.updated)
-                is AdapterSyncResult.Failed -> getString(Res.string.sync_status_failed)
-            }
-            adapterSyncing = false
-            adapterSyncStatusText = text
-            ToastManager.show(text)
-        }
-    }
-
-    // 「检查更新」（v4.66.0，K4）：版本号来自官网静态 version.json，网盘只做下载落点。
-    // 只在用户点击时请求一次——不后台轮询、不开机自检；失败按原因明确提示，不静默。
-    // 历史提示：官网更新日志 v4.64.x 记录过「清理从未接入界面的『检查更新』脚手架」，
-    // 本次是有真实版本源与下载落点后的正式接入，请勿再当死代码删除。
-    val updateCheckClient: UpdateCheckClient = koinInject()
-    val updateScope = rememberCoroutineScope()
-    var checkingUpdate by remember { mutableStateOf(false) }
-    var updateStatusText by remember { mutableStateOf<String?>(null) }
-    var pendingUpdate by remember { mutableStateOf<UpdateManifest?>(null) }
     val updateTokenCopiedText = stringResource(Res.string.update_token_copied)
     val updateCopyFailedText = stringResource(Res.string.share_copy_failed)
-    fun triggerUpdateCheck() {
-        if (checkingUpdate) return
-        checkingUpdate = true
-        updateStatusText = null
-        updateScope.launch {
-            val text = when (val result = updateCheckClient.check()) {
-                is UpdateCheckResult.UpToDate ->
-                    getString(Res.string.update_check_up_to_date, result.versionName)
-                is UpdateCheckResult.UpdateAvailable -> {
-                    pendingUpdate = result.manifest
-                    getString(Res.string.update_check_available, result.manifest.versionName)
-                }
-                is UpdateCheckResult.Failed -> when (result.kind) {
-                    UpdateFailureKind.NETWORK -> getString(Res.string.update_check_failed_network)
-                    UpdateFailureKind.HTTP ->
-                        getString(Res.string.update_check_failed_http, result.httpCode)
-                    UpdateFailureKind.PARSE -> getString(Res.string.update_check_failed_parse)
-                    UpdateFailureKind.INCOMPLETE -> getString(Res.string.update_check_failed_payload)
-                }
-            }
-            checkingUpdate = false
-            updateStatusText = text
-            ToastManager.show(text)
-        }
-    }
 
     // 弹窗可见性控制
     var showStartScreenDialog by remember { mutableStateOf(false) }
@@ -328,13 +244,13 @@ fun MoreOptionsScreen(
                     title = stringResource(Res.string.item_official_website),
                     subtitle = AppExternalLinks.OFFICIAL_WEBSITE_DISPLAY,
                     leadingIcon = vectorResource(Res.drawable.link_24px),
-                    onClick = { uriHandler.openUri(AppExternalLinks.OFFICIAL_WEBSITE) }
+                    onClick = { uriHandler.openUriSafely(AppExternalLinks.OFFICIAL_WEBSITE, "MoreOptions") }
                 )
                 SectionDivider()
                 SettingItem(
                     title = stringResource(Res.string.item_github_repo),
                     leadingIcon = vectorResource(Res.drawable.code_24px),
-                    onClick = { uriHandler.openUri(AppExternalLinks.GITHUB_REPO) }
+                    onClick = { uriHandler.openUriSafely(AppExternalLinks.GITHUB_REPO, "MoreOptions") }
                 )
                 SectionDivider()
                 SettingItem(
@@ -346,16 +262,16 @@ fun MoreOptionsScreen(
                 // 放在该组末尾（微信/QQ 等同类应用都把「检查更新」放在关于列表底部）。
                 // 星链课表的检查更新也在「个人中心 → 关于我们」里，而不是首页或顶部独立卡片。
                 SectionDivider()
-                val currentUpdateStatusText = updateStatusText
+                val currentUpdateStatusText = maintenanceState.updateStatusText
                 SettingItem(
                     title = stringResource(Res.string.item_check_update),
                     subtitle = when {
-                        checkingUpdate -> stringResource(Res.string.update_check_checking)
+                        maintenanceState.checkingUpdate -> stringResource(Res.string.update_check_checking)
                         currentUpdateStatusText != null -> currentUpdateStatusText
                         else -> stringResource(Res.string.desc_check_update)
                     },
                     leadingIcon = vectorResource(Res.drawable.refresh_24px),
-                    onClick = ::triggerUpdateCheck
+                    onClick = moreOptionsViewModel::triggerUpdateCheck
                 )
             }
 
@@ -392,13 +308,14 @@ fun MoreOptionsScreen(
                     // 同步中 / 同步结果写回副标题位：与本文件「检查更新」同一套约定
                     // （那边是 checkingUpdate / updateStatusText 三态），不另加一行，
                     // 免得行高随状态跳变。
-                    subtitle = if (adapterSyncing) {
+                    subtitle = if (maintenanceState.adapterSyncing) {
                         stringResource(Res.string.sync_status_syncing)
                     } else {
-                        adapterSyncStatusText ?: stringResource(Res.string.settings_sub_auto_sync_adapter)
+                        maintenanceState.adapterSyncStatusText
+                            ?: stringResource(Res.string.settings_sub_auto_sync_adapter)
                     },
                     leadingIcon = vectorResource(Res.drawable.sync_alt_24px),
-                    onClick = ::triggerAdapterSync
+                    onClick = moreOptionsViewModel::triggerAdapterSync
                 )
             }
 
@@ -461,7 +378,9 @@ fun MoreOptionsScreen(
                     title = stringResource(Res.string.item_contact_author),
                     subtitle = stringResource(Res.string.desc_contact_author),
                     leadingIcon = vectorResource(Res.drawable.email_24px),
-                    onClick = { uriHandler.openUri("mailto:${AppExternalLinks.SUPPORT_EMAIL}") }
+                    onClick = {
+                        uriHandler.openUriSafely("mailto:${AppExternalLinks.SUPPORT_EMAIL}", "MoreOptions")
+                    }
                 )
                 SectionDivider()
                 Text(
@@ -476,7 +395,6 @@ fun MoreOptionsScreen(
                     color = appColors().textSecondary,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                SectionDivider()
                 // K6（v4.66.0）：社群入口。群号 / 主页链接在 AppExternalLinks 里留空即整行不渲染
                 // （与「申请适配教务系统」表单同一约定），这样没开通社群时页面上不留空入口。
                 if (AppExternalLinks.COMMUNITY_QQ_GROUP.isNotBlank()) {
@@ -501,7 +419,9 @@ fun MoreOptionsScreen(
                         title = stringResource(Res.string.item_community_xiaohongshu),
                         subtitle = stringResource(Res.string.desc_community_xiaohongshu),
                         leadingIcon = vectorResource(Res.drawable.favorite_24px),
-                        onClick = { uriHandler.openUri(AppExternalLinks.COMMUNITY_XIAOHONGSHU_URL) }
+                        onClick = {
+                            uriHandler.openUriSafely(AppExternalLinks.COMMUNITY_XIAOHONGSHU_URL, "MoreOptions")
+                        }
                     )
                 }
                 SectionDivider()
@@ -510,7 +430,7 @@ fun MoreOptionsScreen(
                     title = stringResource(Res.string.item_star_project),
                     subtitle = stringResource(Res.string.desc_star_project),
                     leadingIcon = vectorResource(Res.drawable.star_24px),
-                    onClick = { uriHandler.openUri(AppExternalLinks.GITHUB_REPO) }
+                    onClick = { uriHandler.openUriSafely(AppExternalLinks.GITHUB_REPO, "MoreOptions") }
                 )
             }
 
@@ -534,9 +454,9 @@ fun MoreOptionsScreen(
     )
     // 发现新版本弹窗（v4.66.0，K4）：内容全部来自官网 version.json；
     // 下载落点是夸克网盘分享页，其口令需要在夸克 App 里打开，所以另给「复制分享口令」。
-    pendingUpdate?.let { manifest ->
+    maintenanceState.pendingUpdate?.let { manifest ->
         AppAlertDialog(
-            onDismissRequest = { pendingUpdate = null },
+            onDismissRequest = moreOptionsViewModel::dismissPendingUpdate,
             title = {
                 Text(text = stringResource(Res.string.update_dialog_title, manifest.versionName))
             },
@@ -545,8 +465,8 @@ fun MoreOptionsScreen(
                     Text(
                         text = stringResource(
                             Res.string.update_dialog_current,
-                            updateCheckClient.currentVersionName,
-                            updateCheckClient.currentVersionCode
+                            moreOptionsViewModel.currentVersionName,
+                            moreOptionsViewModel.currentVersionCode
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = appColors().textSecondary
@@ -558,8 +478,8 @@ fun MoreOptionsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.clickable {
-                                pendingUpdate = null
-                                uriHandler.openUri(manifest.releaseNotesUrl)
+                                moreOptionsViewModel.dismissPendingUpdate()
+                                uriHandler.openUriSafely(manifest.releaseNotesUrl, "MoreOptions")
                             }
                         )
                     }
@@ -569,8 +489,8 @@ fun MoreOptionsScreen(
                 AppDialogActions(
                     confirmText = stringResource(Res.string.update_dialog_open_download),
                     onConfirm = {
-                        pendingUpdate = null
-                        uriHandler.openUri(manifest.downloadUrl)
+                        moreOptionsViewModel.dismissPendingUpdate()
+                        uriHandler.openUriSafely(manifest.downloadUrl, "MoreOptions")
                     },
                     // 口令为空（例如换用其它下载方式）时不显示次按钮，避免给一个点了没用的入口
                     dismissText = if (manifest.shareToken.isBlank()) {
@@ -583,7 +503,7 @@ fun MoreOptionsScreen(
                     } else {
                         {
                             val copied = copyToClipboard(manifest.shareToken)
-                            pendingUpdate = null
+                            moreOptionsViewModel.dismissPendingUpdate()
                             ToastManager.show(
                                 if (copied) updateTokenCopiedText else updateCopyFailedText
                             )

@@ -63,3 +63,14 @@ internal fun isSameSiteHost(a: String, b: String): Boolean {
     val rb = registrableDomainOf(b)
     return ra.isNotEmpty() && ra == rb
 }
+
+/**
+ * 校验 WebView 重定向 / 新窗口转发的目标 URL 是否为允许的网页协议（仅限 http/https 且含非空主机名）。
+ * 阻断 `javascript:`、`file:`、`data:`、`intent:` 等非网页协议注入与跳转。
+ */
+internal fun isAllowedWebNavigationUrl(url: String?): Boolean {
+    val trimmed = url?.trim().orEmpty()
+    val validScheme = trimmed.startsWith("http://", ignoreCase = true) ||
+        trimmed.startsWith("https://", ignoreCase = true)
+    return validScheme && hostOfUrl(trimmed) != null
+}

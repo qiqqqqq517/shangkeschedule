@@ -3,7 +3,7 @@ package com.shangkeschedule.service.notification.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.content.getSystemService
 import com.shangkeschedule.data.db.widget.WidgetCourse
 import com.shangkeschedule.data.model.AppSettingsModel
@@ -38,7 +38,7 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
             ACTION_COURSE_REMINDER -> handleReminder(ctx, intent)
             ACTION_DISMISS_NOTIFICATION -> handleDismiss(ctx, intent)
             ACTION_MORNING_ALARM_FALLBACK -> handleMorningFallback(ctx, intent)
-            else -> Log.d(TAG, "忽略未知 action: ${intent?.action}")
+            else -> AppLog.d(TAG, "忽略未知 action: ${intent?.action}")
         }
     }
 
@@ -46,12 +46,12 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
         val course = intent.toCourse() ?: run {
             // extras 由 CourseReminderScheduler.applicationIntent 全量写入，缺失只可能来自
             // 升级前残留的 PendingIntent；此时没有任何课程信息可展示，放弃本条而非投递空通知。
-            Log.w(TAG, "课程提醒 extras 缺失，放弃本条投递（无课程信息可展示）")
+            AppLog.w(TAG, "课程提醒 extras 缺失，放弃本条投递（无课程信息可展示）")
             return
         }
         launchAsync(
             tag = TAG,
-            onError = { e -> Log.e(TAG, "处理课程提醒失败", e) }
+            onError = { e -> AppLog.e(TAG, "处理课程提醒失败", e) }
         ) {
             var posted = false
             dispatchCourseReminder(
@@ -76,10 +76,10 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
         // 拆开：取消系统通知与清理登记簿各自独立，任一步失败都不影响另一步。
         runCatching {
             ctx.getSystemService<android.app.NotificationManager>()?.cancel(targetId)
-        }.onFailure { Log.w(TAG, "取消通知失败 id=$targetId", it) }
+        }.onFailure { AppLog.w(TAG, "取消通知失败 id=$targetId", it) }
         runCatching {
             PostedNotificationRegistry(ctx).remove(targetId)
-        }.onFailure { Log.w(TAG, "清理通知登记簿失败 id=$targetId", it) }
+        }.onFailure { AppLog.w(TAG, "清理通知登记簿失败 id=$targetId", it) }
     }
 
     /**
@@ -92,7 +92,7 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
         val startTime = intent.getStringExtra(EXTRA_MORNING_START).orEmpty()
         launchAsync(
             tag = TAG,
-            onError = { e -> Log.e(TAG, "无法确认早八开关，放弃兜底提醒", e) }
+            onError = { e -> AppLog.e(TAG, "无法确认早八开关，放弃兜底提醒", e) }
         ) {
             dispatchMorningFallback(
                 // MorningAlarmSyncGate 是 synchronized 监视器锁，锁内无法挂起，故保留最小范围 runBlocking
@@ -104,19 +104,23 @@ class ReminderAlarmReceiver : BroadcastReceiver(), KoinComponent {
 
     /** 从 Intent extras 还原课程实体（不传整个对象，避免 Parcelable 依赖与体积）。 */
     private fun Intent.toCourse(): WidgetCourse? {
-        val id = getStringExtra(EXTRA_COURSE_ID) ?: return null
-        val date = getStringExtra(EXTRA_COURSE_DATE) ?: return null
-        return WidgetCourse(
-            id = id,
-            name = getStringExtra(EXTRA_COURSE_NAME).orEmpty(),
-            teacher = getStringExtra(EXTRA_COURSE_TEACHER).orEmpty(),
-            position = getStringExtra(EXTRA_COURSE_POSITION).orEmpty(),
-            startTime = getStringExtra(EXTRA_COURSE_START).orEmpty(),
-            endTime = getStringExtra(EXTRA_COURSE_END).orEmpty(),
-            isSkipped = false,
-            date = date,
-            colorInt = getIntExtra(EXTRA_COURSE_COLOR, 0)
-        )
+        val id = getStringExtra(EXTRA_COURSE_ID)
+        val date = getStringExtra(EXTRA_COURSE_DATE)
+        return if (id != null && date != null) {
+            WidgetCourse(
+                id = id,
+                name = getStringExtra(EXTRA_COURSE_NAME).orEmpty(),
+                teacher = getStringExtra(EXTRA_COURSE_TEACHER).orEmpty(),
+                position = getStringExtra(EXTRA_COURSE_POSITION).orEmpty(),
+                startTime = getStringExtra(EXTRA_COURSE_START).orEmpty(),
+                endTime = getStringExtra(EXTRA_COURSE_END).orEmpty(),
+                isSkipped = false,
+                date = date,
+                colorInt = getIntExtra(EXTRA_COURSE_COLOR, 0)
+            )
+        } else {
+            null
+        }
     }
 
     companion object {

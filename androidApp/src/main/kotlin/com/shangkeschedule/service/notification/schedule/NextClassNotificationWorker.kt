@@ -1,7 +1,7 @@
 package com.shangkeschedule.service.notification.schedule
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -46,17 +46,12 @@ class NextClassNotificationWorker(
     override suspend fun doWork(): Result {
         val settings = appSettingsRepository.getAppSettingsOnce()
         if (!settings.nextClassNotificationEnabled) {
-            // 开关已被关掉（可能是在另一台设备/设置页关的）：顺手撤下并结束这一轮。
             NextClassNotifier(applicationContext).cancel()
             return Result.success()
         }
 
         val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
         val today = now.date
-
-        // 只需今天 + 明天：常驻通知最多显示到「明日第一节」。
-        // 读库加 3s 超时兜底（与 WidgetUpdateHelper / ExamCountdownNotifier 同纪律）：
-        // 底层 IO 卡住时不能让这一轮 Worker 一直挂着。
         val courses = runSuspendCatching {
             withTimeoutOrNull(READ_TIMEOUT_MS) {
                 widgetRepository.getWidgetCoursesByDateRange(
@@ -66,24 +61,23 @@ class NextClassNotificationWorker(
             }
         }.getOrNull()
 
-        if (courses == null) {
-            // 读库失败/超时：**保留**上一条通知（不清空）。重试有限次后放弃本轮
-            //（周期任务下一轮自然重来），避免失败路径无上限重试。
-            Log.e(TAG, "读取课程失败或超时，保留既有常驻通知")
-            return if (runAttemptCount < MAX_READ_ATTEMPTS) Result.retry() else Result.failure()
+        return if (courses == null) {
+            AppLog.e(TAG, "读取课程失败或超时，保留既有常驻通知")
+            if (runAttemptCount < MAX_READ_ATTEMPTS) Result.retry() else Result.failure()
+        } else {
+            NextClassNotifier(applicationContext).sync(
+                courses = ReminderEngine.effectiveCourses(courses, settings.skippedDates),
+                today = today,
+                nowMinutes = now.hour * MINUTES_PER_HOUR + now.minute,
+                requestChip = !settings.compatWearableSync
+            )
+            Result.success()
         }
-
-        NextClassNotifier(applicationContext).sync(
-            courses = ReminderEngine.effectiveCourses(courses, settings.skippedDates),
-            today = today,
-            nowMinutes = now.hour * 60 + now.minute,
-            requestChip = !settings.compatWearableSync
-        )
-        return Result.success()
     }
 
     companion object {
         private const val TAG = "NextClassNotificationWorker"
+        private const val MINUTES_PER_HOUR = 60
 
         /** 读库超时：超时按失败处理，保留上一条通知（与其它读库路径同纪律）。 */
         private const val READ_TIMEOUT_MS = 3_000L
@@ -109,14 +103,14 @@ class NextClassNotificationWorker(
                     ExistingPeriodicWorkPolicy.KEEP,
                     request
                 )
-            }.onFailure { Log.w(TAG, "注册「下一节课」周期刷新失败: ${it.message}") }
+            }.onFailure { AppLog.w(TAG, "注册「下一节课」周期刷新失败: ${it.message}") }
         }
 
         /** 注销周期刷新。 */
         fun cancel(context: Context) {
             runCatching {
                 WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
-            }.onFailure { Log.w(TAG, "注销「下一节课」周期刷新失败: ${it.message}") }
+            }.onFailure { AppLog.w(TAG, "注销「下一节课」周期刷新失败: ${it.message}") }
         }
     }
 }

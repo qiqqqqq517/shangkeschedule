@@ -4,13 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import com.shangkeschedule.data.model.schedule_style.ScheduleGridStyleProto
 import com.shangkeschedule.data.repository.WidgetRepository
+import com.shangkeschedule.tool.AppLog
 import com.shangkeschedule.widget.WidgetCourseProto
 import com.shangkeschedule.widget.WidgetCourseSelection
 import com.shangkeschedule.widget.WidgetSnapshot
 import com.shangkeschedule.widget.WidgetSpaceClass
 import com.shangkeschedule.widget.courseListRow
 import com.shangkeschedule.widget.weekCourseRow
+import com.shangkeschedule.widget.widgetCoursePaletteProto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -64,6 +67,9 @@ class CourseListRemoteViewsService : RemoteViewsService() {
 
         /** 单次取数预算（秒）：与渲染链 3s 课程读取同量级，超时按空列表自愈。 */
         private val DATA_TIMEOUT = 3.seconds
+        private const val MINUTES_PER_HOUR = 60
+        private const val DAYS_PER_WEEK = 7L
+        private const val WEEK_WINDOW_OFFSET_DAYS = 6L
 
         fun intent(context: Context, mode: Mode): Intent =
             Intent(context, CourseListRemoteViewsService::class.java).apply {
@@ -132,25 +138,27 @@ class CourseListRemoteViewsService : RemoteViewsService() {
                     } ?: 0
                     val courses = withTimeoutOrNull(DATA_TIMEOUT) {
                         widgetRepository
-                            .getWidgetCoursesByDateRange(today.toString(), today.plusDays(6L).toString())
+                            .getWidgetCoursesByDateRange(
+                                today.toString(),
+                                today.plusDays(WEEK_WINDOW_OFFSET_DAYS).toString()
+                            )
                             .first()
                     }.orEmpty()
                     week to courses.map { it.toRowProto() }
                 }
             }.getOrElse {
-                android.util.Log.w("CourseListFactory", "列表组件行数据读取失败，按空列表处理", it)
+                AppLog.w("CourseListFactory", "列表组件行数据读取失败，按空列表处理", it)
                 0 to emptyList<WidgetCourseProto>()
             }
             currentWeek = result.first
             rows = when (mode) {
                 Mode.TODAY -> {
-                    val nowMinutes = LocalTime.now().let { it.hour * 60 + it.minute }
-                    WidgetCourseSelection.remainingToday(result.second, today.toString(), nowMinutes)
+                    WidgetCourseSelection.remainingToday(result.second, today.toString(), nowMinutes())
                 }
                 Mode.WEEK -> {
                     // 与 WeekCoursesNativeRenderer 同口径：自然周（周一为一周之始）截断，
                     // 已跳过的课不出现，按（日期, 开始时间）升序。
-                    val weekEndStr = today.plusDays(7L - today.dayOfWeek.value).toString()
+                    val weekEndStr = today.plusDays(DAYS_PER_WEEK - today.dayOfWeek.value).toString()
                     result.second.asSequence()
                         .filter { !it.is_skipped }
                         .filter { course ->
@@ -173,16 +181,17 @@ class CourseListRemoteViewsService : RemoteViewsService() {
             }
         }
 
-        private fun nowMinutes(): Int = LocalTime.now().let { it.hour * 60 + it.minute }
+        private fun nowMinutes(): Int = LocalTime.now().let { it.hour * MINUTES_PER_HOUR + it.minute }
 
         /**
-         * 行渲染用的样式壳。颜色映射由 courseListRow / weekCourseRow 消费
-         * `style?.course_color_maps`——Factory 侧暂不读样式 DataStore（行内色条在
-         * 样式缺失时回落 widget_course_fallback 默认色，与渲染链空样式分支一致）；
-         * 后续若要跟随主题色，在这里补一次 styleDataStore 读取即可，签名不变。
+         * 行渲染用的样式壳：复用零 IO 的固定 12 色小组件课程色板，
+         * 保证 ListView 滑动行与静态渲染行的课程色条保持完全一致。
          */
         private val snapshotStub: WidgetSnapshot
-            get() = WidgetSnapshot(current_week = currentWeek)
+            get() = WidgetSnapshot(
+                current_week = currentWeek,
+                style = ScheduleGridStyleProto(course_color_maps = widgetCoursePaletteProto())
+            )
     }
 }
 

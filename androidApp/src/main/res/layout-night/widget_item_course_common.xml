@@ -15,7 +15,10 @@
         android:layout_height="match_parent"
         android:layout_marginTop="2dp"
         android:layout_marginBottom="2dp"
-        android:src="@drawable/widget_indicator_shape" />
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_indicator_shape"
+        tools:ignore="InconsistentLayout" />
 
     <LinearLayout
         android:layout_width="0dp"

@@ -4,6 +4,10 @@ import android.util.Log
 
 actual object AppLog {
 
+    actual fun d(tag: String, message: String, throwable: Throwable?) {
+        if (throwable == null) Log.d(tag, message) else Log.d(tag, message, throwable)
+    }
+
     actual fun i(tag: String, message: String, throwable: Throwable?) {
         if (throwable == null) Log.i(tag, message) else Log.i(tag, message, throwable)
     }

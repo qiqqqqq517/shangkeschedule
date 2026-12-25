@@ -11,16 +11,22 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.media.AudioManager
 import android.os.Build
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.createBitmap
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.shangkeschedule.MainActivity
 import com.shangkeschedule.R
 import com.shangkeschedule.data.model.AutoControlMode
-import com.shangkeschedule.widget.updateAllWidgets
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.service.notification.notify.NotificationChannels
+import com.shangkeschedule.service.notification.notify.NotificationPermission
+import com.shangkeschedule.service.notification.schedule.NotificationSyncWorker
+import com.shangkeschedule.widget.updateAllWidgets
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -81,64 +87,61 @@ class CourseAlarmReceiver : BroadcastReceiver(), KoinComponent {
          * 合成，避免直接贴全出血前景图产生方形硬边。仍失败则返回 null——
          * 通知不显示大图标，但不阻断提醒本身。
          */
-        private fun launcherIconBitmap(context: Context): Bitmap? = try {
-            val drawable: android.graphics.drawable.Drawable? =
-                androidx.core.content.ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+        private fun launcherIconBitmap(context: Context): Bitmap? = runCatching {
+            val drawable = androidx.core.content.ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
             if (drawable != null) {
                 val size = LAUNCHER_ICON_SIZE_PX
-                val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                try {
+                val bitmap = createBitmap(size, size)
+                runCatching {
                     drawable.setBounds(0, 0, size, size)
                     drawable.draw(Canvas(bitmap))
                     bitmap
-                } catch (e: Exception) {
-                    // 绘制中途失败：回收半成品，交给回退合成
-                    bitmap.recycle()
-                    throw e
-                }
+                }.onFailure { bitmap.recycle() }.getOrThrow()
             } else {
                 fallbackLauncherIcon(context)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "通知大图标光栅化失败，改用背景色+前景合成", e)
-            fallbackLauncherIcon(context)
-        }
+        }.onFailure { e ->
+            AppLog.w(TAG, "通知大图标光栅化失败，改用背景色+前景合成", e)
+        }.getOrElse { fallbackLauncherIcon(context) }
 
         /** 回退合成：品牌背景色圆角底 + 前景层（前景为全出血 webp，直接贴会有方形硬边）。 */
         private fun fallbackLauncherIcon(context: Context): Bitmap? {
-            val foreground = try {
+            val foreground = runCatching {
                 BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher_foreground)
-            } catch (e: Exception) {
-                null
-            } ?: return null
+            }.onFailure { e ->
+                AppLog.w(TAG, "解码通知前景图标资源失败", e)
+            }.getOrNull() ?: return null
             val size = LAUNCHER_ICON_SIZE_PX
-            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            try {
-                val canvas = Canvas(bitmap)
-                val radius = size / 2f * LAUNCHER_ICON_CORNER_RATIO
-                val bgPaint = android.graphics.Paint().apply {
-                    isAntiAlias = true
-                    color = androidx.core.content.ContextCompat.getColor(context, R.color.ic_launcher_background)
-                }
-                canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), radius, radius, bgPaint)
-                val iconPaint = android.graphics.Paint().apply {
-                    isAntiAlias = true
-                    isFilterBitmap = true
-                }
-                // 前景按安全区缩放（0.72：自适应图标前景在 108dp 画布内的可见区比例）
-                val inset = size * (1f - LAUNCHER_ICON_SAFE_ZONE_RATIO) / 2f
-                canvas.drawBitmap(
-                    foreground,
-                    null,
-                    android.graphics.RectF(inset, inset, size - inset, size - inset),
-                    iconPaint
-                )
-                return bitmap
-            } catch (e: Exception) {
-                // 合成失败：回收半成品，返回 null（通知不显示大图标）
-                bitmap.recycle()
-                Log.w(TAG, "通知大图标回退合成失败", e)
-                return null
+            val bitmap = createBitmap(size, size)
+            return try {
+                runCatching {
+                    val canvas = Canvas(bitmap)
+                    val radius = size / 2f * LAUNCHER_ICON_CORNER_RATIO
+                    val bgPaint = android.graphics.Paint().apply {
+                        isAntiAlias = true
+                        color = androidx.core.content.ContextCompat.getColor(
+                            context,
+                            R.color.ic_launcher_background
+                        )
+                    }
+                    canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), radius, radius, bgPaint)
+                    val iconPaint = android.graphics.Paint().apply {
+                        isAntiAlias = true
+                        isFilterBitmap = true
+                    }
+                    // 前景按安全区缩放（0.72：自适应图标前景在 108dp 画布内的可见区比例）
+                    val inset = size * (1f - LAUNCHER_ICON_SAFE_ZONE_RATIO) / 2f
+                    canvas.drawBitmap(
+                        foreground,
+                        null,
+                        android.graphics.RectF(inset, inset, size - inset, size - inset),
+                        iconPaint
+                    )
+                    bitmap
+                }.onFailure { e ->
+                    bitmap.recycle()
+                    AppLog.w(TAG, "通知大图标回退合成失败", e)
+                }.getOrNull()
             } finally {
                 foreground.recycle()
             }
@@ -152,7 +155,7 @@ class CourseAlarmReceiver : BroadcastReceiver(), KoinComponent {
                 AutoControlMode.DND -> {
                     // FIX: 勿扰切换才需要「勿扰访问」权限；缺失时提示用户而非静默 return
                     if (!notificationManager.isNotificationPolicyAccessGranted) {
-                        Log.w(TAG, "勿扰访问权限未授予，已提示用户")
+                        AppLog.w(TAG, "勿扰访问权限未授予，已提示用户")
                         PermissionNoticeNotifier.notifyDndMissing(context)
                         return
                     }
@@ -168,7 +171,7 @@ class CourseAlarmReceiver : BroadcastReceiver(), KoinComponent {
                         audioManager.ringerMode = if (enableMode) AudioManager.RINGER_MODE_SILENT
                         else AudioManager.RINGER_MODE_NORMAL
                     } catch (e: SecurityException) {
-                        Log.w(TAG, "静音模式切换被系统拒绝", e)
+                        AppLog.w(TAG, "静音模式切换被系统拒绝", e)
                     }
                 }
             }
@@ -176,62 +179,68 @@ class CourseAlarmReceiver : BroadcastReceiver(), KoinComponent {
     }
 
     override fun onReceive(context: Context?, intent: Intent?) {
-        context?.let { ctx ->
-            if (intent?.action == ACTION_DISMISS_NOTIFICATION) {
-                val notifyId = intent.getIntExtra("target_notification_id", -1)
-                if (notifyId != -1) {
-                    val nm = ctx.getSystemService<NotificationManager>()
-                    nm?.cancel(notifyId)
-                }
-                return
-            }
-
+        val ctx = context ?: return
+        if (intent?.action == ACTION_DISMISS_NOTIFICATION) {
+            dismissNotificationByIntent(ctx, intent)
+        } else {
             val slotId = intent?.getIntExtra(EXTRA_ALARM_SLOT_ID, -1) ?: -1
             val dndAction = intent?.getStringExtra(EXTRA_DND_ACTION)
-
-            if (intent?.data != null || (slotId !in SLOT_START..SLOT_END && dndAction.isNullOrEmpty())) {
-                Log.d(TAG, "已拦截非法或旧版闹钟。")
-                return
-            }
-
-            launchAsync(
-                tag = TAG,
-                onError = { e -> Log.e(TAG, "onReceive 异常", e) }
-            ) {
-                val appSettings = appSettingsRepository.getAppSettingsOnce()
-                val modeToUse = appSettings.autoControlMode
-                val isCompatMode = appSettings.compatWearableSync
-
-                if (!dndAction.isNullOrEmpty()) {
-                    when (dndAction) {
-                        DND_ACTION_START -> toggleMode(ctx, true, modeToUse)
-                        DND_ACTION_END -> {
-                            toggleMode(ctx, false, modeToUse)
-                            // 旧实现此处调用 DndSchedulerWorker.enqueueWork(ctx)；
-                            // 该 Worker 已并入 NotificationSyncWorker（统一排程入口）。
-                            // 本接收器仅作为升级过渡期兵底，新排程由 NotificationScheduler 负责。
-                            androidx.work.WorkManager.getInstance(ctx).enqueueUniqueWork(
-                                com.shangkeschedule.service.notification.schedule.NotificationSyncWorker.UNIQUE_WORK_NAME,
-                                androidx.work.ExistingWorkPolicy.REPLACE,
-                                androidx.work.OneTimeWorkRequestBuilder<com.shangkeschedule.service.notification.schedule.NotificationSyncWorker>().build()
-                            )
-                        }
-                    }
-                } else {
-                    val courseName = intent?.getStringExtra(EXTRA_COURSE_NAME).takeUnless { it.isNullOrEmpty() }
-                        ?: ctx.getString(R.string.notification_unknown_course)
-
-                    val position = intent?.getStringExtra(EXTRA_COURSE_POSITION).takeUnless { it.isNullOrEmpty() }
-                        ?: ctx.getString(R.string.notification_unknown_position)
-                    val teacher = intent?.getStringExtra(EXTRA_COURSE_TEACHER) ?: ""
-                    val courseIdString = intent?.getStringExtra(EXTRA_COURSE_ID)
-
-                    if (!courseIdString.isNullOrEmpty()) {
-                        showNotification(ctx, slotId, courseName, position, teacher, isCompatMode)
-                        removeAlarmIdFromPrefs(ctx, courseIdString)
-                        updateAllWidgets(ctx)
-                    }
+            val invalid = intent?.data != null || (slotId !in SLOT_START..SLOT_END && dndAction.isNullOrEmpty())
+            if (invalid) {
+                AppLog.d(TAG, "已拦截非法或旧版闹钟。")
+            } else {
+                launchAsync(
+                    tag = TAG,
+                    onError = { e -> AppLog.e(TAG, "onReceive 异常", e) }
+                ) {
+                    handleLegacyAlarm(ctx, intent, slotId, dndAction)
                 }
+            }
+        }
+    }
+
+    private fun dismissNotificationByIntent(ctx: Context, intent: Intent) {
+        val notifyId = intent.getIntExtra("target_notification_id", -1)
+        if (notifyId != -1) {
+            ctx.getSystemService<NotificationManager>()?.cancel(notifyId)
+        }
+    }
+
+    private suspend fun handleLegacyAlarm(
+        ctx: Context,
+        intent: Intent?,
+        slotId: Int,
+        dndAction: String?
+    ) {
+        val appSettings = appSettingsRepository.getAppSettingsOnce()
+        if (!dndAction.isNullOrEmpty()) {
+            handleLegacyDndAction(ctx, dndAction, appSettings.autoControlMode)
+            return
+        }
+        val courseIdString = intent?.getStringExtra(EXTRA_COURSE_ID)
+        if (courseIdString.isNullOrEmpty()) return
+        val courseName = intent.getStringExtra(EXTRA_COURSE_NAME)
+            .takeUnless { it.isNullOrEmpty() }
+            ?: ctx.getString(R.string.notification_unknown_course)
+        val position = intent.getStringExtra(EXTRA_COURSE_POSITION)
+            .takeUnless { it.isNullOrEmpty() }
+            ?: ctx.getString(R.string.notification_unknown_position)
+        val teacher = intent.getStringExtra(EXTRA_COURSE_TEACHER).orEmpty()
+        showNotification(ctx, slotId, courseName, position, teacher, appSettings.compatWearableSync)
+        removeAlarmIdFromPrefs(ctx, courseIdString)
+        updateAllWidgets(ctx)
+    }
+
+    private fun handleLegacyDndAction(ctx: Context, dndAction: String, modeToUse: AutoControlMode) {
+        when (dndAction) {
+            DND_ACTION_START -> toggleMode(ctx, true, modeToUse)
+            DND_ACTION_END -> {
+                toggleMode(ctx, false, modeToUse)
+                WorkManager.getInstance(ctx).enqueueUniqueWork(
+                    NotificationSyncWorker.UNIQUE_WORK_NAME,
+                    ExistingWorkPolicy.REPLACE,
+                    OneTimeWorkRequestBuilder<NotificationSyncWorker>().build()
+                )
             }
         }
     }
@@ -316,13 +325,13 @@ class CourseAlarmReceiver : BroadcastReceiver(), KoinComponent {
                 )
             )
 
-        // Android 16 实时更新特性
-        if (Build.VERSION.SDK_INT >= 36) {
+        // Android 16 (API 36 / BAKLAVA) 实时更新特性
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             builder.setRequestPromotedOngoing(true)
             builder.setShortCriticalText(liveStatusText)
         }
 
-        nm.notify(notificationId, builder.build())
+        NotificationPermission.postSafely(context, notificationId, builder.build(), TAG)
     }
 
     /**

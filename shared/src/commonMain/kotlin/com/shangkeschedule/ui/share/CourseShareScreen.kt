@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shangkeschedule.data.codec.CourseShareCodec
-import com.shangkeschedule.data.di.AppStorage
 import com.shangkeschedule.tool.FileManagerCallbacks
 import com.shangkeschedule.tool.copyToClipboard
 import com.shangkeschedule.tool.rememberFileManager
@@ -41,14 +40,9 @@ import com.shangkeschedule.ui.settings.SectionDivider
 import com.shangkeschedule.ui.settings.SettingItem
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okio.FileSystem
-import okio.SYSTEM
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
@@ -100,8 +94,7 @@ private val QR_SIDE_LENGTH = 220.dp
 @Composable
 fun CourseShareScreen(
     onBack: () -> Unit,
-    viewModel: CourseShareViewModel = koinViewModel(),
-    appStorage: AppStorage = koinInject()
+    viewModel: CourseShareViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
@@ -147,8 +140,7 @@ fun CourseShareScreen(
     val shareCode: () -> Unit = {
         if (code.isNotBlank()) {
             coroutineScope.launch {
-                // 写缓存文件是阻塞 IO，换到 IO 调度器（原先在 Main 上同步写）。
-                val path = withContext(Dispatchers.IO) { writeShareTextFile(appStorage, code) }
+                val path = viewModel.writeShareTextFile(SHARE_FILE_NAME, code)
                 if (path == null) {
                     ToastManager.show(copyFailedToast)
                 } else {
@@ -393,12 +385,3 @@ fun CourseShareScreen(
         }
     }
 }
-
-/** 把分享串写进 cacheDir/share_temp，返回绝对路径（失败返回 null）。 */
-private fun writeShareTextFile(appStorage: AppStorage, code: String): String? = runCatching {
-    val dir = appStorage.cacheDir / "share_temp"
-    val file = dir / SHARE_FILE_NAME
-    FileSystem.SYSTEM.createDirectories(dir)
-    FileSystem.SYSTEM.write(file) { writeUtf8(code) }
-    file.toString()
-}.getOrNull()

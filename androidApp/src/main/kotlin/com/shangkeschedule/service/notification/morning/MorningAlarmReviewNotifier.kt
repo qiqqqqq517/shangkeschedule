@@ -3,7 +3,7 @@ package com.shangkeschedule.service.notification.morning
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.shangkeschedule.MainActivity
@@ -34,8 +34,8 @@ internal object MorningAlarmReviewNotifier {
                 .setAutoCancel(true)
                 .setContentIntent(intent)
                 .build()
-            NotificationManagerCompat.from(context).notify(ID, notice)
-        }.onFailure { Log.w("MorningAlarmReview", "早八闹钟核对通知发送失败", it) }
+            NotificationPermission.postSafely(context, ID, notice, "MorningAlarmReview")
+        }.onFailure { AppLog.w("MorningAlarmReview", "早八闹钟核对通知发送失败", it) }
     }
 
     fun cancel(context: Context) {

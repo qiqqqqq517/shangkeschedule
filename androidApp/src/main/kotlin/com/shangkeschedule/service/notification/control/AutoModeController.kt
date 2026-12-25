@@ -1,9 +1,11 @@
 package com.shangkeschedule.service.notification.control
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioManager
 import android.app.NotificationManager
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
+import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import com.shangkeschedule.data.model.AutoControlMode
 import com.shangkeschedule.service.PermissionNoticeNotifier
@@ -31,19 +33,19 @@ object AutoModeController {
     @Synchronized
     fun toggle(context: Context, enableMode: Boolean, modeType: AutoControlMode): Boolean {
         // 所有入口共用锁，防止 START、END 与前台校准交错覆盖恢复记录。
-        for (other in AutoControlMode.entries) {
-            if (!enableMode || other != modeType) {
-                val restored = when (other) {
+        val othersRestored = AutoControlMode.entries
+            .filter { !enableMode || it != modeType }
+            .all { other ->
+                when (other) {
                     AutoControlMode.DND -> toggleDnd(context, false)
                     AutoControlMode.SILENT -> toggleSilent(context, false)
                 }
-                if (!restored) return false
             }
-        }
-        if (!enableMode) return true
-        return when (modeType) {
-            AutoControlMode.DND -> toggleDnd(context, true)
-            AutoControlMode.SILENT -> toggleSilent(context, true)
+        return when {
+            !othersRestored -> false
+            !enableMode -> true
+            modeType == AutoControlMode.DND -> toggleDnd(context, true)
+            else -> toggleSilent(context, true)
         }
     }
 
@@ -55,73 +57,98 @@ object AutoModeController {
      * 用户原本就开着勿扰（他自己的偏好），下课被强制关掉等于替他改了系统设置。
      * 进入前只记录一次（连续重排/校准不会覆盖记录），还原成功后清除。
      */
+    @SuppressLint("UseKtx") // 需要显式校验 commit() 的 Boolean 返回值，core-ktx edit(commit=true) 会吞掉返回值
     private fun toggleDnd(context: Context, enableMode: Boolean): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (!enableMode && !prefs.contains(KEY_DND_FILTER_BEFORE)) return true
         val nm = context.getSystemService<NotificationManager>()
-        if (nm == null) {
-            Log.w(TAG, "NotificationManager 不可用，勿扰切换跳过")
-            return false
+        val result = when {
+            !enableMode && !prefs.contains(KEY_DND_FILTER_BEFORE) -> true
+            nm == null -> {
+                AppLog.w(TAG, "NotificationManager 不可用，勿扰切换跳过")
+                false
+            }
+            !nm.isNotificationPolicyAccessGranted -> {
+                AppLog.w(TAG, "勿扰访问权限未授予，已提示用户")
+                PermissionNoticeNotifier.notifyDndMissing(context)
+                false
+            }
+            else -> applyDndWithPermission(context, prefs, nm, enableMode)
         }
-        if (!nm.isNotificationPolicyAccessGranted) {
-            Log.w(TAG, "勿扰访问权限未授予，已提示用户")
-            PermissionNoticeNotifier.notifyDndMissing(context)
-            return false
-        }
+        return result
+    }
+
+    @SuppressLint("UseKtx")
+    private fun applyDndWithPermission(
+        context: Context,
+        prefs: android.content.SharedPreferences,
+        nm: NotificationManager,
+        enableMode: Boolean
+    ): Boolean {
         PermissionNoticeNotifier.clear(context, PermissionNoticeNotifier.NOTICE_ID_DND)
         val current = nm.currentInterruptionFilter
-        if (enableMode && current == NotificationManager.INTERRUPTION_FILTER_PRIORITY) return true
-        if (!enableMode && current != NotificationManager.INTERRUPTION_FILTER_PRIORITY) {
-            // 用户已经自行调整过，记录不再拥有当前系统状态。
-            prefs.edit().remove(KEY_DND_FILTER_BEFORE).commit()
-            return true
-        }
-
-        val applied = runCatching {
-            if (enableMode) {
-                // 先持久化恢复记录，再改变系统；原本已在目标档的分支已提前返回。
-                if (!prefs.contains(KEY_DND_FILTER_BEFORE)) {
-                    check(prefs.edit().putInt(KEY_DND_FILTER_BEFORE, current).commit()) {
-                        "无法持久化勿扰恢复记录"
-                    }
-                }
-                nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
-                NotificationManager.INTERRUPTION_FILTER_PRIORITY
-            } else {
-                // 只有存在本应用的记录才到达这里，不能用默认值推断状态归属。
-                val restore = prefs.getInt(
-                    KEY_DND_FILTER_BEFORE,
-                    NotificationManager.INTERRUPTION_FILTER_ALL
-                )
-                nm.setInterruptionFilter(restore)
-                restore
+        return when {
+            enableMode && current == NotificationManager.INTERRUPTION_FILTER_PRIORITY -> true
+            !enableMode && current != NotificationManager.INTERRUPTION_FILTER_PRIORITY -> {
+                // 用户已经自行调整过，记录不再拥有当前系统状态。
+                prefs.edit { remove(KEY_DND_FILTER_BEFORE) }
+                true
             }
-        }.onFailure {
-            Log.w(TAG, "勿扰切换被系统拒绝", it)
-        }.getOrElse {
-            Log.w(TAG, "勿扰切换异常，跳过还原")
-            return false
+            else -> {
+                val applied = runDndFilterUpdate(prefs, nm, enableMode, current)
+                applied != null && verifyDndUpdate(prefs, nm, enableMode, applied)
+            }
         }
+    }
 
+    @SuppressLint("UseKtx")
+    private fun runDndFilterUpdate(
+        prefs: android.content.SharedPreferences,
+        nm: NotificationManager,
+        enableMode: Boolean,
+        current: Int
+    ): Int? = runCatching {
         if (enableMode) {
-            val actual = nm.currentInterruptionFilter
-            if (actual != applied) {
-                Log.w(TAG, "勿扰写入后回读不一致：期望=$applied 实际=$actual，判定未生效")
-                return false
+            // 先持久化恢复记录，再改变系统；原本已在目标档的分支已提前返回。
+            if (!prefs.contains(KEY_DND_FILTER_BEFORE)) {
+                check(prefs.edit().putInt(KEY_DND_FILTER_BEFORE, current).commit()) {
+                    "无法持久化勿扰恢复记录"
+                }
             }
+            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY
         } else {
-            // 还原成功后才清记录：失败时保留记录，下一次 END 还能重试。
-            if (nm.currentInterruptionFilter == applied) {
-                prefs.edit().remove(KEY_DND_FILTER_BEFORE).apply()
-            } else {
-                Log.w(
-                    TAG,
-                    "勿扰还原回读不一致：期望=$applied 实际=${nm.currentInterruptionFilter}，保留记录待重试"
-                )
-                return false
-            }
+            // 只有存在本应用的记录才到达这里，不能用默认值推断状态归属。
+            val restore = prefs.getInt(
+                KEY_DND_FILTER_BEFORE,
+                NotificationManager.INTERRUPTION_FILTER_ALL
+            )
+            nm.setInterruptionFilter(restore)
+            restore
         }
-        return true
+    }.onFailure {
+        AppLog.w(TAG, "勿扰切换被系统拒绝", it)
+    }.getOrElse {
+        AppLog.w(TAG, "勿扰切换异常，跳过还原")
+        null
+    }
+
+    private fun verifyDndUpdate(
+        prefs: android.content.SharedPreferences,
+        nm: NotificationManager,
+        enableMode: Boolean,
+        applied: Int
+    ): Boolean {
+        val actual = nm.currentInterruptionFilter
+        val matched = actual == applied
+        if (!matched) {
+            val action = if (enableMode) "勿扰写入后回读不一致" else "勿扰还原回读不一致"
+            val tail = if (enableMode) "判定未生效" else "保留记录待重试"
+            AppLog.w(TAG, "$action：期望=$applied 实际=$actual，$tail")
+        } else if (!enableMode) {
+            // 还原成功后才清记录：失败时保留记录，下一次 END 还能重试。
+            prefs.edit { remove(KEY_DND_FILTER_BEFORE) }
+        }
+        return matched
     }
 
     /**
@@ -132,57 +159,83 @@ object AutoModeController {
      * 用户原本用「仅振动/正常」是个人偏好，下课被强制切成 NORMAL 等于替他改了系统设置。
      * 进入前只记录一次（连续重排/校准不会覆盖记录），关闭成功后清除。
      */
+    @SuppressLint("UseKtx") // 需要显式校验 commit() 的 Boolean 返回值，core-ktx edit(commit=true) 会吞掉返回值
     private fun toggleSilent(context: Context, enableMode: Boolean): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (!enableMode && !prefs.contains(KEY_RINGER_MODE_BEFORE)) return true
         val audioManager = context.getSystemService<AudioManager>()
-        if (audioManager == null) {
-            Log.w(TAG, "AudioManager 不可用，静音切换跳过")
-            return false
+        return when {
+            !enableMode && !prefs.contains(KEY_RINGER_MODE_BEFORE) -> true
+            audioManager == null -> {
+                AppLog.w(TAG, "AudioManager 不可用，静音切换跳过")
+                false
+            }
+            else -> applySilentToggle(prefs, audioManager, enableMode)
         }
+    }
+
+    @SuppressLint("UseKtx")
+    private fun applySilentToggle(
+        prefs: android.content.SharedPreferences,
+        audioManager: AudioManager,
+        enableMode: Boolean
+    ): Boolean {
         val current = audioManager.ringerMode
-        if (enableMode && current == AudioManager.RINGER_MODE_SILENT) return true
-        if (!enableMode && current != AudioManager.RINGER_MODE_SILENT) {
-            prefs.edit().remove(KEY_RINGER_MODE_BEFORE).commit()
-            return true
+        return when {
+            enableMode && current == AudioManager.RINGER_MODE_SILENT -> true
+            !enableMode && current != AudioManager.RINGER_MODE_SILENT -> {
+                prefs.edit { remove(KEY_RINGER_MODE_BEFORE) }
+                true
+            }
+            else -> runSilentRingerUpdate(prefs, audioManager, enableMode, current)
         }
-        return try {
-            if (enableMode) {
-                if (!prefs.contains(KEY_RINGER_MODE_BEFORE)) {
-                    check(prefs.edit().putInt(KEY_RINGER_MODE_BEFORE, current).commit()) {
-                        "无法持久化静音恢复记录"
-                    }
-                }
-                audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT
-                if (audioManager.ringerMode != AudioManager.RINGER_MODE_SILENT) {
-                    Log.w(
-                        TAG,
-                        "静音写入后回读不一致：期望=${AudioManager.RINGER_MODE_SILENT} " +
-                            "实际=${audioManager.ringerMode}，判定未生效"
-                    )
-                    return false
-                }
-            } else {
-                // 仅归还本应用实际施加过的铃声状态。
-                val restore = prefs.getInt(KEY_RINGER_MODE_BEFORE, AudioManager.RINGER_MODE_NORMAL)
-                audioManager.ringerMode = restore
-                if (audioManager.ringerMode == restore) {
-                    prefs.edit().remove(KEY_RINGER_MODE_BEFORE).apply()
-                } else {
-                    Log.w(
-                        TAG,
-                        "铃声还原回读不一致：期望=$restore 实际=${audioManager.ringerMode}，保留记录待重试"
-                    )
-                    return false
+    }
+
+    @SuppressLint("UseKtx")
+    private fun runSilentRingerUpdate(
+        prefs: android.content.SharedPreferences,
+        audioManager: AudioManager,
+        enableMode: Boolean,
+        current: Int
+    ): Boolean = try {
+        if (enableMode) {
+            if (!prefs.contains(KEY_RINGER_MODE_BEFORE)) {
+                check(prefs.edit().putInt(KEY_RINGER_MODE_BEFORE, current).commit()) {
+                    "无法持久化静音恢复记录"
                 }
             }
-            true
-        } catch (e: SecurityException) {
-            Log.w(TAG, "静音模式切换被系统拒绝", e)
-            false
-        } catch (e: Exception) {
-            Log.w(TAG, "静音模式切换失败", e)
-            false
+            audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT
+            val ok = audioManager.ringerMode == AudioManager.RINGER_MODE_SILENT
+            if (!ok) {
+                AppLog.w(
+                    TAG,
+                    "静音写入后回读不一致：期望=${AudioManager.RINGER_MODE_SILENT} " +
+                        "实际=${audioManager.ringerMode}，判定未生效"
+                )
+            }
+            ok
+        } else {
+            // 仅归还本应用实际施加过的铃声状态。
+            val restore = prefs.getInt(KEY_RINGER_MODE_BEFORE, AudioManager.RINGER_MODE_NORMAL)
+            audioManager.ringerMode = restore
+            val ok = audioManager.ringerMode == restore
+            if (ok) {
+                prefs.edit { remove(KEY_RINGER_MODE_BEFORE) }
+            } else {
+                AppLog.w(
+                    TAG,
+                    "铃声还原回读不一致：期望=$restore 实际=${audioManager.ringerMode}，保留记录待重试"
+                )
+            }
+            ok
         }
+    } catch (e: SecurityException) {
+        AppLog.w(TAG, "静音模式切换被系统拒绝", e)
+        false
+    } catch (e: IllegalStateException) {
+        AppLog.w(TAG, "静音模式切换失败", e)
+        false
+    } catch (e: IllegalArgumentException) {
+        AppLog.w(TAG, "静音模式参数非法", e)
+        false
     }
 }

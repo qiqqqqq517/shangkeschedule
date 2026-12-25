@@ -1,6 +1,6 @@
 package com.shangkeschedule.ui.schoolselection.web
 
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -147,8 +147,29 @@ class WebViewRequestInterceptor {
          */
         private const val POST_BODY_MAX_CHARS = 1_000_000
 
-        /** 因超限被拒的 requestId → 实际字符数（供 :264 回退原生栈时如实归因）。 */
-        private val oversizedPostIds = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        /** 因超限被拒的 requestId → 实际字符数与登记时刻（带容量与 TTL 淘汰，防静态内存泄漏）。 */
+        private val oversizedPostIds = Collections.synchronizedMap(mutableMapOf<String, OversizedPostEntry>())
+
+        private data class OversizedPostEntry(
+            val length: Int,
+            val createdAtMs: Long
+        )
+
+        private fun recordOversizedPost(id: String, length: Int) {
+            synchronized(oversizedPostIds) {
+                val now = System.currentTimeMillis()
+                val expired = oversizedPostIds
+                    .filterValues { now - it.createdAtMs > POST_REGISTRY_TTL_MS }
+                    .keys.toList()
+                expired.forEach { oversizedPostIds.remove(it) }
+                if (oversizedPostIds.size >= POST_REGISTRY_MAX) {
+                    oversizedPostIds.minByOrNull { it.value.createdAtMs }?.let { oldest ->
+                        oversizedPostIds.remove(oldest.key)
+                    }
+                }
+                oversizedPostIds[id] = OversizedPostEntry(length, now)
+            }
+        }
 
         fun registerPostData(id: String, body: String, contentType: String) {
             // R1-016：超限此前是「`return` 一句话走人」—— 调用方拿不到 body，
@@ -157,8 +178,8 @@ class WebViewRequestInterceptor {
             // 教务系统返回「请先登录系统」，用户侧表现为「提交没反应」且**无任何提示**。
             // 现改为：留日志 + 记下该 requestId 与体积，供回退点如实归因。
             if (body.length > POST_BODY_MAX_CHARS) {
-                oversizedPostIds[id] = body.length
-                Log.e(
+                recordOversizedPost(id, body.length)
+                AppLog.e(
                     "WebViewInterceptor",
                     "POST body 超限被拒：len=${body.length} > $POST_BODY_MAX_CHARS（已回退原生栈，" +
                         "该请求可能因会话 Cookie 不匹配而失败）"
@@ -177,7 +198,7 @@ class WebViewRequestInterceptor {
                 if (postBodyRegistry.size >= POST_REGISTRY_MAX) {
                     postBodyRegistry.minByOrNull { it.value.createdAtMs }?.let { oldest ->
                         postBodyRegistry.remove(oldest.key)
-                        Log.w(
+                        AppLog.w(
                             "WebViewInterceptor",
                             "POST registry full, evicted oldest entry: ${oldest.key}"
                         )
@@ -256,7 +277,7 @@ class WebViewRequestInterceptor {
             //     且仅当请求协议与主文档（会话域）不一致时，改写协议后用 ktor 转发。
             val normalizedUrl = normalizeProtocolIfNeeded(rawUrl, isMainFrame = false)
             if (normalizedUrl != rawUrl) {
-                Log.i(
+                AppLog.i(
                     "WebViewInterceptor",
                     "PROTO-NORMALIZE $rawUrl -> $normalizedUrl (main=$currentMainFrameScheme)"
                 )
@@ -285,9 +306,9 @@ class WebViewRequestInterceptor {
         // 4. 如果不是 GET 且没有获取到 Body 数据，放回原生处理
         if (request.method.uppercase() != "GET" && registeredData == null) {
             // R1-016：如实归因 —— 区分「本条因体积超限被拒」与「注册表里本来就没有」。
-            val rejectedLen = requestId?.let { oversizedPostIds.remove(it) }
+            val rejectedLen = requestId?.let { oversizedPostIds.remove(it)?.length }
             if (rejectedLen != null) {
-                Log.e(
+                AppLog.e(
                     "WebViewInterceptor",
                     "POST 因体积超限（len=$rejectedLen 字符）回退原生栈：会话 Cookie 不匹配时" +
                         "教务系统会回「请先登录系统」，表现为操作无反应。"
@@ -300,7 +321,7 @@ class WebViewRequestInterceptor {
         //    会话 Cookie 对不上，教务系统返回「请先登录系统」JSON（切学期 / 查询等操作静默失败）。
         val finalUrl = normalizeProtocolIfNeeded(url, request.isForMainFrame)
         if (finalUrl != url) {
-            Log.i(
+            AppLog.i(
                 "WebViewInterceptor",
                 "PROTO-NORMALIZE $url -> $finalUrl (main=$currentMainFrameScheme, method=${request.method})"
             )
@@ -319,28 +340,24 @@ class WebViewRequestInterceptor {
      *  5) 请求协议与主文档协议确实不一致。
      */
     private fun normalizeProtocolIfNeeded(url: String, isMainFrame: Boolean): String {
-        if (isMainFrame) return url
-        if (!url.contains(PROTOCOL_NORMALIZE_HOST)) return url
-        if (isStaticAsset(url)) return url
-
-        val sessionScheme = currentMainFrameScheme ?: return url
-
-        // 跨站保护：主文档与目标不同站时不做归一。
-        // 主文档主机未知（极早期请求）时保持原行为，避免把已有修复改坏。
         val targetHost = hostOf(url)
-        if (targetHost != null) {
-            currentMainFrameHost?.let { mainHost ->
-                if (!isSameSite(mainHost, targetHost)) return url
-            }
-        }
-
+        val sessionScheme = currentMainFrameScheme
+        val mainHost = currentMainFrameHost
+        val sameSiteAllowed = targetHost != null &&
+            (mainHost == null || isSameSite(mainHost, targetHost))
         val scheme = when {
             url.startsWith("https://") -> "https"
             url.startsWith("http://") -> "http"
-            else -> return url
+            else -> null
         }
-        if (scheme == sessionScheme) return url
-        return sessionScheme + url.removePrefix(scheme)
+        val shouldNormalize = !isMainFrame &&
+            targetHost == PROTOCOL_NORMALIZE_HOST &&
+            !isStaticAsset(url) &&
+            sessionScheme != null &&
+            sameSiteAllowed &&
+            scheme != null &&
+            scheme != sessionScheme
+        return if (shouldNormalize) sessionScheme + url.removePrefix(scheme) else url
     }
 
     /** 从 URL 中取出主机名（小写、去掉 userinfo 与端口）。解析失败返回 null。 */
@@ -385,11 +402,8 @@ class WebViewRequestInterceptor {
 
                     if (registeredData != null) {
                         val rawContentType = registeredData.contentType.ifBlank { "application/x-www-form-urlencoded" }
-                        val parsedContentType = try {
-                            ContentType.parse(rawContentType)
-                        } catch (e: Exception) {
-                            ContentType.Application.FormUrlEncoded
-                        }
+                        val parsedContentType = runCatching { ContentType.parse(rawContentType) }
+                            .getOrDefault(ContentType.Application.FormUrlEncoded)
                         setBody(ByteArrayContent(registeredData.body.toByteArray(Charsets.UTF_8), parsedContentType))
                     }
 
@@ -419,7 +433,7 @@ class WebViewRequestInterceptor {
                 // 避免把导出文件/附件整包读进堆导致 OOM（还会因 BOM 剥离再复制一份）。
                 val declaredLength = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
                 if (declaredLength != null && declaredLength > MAX_INTERCEPT_BYTES) {
-                    Log.i("WebViewInterceptor", "SKIP large response len=$declaredLength url=$url")
+                    AppLog.i("WebViewInterceptor", "SKIP large response len=$declaredLength url=$url")
                     return@runBlocking null
                 }
 
@@ -431,6 +445,11 @@ class WebViewRequestInterceptor {
                         val location = response.headers[HttpHeaders.Location]
                         if (location != null) {
                             val absoluteLocation = resolveAbsoluteUrl(url, location)
+                            // 仅放行 http/https 重定向目标，阻断 javascript:/file:/data:/intent: 等协议注入
+                            if (!isAllowedWebNavigationUrl(absoluteLocation)) {
+                                AppLog.w("WebViewInterceptor", "拒绝非法协议重定向（scheme 已拦截）")
+                                return@runBlocking null
+                            }
                             // Location 头为服务端可控值，必须转义后再拼入 <script> 字符串上下文，
                             // 防止注入任意 JS（如构造 ');<code>;// 或 </script> 逃逸）。
                             val safeLocation = escapeJsStringForHtml(absoluteLocation)
@@ -478,12 +497,12 @@ class WebViewRequestInterceptor {
                 //分块传输（chunked）无该头时会无上限读入堆导致 OOM；超限同样交还原生栈。
                 val rawBytes = response.bodyAsChannel().toInputStream().use { it.readAtMostBytes(MAX_INTERCEPT_BYTES) }
                 if (rawBytes == null) {
-                    Log.w("WebViewInterceptor", "SKIP oversized undeclared-body url=$url")
+                    AppLog.w("WebViewInterceptor", "SKIP oversized undeclared-body url=$url")
                     return@runBlocking null
                 }
                 if (isMainFrame) {
                     val preview = rawBytes.take(8).joinToString(" ") { "%02x".format(it) }
-                    Log.i("WebViewInterceptor", "MAIN $url CT=$contentTypeHeader enc=$encoding mime=$mimeType len=${rawBytes.size} first8=$preview")
+                    AppLog.i("WebViewInterceptor", "MAIN $url CT=$contentTypeHeader enc=$encoding mime=$mimeType len=${rawBytes.size} first8=$preview")
                 }
                 // 仅当「未声明 UTF-8」（默认/空/ISO-8859-1）才校验字节：若字节是合法 UTF-8，则强制按 UTF-8
                 // 解码，规避系统回退 GBK；若确实是 GBK 字节，则保留原 encoding，不影响其它正常学校。
@@ -491,7 +510,7 @@ class WebViewRequestInterceptor {
                     val validUtf8 = isValidUtf8(rawBytes)
                     val verboseLog = isMainFrame || encoding.equals("ISO-8859-1", ignoreCase = true)
                     if (verboseLog) {
-                        Log.i("WebViewInterceptor", "ENC-CHECK declared=$encoding validUtf8=$validUtf8 -> ${if (validUtf8) "UTF-8" else "keep"}")
+                        AppLog.i("WebViewInterceptor", "ENC-CHECK declared=$encoding validUtf8=$validUtf8 -> ${if (validUtf8) "UTF-8" else "keep"}")
                     }
                     if (validUtf8) encoding = "UTF-8"
                 }
@@ -541,7 +560,7 @@ class WebViewRequestInterceptor {
                                 responseHeadersMap[varyKey] = responseHeadersMap.getValue(varyKey) + ", Origin"
                         }
                     } else if (originHost != null) {
-                        Log.w(
+                        AppLog.w(
                             "WebViewInterceptor",
                             "CORS-BLOCK cross-site response: origin=$originHost target=$targetHost"
                         )
@@ -563,7 +582,7 @@ class WebViewRequestInterceptor {
                 if (isMainFrame) {
                     val after = servedBytes.take(16).joinToString(" ") { "%02x".format(it) }
                     // R1-017：原文前200字符采样日志已删（可能含学号/姓名），仅保留长度+hex诊断
-                    Log.i("WebViewInterceptor", "AFTER-CLEAN len=${servedBytes.size} first16=$after enc=$encoding")
+                    AppLog.i("WebViewInterceptor", "AFTER-CLEAN len=${servedBytes.size} first16=$after enc=$encoding")
                 }
 
                 WebResourceResponse(
@@ -576,18 +595,13 @@ class WebViewRequestInterceptor {
                 )
             }
         } catch (e: Exception) {
-            Log.e("WebViewInterceptor", "Error intercepting request: $url", e)
+            AppLog.e("WebViewInterceptor", "Error intercepting request: $url", e)
             return null
         }
     }
 
-    private fun resolveAbsoluteUrl(baseUrl: String, location: String): String {
-        return try {
-            URI(baseUrl).resolve(location).toString()
-        } catch (e: Exception) {
-            location
-        }
-    }
+    private fun resolveAbsoluteUrl(baseUrl: String, location: String): String =
+        runCatching { URI(baseUrl).resolve(location).toString() }.getOrDefault(location)
 
     /**
      * 将字符串安全地转义为嵌在 HTML <script> 单引号字面量中的 JS 字符串。

@@ -4,11 +4,17 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.koin.core.annotation.Single
+import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+
+private const val ANDROID_CRYPTO_TAG = "SecureCrypto"
+private const val ANDROID_GCM_TAG_LENGTH_BITS = 128
+
 @Single
 actual class SecureCrypto {
 
@@ -45,7 +51,14 @@ actual class SecureCrypto {
                 encryptedData = Base64.encodeToString(encryptedBytes, Base64.NO_WRAP),
                 iv = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
             )
-        } catch (e: Exception) {
+        } catch (e: GeneralSecurityException) {
+            AppLog.w(ANDROID_CRYPTO_TAG, "Android KeyStore 加密失败", e)
+            null
+        } catch (e: IOException) {
+            AppLog.w(ANDROID_CRYPTO_TAG, "Android KeyStore 加载失败", e)
+            null
+        } catch (e: IllegalStateException) {
+            AppLog.w(ANDROID_CRYPTO_TAG, "Android KeyStore 状态异常", e)
             null
         }
     }
@@ -55,14 +68,21 @@ actual class SecureCrypto {
         return try {
             val cipher = Cipher.getInstance(transformation)
             val ivBytes = Base64.decode(ivString, Base64.NO_WRAP)
-            val gcmSpec = GCMParameterSpec(128, ivBytes)
+            val gcmSpec = GCMParameterSpec(ANDROID_GCM_TAG_LENGTH_BITS, ivBytes)
 
             cipher.init(Cipher.DECRYPT_MODE, getSecretKey(), gcmSpec)
             val decryptedBytes = cipher.doFinal(Base64.decode(encryptedData, Base64.NO_WRAP))
             String(decryptedBytes, Charsets.UTF_8)
                 .replace("\u0000", "")
                 .trim()
-        } catch (e: Exception) {
+        } catch (e: GeneralSecurityException) {
+            AppLog.w(ANDROID_CRYPTO_TAG, "Android KeyStore 解密失败", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            AppLog.w(ANDROID_CRYPTO_TAG, "Android KeyStore 密文格式无效", e)
+            null
+        } catch (e: IOException) {
+            AppLog.w(ANDROID_CRYPTO_TAG, "Android KeyStore 加载失败", e)
             null
         }
     }

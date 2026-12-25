@@ -46,6 +46,7 @@ import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
 import com.shangkeschedule.ui.theme.claudeReadingSerif
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import shangkeschedule.shared.generated.resources.Res
@@ -399,8 +400,8 @@ internal fun SemesterInfo.dateRangeText(): String {
 }
 
 private fun LocalDate.toDotDateString(): String {
-    val month = monthNumber.toString().padStart(2, '0')
-    val day = dayOfMonth.toString().padStart(2, '0')
+    val month = month.number.toString().padStart(2, '0')
+    val day = day.toString().padStart(2, '0')
     return "$year.$month.$day"
 }
 

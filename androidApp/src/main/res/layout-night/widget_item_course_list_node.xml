@@ -1,94 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:gravity="center_vertical"
-    android:paddingVertical="3dp"
-    android:paddingHorizontal="2dp">
+    android:paddingHorizontal="2dp"
+    android:paddingVertical="3dp">
 
-    <RelativeLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+    <!-- 色条 match_parent + 上下 2dp 外边距，与日间版同因。 -->
+    <ImageView
+        android:id="@+id/course_indicator_dark"
+        android:layout_width="4dp"
+        android:layout_height="match_parent"
+        android:layout_alignParentStart="true"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_indicator_shape"
+        tools:ignore="InconsistentLayout" />
 
-        <!-- 色条 30dp → match_parent + 上下 2dp 外边距（2026-09-23，与日间版同因，见 layout/ 同名文件注释）。 -->
-        <ImageView
-            android:id="@+id/course_indicator_dark"
-            android:layout_width="4dp"
-            android:layout_height="match_parent"
-            android:layout_alignParentStart="true"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="2dp"
-            android:src="@drawable/widget_indicator_shape" />
+    <LinearLayout
+        android:id="@+id/container_time_vertical"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="5dp"
+        android:layout_toEndOf="@id/course_indicator_dark"
+        android:gravity="center"
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/container_time_vertical"
+        <TextView
+            android:id="@+id/tv_course_start_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_toEndOf="@id/course_indicator_dark"
-            android:layout_centerVertical="true"
-            android:layout_marginStart="5dp"
-            android:gravity="center"
-            android:orientation="vertical">
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_text_primary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            tools:text="14:00" />
 
-            <TextView
-                android:id="@+id/tv_course_start_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="14:00" />
+        <TextView
+            android:id="@+id/tv_course_end_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="11sp"
+            tools:text="15:35" />
+    </LinearLayout>
 
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="2dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_toEndOf="@id/container_time_vertical"
+        android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tv_course_end_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="11sp"
-                tools:text="15:35" />
-        </LinearLayout>
-
-        <LinearLayout
+        <TextView
+            android:id="@+id/tv_course_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_toEndOf="@id/container_time_vertical"
-            android:layout_marginStart="6dp"
-            android:orientation="vertical">
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/widget_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:text="设计模式原理" />
 
-            <TextView
-                android:id="@+id/tv_course_name"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                tools:text="设计模式原理" />
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="2dp" />
-
-            <TextView
-                android:id="@+id/tv_course_position"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="11sp"
-                tools:text="实验楼 B402" />
-        </LinearLayout>
-    </RelativeLayout>
-</LinearLayout>
+        <TextView
+            android:id="@+id/tv_course_position"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="11sp"
+            tools:text="实验楼 B402" />
+    </LinearLayout>
+</RelativeLayout>

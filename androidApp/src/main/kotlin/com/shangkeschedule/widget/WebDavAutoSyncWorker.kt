@@ -1,7 +1,7 @@
 package com.shangkeschedule.widget
 
 import android.content.Context
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.shangkeschedule.data.repository.ApiConfigRepository
@@ -30,11 +30,11 @@ class WebDavAutoSyncWorker(
 
         return backupRepository.uploadFullBackupToWebDav().fold(
             onSuccess = {
-                Log.d(TAG, "WebDAV 自动同步完成")
+                AppLog.d(TAG, "WebDAV 自动同步完成")
                 Result.success()
             },
             onFailure = { error ->
-                Log.e(TAG, "WebDAV 自动同步失败（第 ${runAttemptCount + 1} 次）", error)
+                AppLog.e(TAG, "WebDAV 自动同步失败（第 ${runAttemptCount + 1} 次）", error)
                 if (runAttemptCount < MAX_RETRY_ATTEMPTS) Result.retry() else Result.failure()
             }
         )

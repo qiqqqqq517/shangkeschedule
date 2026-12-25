@@ -12,4 +12,17 @@ plugins {
     alias(libs.plugins.androidx.room3) apply false
     alias(libs.plugins.aboutLibraries) apply false
     alias(libs.plugins.wire) apply false
+    alias(libs.plugins.detekt) apply false
+}
+
+tasks.register("detektAll") {
+    group = "verification"
+    description = "运行全部模块的 Detekt 静态代码分析（配合各模块 detekt-baseline.xml）。"
+    dependsOn(":shared:detekt", ":androidApp:detekt", ":desktopApp:detekt")
+}
+
+tasks.register("detektBaselineAll") {
+    group = "verification"
+    description = "生成或刷新全部模块的 Detekt 存量基线文件。"
+    dependsOn(":shared:detektBaseline", ":androidApp:detektBaseline", ":desktopApp:detektBaseline")
 }

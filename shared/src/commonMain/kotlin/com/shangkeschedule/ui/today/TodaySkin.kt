@@ -40,7 +40,7 @@ internal data class TodayTimelinePalette(
     val dot: Color
 )
 
-internal const val todayFinishedCourseContentAlpha = 1f
+internal const val TODAY_FINISHED_COURSE_CONTENT_ALPHA = 1f
 
 @Composable
 internal fun refinedTodayPalette(peach: Boolean, material: TodayCardMaterial): TodayTimelinePalette {

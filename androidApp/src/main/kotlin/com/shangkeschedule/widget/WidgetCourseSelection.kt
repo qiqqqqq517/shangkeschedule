@@ -16,19 +16,21 @@ package com.shangkeschedule.widget
  */
 internal object WidgetCourseSelection {
 
+    private const val MINUTES_PER_HOUR = 60
+
     /**
      * `"HH:mm"` → 当日分钟数；无法解析时返回 `null`。
      *
-     * 兼容 `"8:30"` / `"08:30"` / `"08:30:00"`（取前 5 位）；空串、`"99:99"` 等非法值返回 null。
+     * 兼容 `"8:30"` / `"08:30"` / `"8:30:00"` / `"08:30:00"`；空串、`"99:99"` 等非法值返回 null。
      */
     fun minutesOf(time: String): Int? {
-        val trimmed = time.take(5)
-        val colon = trimmed.indexOf(':')
-        if (colon <= 0) return null
-        val hour = trimmed.substring(0, colon).toIntOrNull() ?: return null
-        val minute = trimmed.substring(colon + 1).toIntOrNull() ?: return null
-        if (hour !in 0..23 || minute !in 0..59) return null
-        return hour * 60 + minute
+        val parts = time.trim().split(':')
+        if (parts.size < 2) return null
+        val hour = parts[0].toIntOrNull()
+        val minute = parts[1].toIntOrNull()
+        val validHour = hour != null && hour in 0..23
+        val validMinute = minute != null && minute in 0..59
+        return if (validHour && validMinute) hour * MINUTES_PER_HOUR + minute else null
     }
 
     /** 今日全部课程（含已跳过、含未标注日期的模板课），按开始时间升序。 */

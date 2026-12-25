@@ -43,6 +43,9 @@ import java.time.LocalTime
  */
 object WeekCoursesNativeRenderer {
 
+    private const val MINUTES_PER_HOUR = 60
+    private const val DAYS_PER_WEEK = 7L
+
     fun render(
         context: Context,
         snapshot: WidgetSnapshot,
@@ -70,18 +73,14 @@ object WeekCoursesNativeRenderer {
 
         val today = LocalDate.now()
         val todayStr = today.toString()
-        val nowMinutes = LocalTime.now().let { it.hour * 60 + it.minute }
-        // 快照数据是「今天起 7 天」的滚动窗口（见 WidgetUpdateHelper），周末必然跨到下个
-        // 自然周；这里按自然周（周一为一周之始）截断，保证表头「本周还有 N 节课」真的只
-        // 数本周，周日晚上也能正确落到「本周课程已结束」空态（与文件顶部口径一致）。
-        val weekEndStr = today.plusDays(7L - today.dayOfWeek.value).toString()
+        val nowMinutes = LocalTime.now().let { it.hour * MINUTES_PER_HOUR + it.minute }
+        val weekEndStr = today.plusDays(DAYS_PER_WEEK - today.dayOfWeek.value).toString()
 
         val remaining = snapshot.week_courses.asSequence()
             .filter { !it.is_skipped }
             .filter { course ->
                 when {
                     course.date > todayStr -> course.date <= weekEndStr
-                    // 结束时间无法解析时按「尚未结束」处理（与 remainingToday 同口径）
                     course.date == todayStr ->
                         WidgetCourseSelection.minutesOf(course.end_time)?.let { it > nowMinutes } ?: true
                     else -> false
@@ -107,16 +106,32 @@ object WeekCoursesNativeRenderer {
             rv.setViewVisibility(R.id.container_status, View.VISIBLE)
             rv.setTextViewText(R.id.tv_status_title, context.getString(R.string.widget_week_finished))
             rv.setTextViewText(R.id.tv_status_msg, context.getString(R.string.widget_week_finished_hint))
-            return rv
+        } else {
+            bindRemainingCourses(context, rv, snapshot, remaining, space, today)
         }
+        return rv
+    }
 
+    private fun bindRemainingCourses(
+        context: Context,
+        rv: RemoteViews,
+        snapshot: WidgetSnapshot,
+        remaining: List<com.shangkeschedule.widget.WidgetCourseProto>,
+        space: WidgetSpaceClass,
+        today: LocalDate
+    ) {
         rv.setTextViewText(
             R.id.tv_header_count_summary,
-            context.getString(R.string.widget_week_remaining, remaining.size)
+            context.resources.getQuantityString(
+                R.plurals.widget_week_remaining,
+                remaining.size,
+                remaining.size
+            )
         )
 
         if (remaining.size > 1) {
-            // 多行：全部课程交给 ListView（滑动可见，不截断）。
+            // 多行：全部课程交给 ListView（滑动可见，不截断）；minSdk=26 需沿用 Intent 版 setRemoteAdapter。
+            @Suppress("DEPRECATION")
             rv.setRemoteAdapter(
                 R.id.container_courses,
                 CourseListRemoteViewsService.intent(context, CourseListRemoteViewsService.Mode.WEEK)
@@ -133,6 +148,5 @@ object WeekCoursesNativeRenderer {
                 weekCourseRow(context, course, snapshot, space, today)
             }
         }
-        return rv
     }
 }

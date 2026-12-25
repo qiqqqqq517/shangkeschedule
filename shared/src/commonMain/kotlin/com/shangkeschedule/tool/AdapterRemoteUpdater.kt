@@ -274,13 +274,16 @@ class AdapterRemoteUpdater(
         return true
     }
 
-    /** 双保险：断言归一化后的目标仍落在 repo 目录内（必须带路径分隔符，避免 repo 与 repo_x 前缀混淆）。 */
+    /** 双保险：断言归一化后的目标仍落在 repo 目录内（按根与路径段比较，兼容 Windows 反斜杠与 POSIX 正斜杠）。 */
     internal fun confinedToRepo(path: Path): Path? {
         val normalized = path.normalized()
         val repo = repoDir.normalized()
-        val normalizedPath = normalized.toString()
-        val repoPath = repo.toString()
-        return if (normalizedPath == repoPath || normalizedPath.startsWith("$repoPath/")) normalized else null
+        val repoSegments = repo.segments
+        val targetSegments = normalized.segments
+        val withinRepo = normalized.root == repo.root &&
+            targetSegments.size >= repoSegments.size &&
+            repoSegments.indices.all { i -> targetSegments[i] == repoSegments[i] }
+        return normalized.takeIf { withinRepo }
     }
 
     /** 本地文件已是目标版本时跳过下载（内容一致才跳过，被篡改会自动重下）。 */
@@ -316,12 +319,14 @@ class AdapterRemoteUpdater(
         var total = 0L
         while (!channel.isClosedForRead) {
             val read = channel.readAvailable(chunk)
-            if (read <= 0) break
-            total += read
-            if (total > MAX_ADAPTER_BYTES) {
-                throw IllegalStateException("response exceeds $MAX_ADAPTER_BYTES bytes")
+            if (read < 0) break
+            if (read > 0) {
+                total += read
+                if (total > MAX_ADAPTER_BYTES) {
+                    throw IllegalStateException("response exceeds $MAX_ADAPTER_BYTES bytes")
+                }
+                buffer.write(chunk, 0, read)
             }
-            buffer.write(chunk, 0, read)
         }
         return buffer.readByteArray()
     }

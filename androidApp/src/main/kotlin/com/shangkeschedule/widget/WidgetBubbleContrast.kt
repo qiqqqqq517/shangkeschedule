@@ -29,24 +29,49 @@ const val WIDGET_BUBBLE_BASE_COLOR: Int = 0xFF3498DB.toInt()
 /** 亮度阈值：在该点黑白字均为 4.58:1（见上），是「恒 ≥ 4.5:1」证明的支点。 */
 const val BUBBLE_LUMINANCE_THRESHOLD: Double = 0.179
 
+private const val CHANNEL_MAX_INT = 255
+private const val CHANNEL_MAX = 255.0
+private const val CHANNEL_MASK = 0xFF
+private const val ALPHA_SHIFT = 24
+private const val RED_SHIFT = 16
+private const val GREEN_SHIFT = 8
+private const val ROUND_HALF = 0.5
+
+// WCAG 2.x sRGB 线性化与相对亮度系数
+private const val SRGB_LINEAR_THRESHOLD = 0.04045
+private const val SRGB_LINEAR_SLOPE = 12.92
+private const val SRGB_GAMMA_OFFSET = 0.055
+private const val SRGB_GAMMA_SCALE = 1.055
+private const val SRGB_GAMMA_EXPONENT = 2.4
+private const val LUMA_RED_WEIGHT = 0.2126
+private const val LUMA_GREEN_WEIGHT = 0.7152
+private const val LUMA_BLUE_WEIGHT = 0.0722
+private const val CONTRAST_OFFSET = 0.05
+
 private fun linearChannel(c: Int): Double {
-    val v = c / 255.0
-    return if (v <= 0.04045) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
+    val v = c / CHANNEL_MAX
+    return if (v <= SRGB_LINEAR_THRESHOLD) {
+        v / SRGB_LINEAR_SLOPE
+    } else {
+        ((v + SRGB_GAMMA_OFFSET) / SRGB_GAMMA_SCALE).pow(SRGB_GAMMA_EXPONENT)
+    }
 }
 
 /** ARGB 整型的相对亮度 L（WCAG 2.x；调用方负责先把半透明色混合为实色）。 */
 fun relativeLuminance(argb: Int): Double {
-    val r = (argb ushr 16) and 0xFF
-    val g = (argb ushr 8) and 0xFF
-    val b = argb and 0xFF
-    return 0.2126 * linearChannel(r) + 0.7152 * linearChannel(g) + 0.0722 * linearChannel(b)
+    val r = (argb ushr RED_SHIFT) and CHANNEL_MASK
+    val g = (argb ushr GREEN_SHIFT) and CHANNEL_MASK
+    val b = argb and CHANNEL_MASK
+    return LUMA_RED_WEIGHT * linearChannel(r) +
+        LUMA_GREEN_WEIGHT * linearChannel(g) +
+        LUMA_BLUE_WEIGHT * linearChannel(b)
 }
 
 /** 前景 / 背景（均为实色 ARGB）的对比度（WCAG 2.x）。 */
 fun contrastRatio(fg: Int, bg: Int): Double {
     val a = relativeLuminance(fg)
     val b = relativeLuminance(bg)
-    return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+    return (maxOf(a, b) + CONTRAST_OFFSET) / (minOf(a, b) + CONTRAST_OFFSET)
 }
 
 /**
@@ -54,12 +79,13 @@ fun contrastRatio(fg: Int, bg: Int): Double {
  * 基底实色 ⇒ 结果恒实色；`alpha = 0` 时退化为基底本身。
  */
 fun effectiveBubbleColor(courseColor: Int, baseColor: Int = WIDGET_BUBBLE_BASE_COLOR): Int {
-    val a = ((courseColor ushr 24) and 0xFF) / 255.0
-    fun blend(src: Int, dst: Int): Int = (src * a + dst * (1.0 - a) + 0.5).toInt().coerceIn(0, 255)
-    val r = blend((courseColor ushr 16) and 0xFF, (baseColor ushr 16) and 0xFF)
-    val g = blend((courseColor ushr 8) and 0xFF, (baseColor ushr 8) and 0xFF)
-    val b = blend(courseColor and 0xFF, baseColor and 0xFF)
-    return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+    val a = ((courseColor ushr ALPHA_SHIFT) and CHANNEL_MASK) / CHANNEL_MAX
+    fun blend(src: Int, dst: Int): Int =
+        (src * a + dst * (1.0 - a) + ROUND_HALF).toInt().coerceIn(0, CHANNEL_MAX_INT)
+    val r = blend((courseColor ushr RED_SHIFT) and CHANNEL_MASK, (baseColor ushr RED_SHIFT) and CHANNEL_MASK)
+    val g = blend((courseColor ushr GREEN_SHIFT) and CHANNEL_MASK, (baseColor ushr GREEN_SHIFT) and CHANNEL_MASK)
+    val b = blend(courseColor and CHANNEL_MASK, baseColor and CHANNEL_MASK)
+    return (CHANNEL_MASK shl ALPHA_SHIFT) or (r shl RED_SHIFT) or (g shl GREEN_SHIFT) or b
 }
 
 /** 气泡数字前景色：底亮用纯黑字，底暗用纯白字（恒 ≥ 4.58:1，见文件头证明）。 */

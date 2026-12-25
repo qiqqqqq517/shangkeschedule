@@ -3,7 +3,8 @@ package com.shangkeschedule.widget
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.service.launchAsync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
@@ -47,7 +48,7 @@ class WidgetDayBoundaryReceiver : BroadcastReceiver(), KoinComponent {
 
         launchAsync(
             tag = TAG,
-            onError = { error -> Log.e(TAG, "跨天刷新失败", error) }
+            onError = { error -> AppLog.e(TAG, "跨天刷新失败", error) }
         ) {
             val startedAt = TimeSource.Monotonic.markNow()
             runDayBoundaryActions(
@@ -57,10 +58,10 @@ class WidgetDayBoundaryReceiver : BroadcastReceiver(), KoinComponent {
                 syncData = { widgetDataSynchronizer.syncNow() },
                 enqueueSync = { WorkManagerHelper.enqueueDayBoundarySync(appContext) },
                 refresh = { updateAllWidgets(appContext, WidgetRefreshReason.REQUIRED) },
-                onFailure = { action, error -> Log.e(TAG, "跨天${action}失败", error) },
-                onSynced = { Log.d(TAG, "跨天快照已就地滑到新的一天（${startedAt.elapsedNow().inWholeMilliseconds} ms）") },
+                onFailure = { action, error -> AppLog.e(TAG, "跨天${action}失败", error) },
+                onSynced = { AppLog.d(TAG, "跨天快照已就地滑到新的一天（${startedAt.elapsedNow().inWholeMilliseconds} ms）") },
                 onSyncFallback = {
-                    Log.w(TAG, "跨天快照就地同步未完成，改由 Worker 兜底（本轮重绘使用旧窗口）")
+                    AppLog.w(TAG, "跨天快照就地同步未完成，改由 Worker 兜底（本轮重绘使用旧窗口）")
                 }
             )
         }
@@ -92,12 +93,9 @@ internal suspend fun runDayBoundaryActions(
     if (!hasWidget) return
 
     fun attempt(label: String, action: () -> Unit) {
-        try {
-            action()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            onFailure(label, e)
+        runCatching(action).onFailure { error ->
+            if (error is CancellationException) throw error
+            onFailure(label, error as? Exception ?: IllegalStateException(error))
         }
     }
 
@@ -106,12 +104,10 @@ internal suspend fun runDayBoundaryActions(
     attempt("每日自愈续排", scheduleRollover)
 
     // ② 就地同步快照：组件只消费快照，同步没跑完就重绘 = 第一帧还是旧窗口
-    val synced = try {
+    val synced = runSuspendCatching {
         withTimeoutOrNull(syncTimeoutMillis) { syncData() } != null
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        onFailure("快照同步", e)
+    }.getOrElse { error ->
+        onFailure("快照同步", error as? Exception ?: IllegalStateException(error))
         false
     }
     if (synced) {
@@ -123,11 +119,9 @@ internal suspend fun runDayBoundaryActions(
     }
 
     // ③ 重绘：此时快照要么已滑到新一天，要么确实同步不了（保留旧快照也好过空白）
-    try {
+    runSuspendCatching {
         withTimeoutOrNull(refreshTimeoutMillis) { refresh() }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        onFailure("快照重绘", e)
+    }.onFailure { error ->
+        onFailure("快照重绘", error as? Exception ?: IllegalStateException(error))
     }
 }

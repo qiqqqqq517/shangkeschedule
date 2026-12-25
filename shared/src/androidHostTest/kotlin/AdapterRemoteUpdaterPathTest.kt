@@ -90,4 +90,28 @@ class AdapterRemoteUpdaterPathTest {
         assertNull(u.resolveLocalPath("adapters/"), "空相对路径必须拒绝")
         assertNull(u.resolveLocalPath(""), "空路径必须拒绝")
     }
+
+    @Test
+    fun confinedToRepoSupportsWindowsBackslashPathsAndBlocksSiblingOrCrossDrive() {
+        val u = AdapterRemoteUpdater(
+            FileSystem.SYSTEM,
+            """C:\Users\demo\AppData\Roaming\ShangKeSchedule""".toPath()
+        )
+        assertNotNull(
+            u.resolveLocalPath("adapters/jxzy/foo.js"),
+            "Windows 反斜杠路径下合法适配脚本必须放行"
+        )
+        assertNotNull(
+            u.resolveLocalPath("index/school_index.pb"),
+            "Windows 反斜杠路径下学校索引必须放行"
+        )
+        assertNull(
+            u.confinedToRepo("""C:\Users\demo\AppData\Roaming\ShangKeSchedule\repo_evil\a.js""".toPath()),
+            "Windows 同级前缀目录 repo_evil 必须拒绝"
+        )
+        assertNull(
+            u.confinedToRepo("""D:\Users\demo\AppData\Roaming\ShangKeSchedule\repo\a.js""".toPath()),
+            "Windows 跨盘符路径必须拒绝"
+        )
+    }
 }

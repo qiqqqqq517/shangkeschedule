@@ -14,7 +14,7 @@ class ParserErrorCodeTest {
     private fun errorOf(content: String): UniversalScheduleParser.ParseResult.Error {
         val r = UniversalScheduleParser.parseAuto(content)
         assertTrue(r is UniversalScheduleParser.ParseResult.Error, "期望 Error，实际 = $r")
-        return r as UniversalScheduleParser.ParseResult.Error
+        return r
     }
 
     @Test
@@ -54,7 +54,7 @@ class ParserErrorCodeTest {
         assertTrue(r is UniversalScheduleParser.ParseResult.Success, "期望 Success，实际 = $r")
         assertEquals(
             UniversalScheduleParser.ParseFormatCode.ICS_CALENDAR,
-            (r as UniversalScheduleParser.ParseResult.Success).formatCode,
+            r.formatCode,
         )
     }
 }
