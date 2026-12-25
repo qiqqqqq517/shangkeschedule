@@ -39,7 +39,7 @@
   "url": "https://shangke.asia/",
   "downloadUrl": "https://pan.quark.cn/s/02947cbc1d4e",
   "installUrl": "https://pan.quark.cn/s/02947cbc1d4e",
-  "softwareVersion": "4.84.1",
+  "softwareVersion": "4.85.0",
   "softwareHelp": "https://shangke.asia/features",
   "releaseNotes": "https://shangke.asia/changelog",
   "inLanguage": "zh-CN",
@@ -151,8 +151,8 @@
         这里保留每一次发版的改动明细，方便你判断某个问题是否已经解决。
       </p>
       <div class="doc-meta">
-        <span>当前版本 <b class="mono" data-version>v4.84.1</b></span>
-        <span>versionCode <b class="mono" data-version-code>584</b></span>
+        <span>当前版本 <b class="mono" data-version>v4.85.0</b></span>
+        <span>versionCode <b class="mono" data-version-code>585</b></span>
         <span>支持 ABI：arm64-v8a / armeabi-v7a / x86_64</span>
       </div>
     </div>
@@ -160,6 +160,7 @@
     <div class="toc reveal">
       <div class="toc-title">本页版本索引</div>
       <ol>
+        <li><a href="#v4850">v4.85.0 · 发布说明</a></li>
         <li><a href="#v4841">v4.84.1 · 发布说明</a></li>
         <li><a href="#v4840">v4.84.0 · 发布说明</a></li>
         <li><a href="#v4834">v4.83.4 · 发布说明</a></li>
@@ -336,6 +337,30 @@
     </div>
 
     <div class="timeline doc-body" style="max-width:none">
+
+      <div class="tl-item reveal" id="v4850">
+        <h2 class="tl-h"><span class="tl-ver">v4.85.0</span><span class="tl-date">2026-12-26</span></h2>
+        <div class="tl-body">
+          <h3><span class="tl-tag tag-ui">外观</span>全新三大主题体系（冰川 / 松雾 / 墨卷）</h3>
+          <ul>
+            <li>全面重构主题色板、分组表面、边框层次与画廊预览，统一全站二级页分组头、选择弹窗、实心 FAB、底部留白与三语标点细节，并支持旧版历史主题标识无损迁移。</li>
+            <li><b>深色模式与排版精修</b>：修复深色模式下分享二维码对比度不可扫、禁用态主按钮低对比度及斜纹非当前周课程块文字被压暗问题；统一详情抽屉与设置行排版、标题平衡折行及半宽教室号省略显示。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">修复</span>课表编辑、调动与快捷删课</h3>
+          <ul>
+            <li>修复未设开学日时无法按星期节次快捷删课的问题，日期范围按实际周次对齐并限制跨度上限；单周拖拽调课、覆盖调动与删课后自动事务级清理孤立课程记录；统一 UTC 日期选择器解析与默认配置兜底；补齐 24 小时边界、空时段与防重入保护。</li>
+            <li><b>解析器与导入安全</b>：通用 CSV 解析支持 RFC 4180 引号转义并修复无表头首行含星期时误判周次列的问题，为周次与节次区间增设安全上限与 WakeUp JSON 脏值容错；修复 Excel 网格英文星期列误匹配、合并单元格下界与补充平面 Unicode 实体还原；修复 ICS 凌晨时段与倒序节次越界；新建课表导入失败或取消时自动回收空表，导入结果返回真实落库数量。</li>
+            <li><b>成绩口径与主题分享</b>：统一「不通过」与模糊文本在总览、学业进度和列表角标中的挂科判定，修复 <code>"F*"</code> 非等级文本被误算为 GPA 0.0 的问题；主题分享应用增加协议版本迁移闸门、并发防重入与原子主题模式写入/回滚。</li>
+            <li><b>备份、文件隔离与并发稳定性</b>：收紧头像与壁纸的私有目录前缀归属校验，改为先清空/提交配置再清理归属旧文件，避免误删同目录无关文件并跳过空字节；加固 WebDAV/本地备份、AI 识别、文本导入、通知节假日同步的并发 CAS 锁、异常恢复与客户端释放。</li>
+          </ul>
+
+          <h3><span class="tl-tag tag-fix">改进</span>架构性能优化与工程治理</h3>
+          <ul>
+            <li>切片根部主题与首屏设置流并启用 Compose 稳定性配置，消除课表子组合嵌套测量瓶颈，为桌面小组件课程表增设日期索引；完成多轮大文件模块化拆分，全仓 Detekt 基线累计净收敛逾千项，新增 27 项真实数据库与边界回归单元测试。</li>
+          </ul>
+        </div>
+      </div>
 
       <div class="tl-item reveal" id="v4841">
         <h2 class="tl-h"><span class="tl-ver">v4.84.1</span><span class="tl-date">2026-12-24</span></h2>
@@ -3102,7 +3127,7 @@
 
     <div class="btn-row reveal" style="margin-top:34px">
       <a class="btn btn-primary" data-dl="quark" href="https://pan.quark.cn/s/02947cbc1d4e">
-        下载 <span class="mono" data-version>v4.84.1</span>
+        下载 <span class="mono" data-version>v4.85.0</span>
       </a>
       <a class="btn btn-ghost" href="index.html">返回首页</a>
     </div>
