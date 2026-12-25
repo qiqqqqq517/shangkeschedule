@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -61,6 +62,16 @@ class TodayScheduleViewModel(
     private val gradeRepository: GradeRepository
 ) : ViewModel() {
 
+    /** 今日页实际消费的设置窄键，拦截主题、动效、提醒等无关写入。 */
+    private data class TodaySettingsKey(
+        val tableId: String,
+        val skippedDates: Set<String>,
+        val coupleScheduleEnabled: Boolean,
+        val selfCourseColorIndex: Int,
+        val crushCourseColorIndex: Int,
+        val nextCardMode: NextCardMode
+    )
+
     /**
      * 某日课程流（含情侣叠加）：本人课程 +（开关开启且存在配对情侣课表时）情侣课表课程。
      *
@@ -70,14 +81,14 @@ class TodayScheduleViewModel(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun mergedDayCoursesFlow(
-        settings: AppSettingsModel,
+        settingsKey: TodaySettingsKey,
         tableId: String,
         weekIndex: Int,
         dayOfWeek: Int,
         targetDate: LocalDate
     ): Flow<List<CourseWithWeeks>> {
         val selfFlow = courseTableRepository.getCoursesForDay(tableId, weekIndex, dayOfWeek)
-        if (!settings.coupleScheduleEnabled) return selfFlow
+        if (!settingsKey.coupleScheduleEnabled) return selfFlow
 
         // 当前表本身就是情侣课表（单独显示）时查不到配对表 → 自动回落为仅本人（即 TA）课程
         return courseTableRepository.getCoupleTableFor(tableId).flatMapLatest { coupleTable ->
@@ -91,7 +102,7 @@ class TodayScheduleViewModel(
             ) { selfCourses, coupleCourses, coupleSchedule ->
                 val slotByNumber = coupleSchedule.forDate(targetDate).associateBy { it.number }
                 val selfColored = selfCourses.map { cw ->
-                    cw.copy(course = cw.course.copy(colorInt = settings.selfCourseColorIndex))
+                    cw.copy(course = cw.course.copy(colorInt = settingsKey.selfCourseColorIndex))
                 }
                 val coupleColored = coupleCourses.map { cw ->
                     val course = cw.course
@@ -99,7 +110,7 @@ class TodayScheduleViewModel(
                     val endSlot = slotByNumber[course.endSection]
                     cw.copy(
                         course = course.copy(
-                            colorInt = settings.crushCourseColorIndex,
+                            colorInt = settingsKey.crushCourseColorIndex,
                             customStartTime = course.customStartTime ?: startSlot?.startTime,
                             customEndTime = course.customEndTime ?: endSlot?.endTime
                         )
@@ -130,7 +141,7 @@ class TodayScheduleViewModel(
      */
     val gradeSummary: StateFlow<GradeSummary> = combine(
         gradeRepository.getAllGrades(),
-        appSettingsRepository.getAppSettings().map { it.gpaScale }
+        appSettingsRepository.getAppSettings().map { it.gpaScale }.distinctUntilChanged()
     ) { grades, scale ->
         gradeRepository.computeSummary(grades, scale)
     }.stateIn(
@@ -161,21 +172,29 @@ class TodayScheduleViewModel(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val todayDataFlow: Flow<TodayUiState> = combine(
-        appSettingsRepository.getAppSettings(),
+        appSettingsRepository.getAppSettings()
+            .map { settings ->
+                TodaySettingsKey(
+                    tableId = settings.currentCourseTableId,
+                    skippedDates = settings.skippedDates,
+                    coupleScheduleEnabled = settings.coupleScheduleEnabled,
+                    selfCourseColorIndex = settings.selfCourseColorIndex,
+                    crushCourseColorIndex = settings.crushCourseColorIndex,
+                    nextCardMode = settings.nextCardMode
+                )
+            }
+            .distinctUntilChanged(),
         // 跨天自动重算：today 不再是流装配期的一次性快照，午夜后状态机与课程查询全部刷新
         currentDateFlow()
-    ) { settings, today ->
-        settings to today
-    }.flatMapLatest { (settings, today) ->
-            val tableId = settings.currentCourseTableId
+    ) { settingsKey, today ->
+        settingsKey to today
+    }.flatMapLatest { (settingsKey, today) ->
+            val tableId = settingsKey.tableId
             val todayStr = today.toString()
             val dayOfWeek = today.dayOfWeek.isoDayNumber
 
             appSettingsRepository.getCourseTableConfigFlow(tableId).flatMapLatest { config: CourseTableConfig? ->
-                combine(
-                    appSettingsRepository.calculateCurrentWeekFromDb(),
-                    timeSlotRepository.getScheduleFlow(tableId, flowOf(config))
-                ) { weekIndex: Int?, schedule: TimeSlotSchedule ->
+                timeSlotRepository.getScheduleFlow(tableId, flowOf(config)).map { schedule: TimeSlotSchedule ->
 
                     val startDate = config?.semesterStartDate?.let {
                         runCatching { LocalDate.parse(it) }.getOrNull()
@@ -183,9 +202,19 @@ class TodayScheduleViewModel(
 
                     val totalWeeks = config?.semesterTotalWeeks ?: DEFAULT_SEMESTER_TOTAL_WEEKS
                     val firstDayOfWeek = config?.firstDayOfWeek ?: DayOfWeek.MONDAY.isoDayNumber
+                    // 直接复用已持有的 config 与 today 计算周次，移除内层重复订阅的 calculateCurrentWeekFromDb()
+                    val weekIndex = if (config != null) {
+                        appSettingsRepository.getWeekIndexAtDate(
+                            targetDate = today,
+                            startDateStr = config.semesterStartDate,
+                            firstDayOfWeekInt = firstDayOfWeek
+                        )?.takeIf { it in 1..totalWeeks }
+                    } else {
+                        null
+                    }
 
                     // 判定今天是否在跳过日期集合中
-                    val isSkippedDay = settings.skippedDates.contains(todayStr)
+                    val isSkippedDay = settingsKey.skippedDates.contains(todayStr)
 
                     val status = when {
                         config?.semesterStartDate == null -> TodayStatus.NoSemesterConfig
@@ -207,7 +236,7 @@ class TodayScheduleViewModel(
                         tomorrowWeekIndex == null || tomorrowWeekIndex !in 1..totalWeeks -> TodayStatus.SemesterEnded
                         else -> TodayStatus.Normal
                     }
-                    val isTomorrowSkipped = settings.skippedDates.contains(tomorrowDate.toString())
+                    val isTomorrowSkipped = settingsKey.skippedDates.contains(tomorrowDate.toString())
 
                     DataSnapshot(
                         status = status,
@@ -227,7 +256,7 @@ class TodayScheduleViewModel(
                     // 只有 Normal 状态且不是跳过日期时才查询数据库
                     val coursesFlow: Flow<List<CourseWithWeeks>> =
                         if (snapshot.status == TodayStatus.Normal && snapshot.weekIndex != null && !snapshot.isSkippedDay) {
-                            mergedDayCoursesFlow(settings, tableId, snapshot.weekIndex, dayOfWeek, today)
+                            mergedDayCoursesFlow(settingsKey, tableId, snapshot.weekIndex, dayOfWeek, today)
                         } else {
                             flowOf(emptyList())
                         }
@@ -238,7 +267,7 @@ class TodayScheduleViewModel(
                             snapshot.tomorrowWeekIndex != null &&
                             !snapshot.isTomorrowSkipped
                         ) {
-                            mergedDayCoursesFlow(settings, tableId, snapshot.tomorrowWeekIndex, tomorrowDayOfWeek, tomorrowDate)
+                            mergedDayCoursesFlow(settingsKey, tableId, snapshot.tomorrowWeekIndex, tomorrowDayOfWeek, tomorrowDate)
                         } else {
                             flowOf(emptyList())
                         }
@@ -253,7 +282,7 @@ class TodayScheduleViewModel(
                         scheduleEventRepository.getEventsByDate(todayStr),
                         scheduleEventRepository.getEventsBetweenDates(todayStr, upcomingEndStr)
                     ) { courses, tomorrowCourses, todos, events, upcomingEvents ->
-                        createSuccessState(courses, tomorrowCourses, snapshot, today, todos, events, settings.nextCardMode, upcomingEvents)
+                        createSuccessState(courses, tomorrowCourses, snapshot, today, todos, events, settingsKey.nextCardMode, upcomingEvents)
                     }
                 }
             }
@@ -389,6 +418,7 @@ class TodayScheduleViewModel(
     }
 }
 
+@androidx.compose.runtime.Immutable
 data class CourseDisplayModel(
     val course: Course,
     val startTime: String?,

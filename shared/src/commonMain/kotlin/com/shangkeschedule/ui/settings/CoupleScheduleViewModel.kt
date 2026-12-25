@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseTable
@@ -26,6 +27,7 @@ import org.koin.core.annotation.KoinViewModel
  * 视角说明：本页既可以在「本人课表」视角下管理配对情侣课表，
  * 也可以在「当前显示的就是情侣课表」时反向操作（返回本人课表 / 编辑其作息）。
  */
+@Immutable
 data class CoupleManageUiState(
     val isReady: Boolean = false,
     /** 当前显示的课表。 */

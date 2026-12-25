@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.couple
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseTableConfig
@@ -27,6 +28,7 @@ data class DayFreeTime(
 )
 
 /** D2「找共同空闲」界面状态。 */
+@Immutable
 data class CoupleFreeTimeUiState(
     val isReady: Boolean = false,
     /** 是否存在可用的情侣课表（没有就不必算）。 */

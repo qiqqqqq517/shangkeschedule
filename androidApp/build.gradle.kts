@@ -206,3 +206,9 @@ tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
 tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
     exclude("**/build/**", "**/generated/**")
 }
+
+composeCompiler {
+    stabilityConfigurationFiles.add(
+        rootProject.layout.projectDirectory.file("shared/compose_compiler_config.conf")
+    )
+}

@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings.coursemanagement
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseWithWeeks
@@ -140,6 +141,7 @@ class CourseInstanceListViewModel(
 /**
  * UI 状态包装类
  */
+@Immutable
 data class CourseInstanceUiState(
     val isSelectionMode: Boolean = false,
     val selectedCourseIds: Set<String> = emptySet(),

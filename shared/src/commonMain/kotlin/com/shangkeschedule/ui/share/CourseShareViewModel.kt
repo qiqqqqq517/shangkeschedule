@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.share
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.codec.CourseShareCodec
@@ -24,6 +25,7 @@ import org.koin.core.annotation.KoinViewModel
 /** 可分享的课表（下拉选择用）。 */
 data class ShareTableOption(val id: String, val name: String)
 
+@Immutable
 data class CourseShareUiState(
     val isLoading: Boolean = true,
     val tables: List<ShareTableOption> = emptyList(),

@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.agenda
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseWithWeeks
@@ -530,6 +531,7 @@ data class AgendaEntry(
 )
 
 /** 日程页 UI 状态。 */
+@Immutable
 data class AgendaUiState(
     val isLoaded: Boolean = false,
     /**

@@ -81,45 +81,50 @@ class WeeklyScheduleViewModel(
     )
 
     private val appSettingsFlow = appSettingsRepository.getAppSettings()
+    private val currentTableIdFlow: Flow<String> = appSettingsFlow
+        .map { it.currentCourseTableId }
+        .distinctUntilChanged()
     private val styleFlow = styleSettingsRepository.styleFlow
 
     /** 周课表视图模式，持久化到 AppSettings。 */
     val scheduleViewModeState: StateFlow<ScheduleViewMode> = appSettingsFlow
         .map { it.scheduleViewMode }
+        .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ScheduleViewMode.WEEK
         )
 
-    private val courseTableConfigFlow = appSettingsFlow.flatMapLatest { settings ->
-        val tableId = settings.currentCourseTableId
+    private val courseTableConfigFlow = currentTableIdFlow.flatMapLatest { tableId ->
         if (tableId.isNotEmpty()) {
             appSettingsRepository.getCourseTableConfigFlow(tableId)
         } else {
             flowOf(null)
         }
-    }
+    }.distinctUntilChanged()
 
-    private val timeSlotsFlow = appSettingsFlow.flatMapLatest { settings ->
+    private val timeSlotsFlow = currentTableIdFlow.flatMapLatest { tableId ->
         timeSlotRepository.getActiveTimeSlotsByConfigFlow(
-            settings.currentCourseTableId,
+            tableId,
             courseTableConfigFlow
         )
-    }
+    }.distinctUntilChanged()
 
-    private val currentTableFlow: Flow<CourseTable?> = appSettingsFlow.flatMapLatest { settings ->
-        if (settings.currentCourseTableId.isEmpty()) {
+    private val currentTableFlow: Flow<CourseTable?> = currentTableIdFlow.flatMapLatest { tableId ->
+        if (tableId.isEmpty()) {
             flowOf(null)
         } else {
             courseTableRepository.getAllCourseTables().map { tables ->
-                tables.firstOrNull { it.id == settings.currentCourseTableId }
+                tables.firstOrNull { it.id == tableId }
             }
         }
     }.distinctUntilChanged()
 
     private val coupleOverlayContextFlow: StateFlow<CoupleOverlayContext> = combine(
-        appSettingsFlow.map { CoupleDisplayPrefs(it.coupleScheduleEnabled, it.coupleShowTimeRanges) },
+        appSettingsFlow
+            .map { CoupleDisplayPrefs(it.coupleScheduleEnabled, it.coupleShowTimeRanges) }
+            .distinctUntilChanged(),
         currentTableFlow,
         timeSlotsFlow
     ) { prefs, currentTable, selfSlots ->
@@ -269,21 +274,25 @@ class WeeklyScheduleViewModel(
 
     init {
         viewModelScope.launch {
-            appSettingsFlow.map { it.currentCourseTableId }.distinctUntilChanged().collect {
+            currentTableIdFlow.collect {
                 if (_uiState.value.floatingCourse != null) exitFloatingMode()
             }
         }
 
         viewModelScope.launch {
             val baseSourceFlow = combine(
-                appSettingsFlow,
+                currentTableIdFlow,
                 courseTableConfigFlow,
                 styleFlow,
                 _pagerMondayDate,
                 timeSlotsFlow
-            ) { settings, config, style, mondayDate, timeSlots ->
+            ) { tableId, config, style, mondayDate, timeSlots ->
                 ScheduleSourceSnapshot(
-                    settings, config, style, mondayDate, timeSlots,
+                    currentTableId = tableId,
+                    config = config,
+                    style = style,
+                    mondayDate = mondayDate,
+                    timeSlots = timeSlots,
                     today = getTodayLocalDate()
                 )
             }
@@ -323,11 +332,11 @@ class WeeklyScheduleViewModel(
                 val previousState = _uiState.value
                 val slotsByTable = if (overlay.active && overlay.coupleTableId != null) {
                     mapOf(
-                        source.settings.currentCourseTableId to timeSlots,
+                        source.currentTableId to timeSlots,
                         overlay.coupleTableId to overlay.coupleTimeSlots
                     )
                 } else {
-                    mapOf(source.settings.currentCourseTableId to timeSlots)
+                    mapOf(source.currentTableId to timeSlots)
                 }
 
                 WeeklyScheduleUiState(
@@ -356,9 +365,9 @@ class WeeklyScheduleViewModel(
         }
 
         viewModelScope.launch {
-            appSettingsFlow
-                .flatMapLatest { settings ->
-                    courseTableRepository.getCoursesWithWeeksByTableId(settings.currentCourseTableId)
+            currentTableIdFlow
+                .flatMapLatest { tableId ->
+                    courseTableRepository.getCoursesWithWeeksByTableId(tableId)
                 }
                 .distinctUntilChanged()
                 .collect { courses ->
@@ -371,8 +380,13 @@ class WeeklyScheduleViewModel(
             while (true) {
                 delay(60_000)
                 val slots = _uiState.value.timeSlots
+                val newIndex = calculateCurrentSectionIndex(slots)
                 _uiState.update { state ->
-                    state.copy(currentSectionIndex = calculateCurrentSectionIndex(slots))
+                    if (newIndex != state.currentSectionIndex) {
+                        state.copy(currentSectionIndex = newIndex)
+                    } else {
+                        state
+                    }
                 }
             }
         }

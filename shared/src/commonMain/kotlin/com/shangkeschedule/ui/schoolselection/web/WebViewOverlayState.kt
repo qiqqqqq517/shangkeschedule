@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.schoolselection.web
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
@@ -22,6 +23,7 @@ import shangkeschedule.shared.generated.resources.dialog_title_select_table_for_
 /**
  * WebView 页面浮层与弹窗的聚合展示状态，避免主页面 Composable 承担全部覆盖层细节。
  */
+@Immutable
 internal data class WebViewOverlayState(
     val loadingProgress: Float,
     val showRunningBanner: Boolean,

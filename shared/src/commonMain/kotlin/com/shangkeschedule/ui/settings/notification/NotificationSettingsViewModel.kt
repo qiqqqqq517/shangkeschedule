@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings.notification
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.api.date.ApiDateImporter
@@ -92,6 +93,7 @@ internal fun morningWeeklyUnsafeDays(
  * @property nextMorningAlarm 下一个早八闹钟预览；null = 近期无需早起
  * @property activeDialog 当前展示的弹窗类型
  */
+@Immutable
 data class NotificationSettingsUiState(
     val reminderEnabled: Boolean = false,
     val remindBeforeMinutes: Int = 15,

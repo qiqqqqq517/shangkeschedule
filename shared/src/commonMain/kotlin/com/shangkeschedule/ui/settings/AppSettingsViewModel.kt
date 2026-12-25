@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseTableConfig
@@ -17,6 +18,8 @@ import com.shangkeschedule.ui.glass.GlassRefractionSettings
 import com.shangkeschedule.ui.theme.MotionSpeed
 import com.shangkeschedule.ui.theme.AnimationGroup
 import com.shangkeschedule.ui.theme.AnimationStyle
+import com.shangkeschedule.ui.theme.ThemeAppearanceConfig
+import com.shangkeschedule.ui.theme.toThemeAppearanceConfig
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -66,13 +69,15 @@ data class SettingsUiState(
 )
 
 /**
- * 启动门控窄状态：App() 根部只依赖「是否就绪 + 起始页」两个字段（v3.54.0）。
+ * 启动门控窄状态：App() 根部只依赖「是否就绪 + 起始页 + 错误态」三个字段（v3.54.0）。
  * 此前根部 collect 整个 uiState，DataStore 任意键写入都会触达根组合；
  * 收窄后无关设置变化在根部被 distinct 掉，主题树重组只由真正消费设置的层驱动。
  */
+@Immutable
 data class AppStartGateState(
     val isReady: Boolean = false,
-    val startScreen: StartScreen = StartScreen.COURSE_SCHEDULE
+    val startScreen: StartScreen = StartScreen.COURSE_SCHEDULE,
+    val error: String? = null
 )
 
 @OptIn(ExperimentalUuidApi::class)
@@ -87,13 +92,15 @@ class SettingsViewModel(
     // 1. 基础配置流 (DataStore)
     private val appSettingsFlow = appSettingsRepository.getAppSettings()
 
-    // 2. 动态物理配置流 (Room)
+    // 2. 动态物理配置流 (Room)：仅在 currentCourseTableId 变化时重订阅
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val courseTableConfigFlow = appSettingsFlow.flatMapLatest { settings ->
-        val id = settings.currentCourseTableId
-        if (id.isNotEmpty()) appSettingsRepository.getCourseTableConfigFlow(id)
-        else flowOf(null)
-    }
+    private val courseTableConfigFlow = appSettingsFlow
+        .map { it.currentCourseTableId }
+        .distinctUntilChanged()
+        .flatMapLatest { id ->
+            if (id.isNotEmpty()) appSettingsRepository.getCourseTableConfigFlow(id)
+            else flowOf(null)
+        }
 
     /**
      * 数据源异常时的重订阅触发器（v4.64.28）。
@@ -153,12 +160,31 @@ class SettingsViewModel(
      * 双源到齐才放行」的时序，避免门控打开时主题仍用默认设置渲染一到两帧（复审 P2）。
      */
     val startGate: StateFlow<AppStartGateState> = uiState
-        .map { AppStartGateState(isReady = it.isReady, startScreen = it.appSettings.startScreen) }
+        .map {
+            AppStartGateState(
+                isReady = it.isReady,
+                startScreen = it.appSettings.startScreen,
+                error = it.error
+            )
+        }
         .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Lazily,
             initialValue = AppStartGateState()
+        )
+
+    /**
+     * 主题外观窄状态：仅当主题、玻璃、动效等 12 个视觉字段变化时才发射新值，
+     * 避免通知/学业/课表ID等无关设置写入触发根部 [ShangKeScheduleTheme] 重组。
+     */
+    val themeAppearance: StateFlow<ThemeAppearanceConfig> = uiState
+        .map { it.appSettings.toThemeAppearanceConfig() }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Lazily,
+            initialValue = ThemeAppearanceConfig()
         )
 
     /**

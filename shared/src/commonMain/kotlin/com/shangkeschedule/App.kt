@@ -112,12 +112,12 @@ import shangkeschedule.shared.generated.resources.webview_semester_prompt_title
 fun App() {
     val viewModel: SettingsViewModel = koinViewModel()
     val gate by viewModel.startGate.collectAsStateWithLifecycle()
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val themeAppearance by viewModel.themeAppearance.collectAsStateWithLifecycle()
 
-    val gateError = state.error
+    val gateError = gate.error
     when {
         gateError != null -> {
-            ShangKeScheduleTheme(settings = state.appSettings) {
+            ShangKeScheduleTheme(appearance = themeAppearance) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         AppErrorState(
@@ -131,7 +131,7 @@ fun App() {
         }
 
         gate.isReady -> {
-            ShangKeScheduleTheme(settings = state.appSettings) {
+            ShangKeScheduleTheme(appearance = themeAppearance) {
                 val startDest = remember(gate.startScreen) {
                     when (gate.startScreen) {
                         StartScreen.COURSE_SCHEDULE -> Destination.CourseSchedule

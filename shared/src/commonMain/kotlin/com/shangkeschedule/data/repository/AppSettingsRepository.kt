@@ -36,6 +36,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -842,21 +843,24 @@ class AppSettingsRepository(
      * 基于当前数据库/DataStore状态计算当前自然周次。
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun calculateCurrentWeekFromDb(): Flow<Int?> = getAppSettings().flatMapLatest { appSettings ->
-        val currentCourseId = appSettings.currentCourseTableId.ifEmpty {
-            return@flatMapLatest flowOf(null)
+    fun calculateCurrentWeekFromDb(): Flow<Int?> = getAppSettings()
+        .map { it.currentCourseTableId }
+        .distinctUntilChanged()
+        .flatMapLatest { currentCourseId ->
+            if (currentCourseId.isEmpty()) {
+                return@flatMapLatest flowOf(null)
+            }
+            courseTableConfigDao.getConfigById(currentCourseId).map { config ->
+                if (config == null) return@map null
+                val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+                val rawWeek = getWeekIndexAtDate(
+                    targetDate = today,
+                    startDateStr = config.semesterStartDate,
+                    firstDayOfWeekInt = config.firstDayOfWeek
+                ) ?: return@map null
+                if (rawWeek in 1..config.semesterTotalWeeks) rawWeek else null
+            }
         }
-        courseTableConfigDao.getConfigById(currentCourseId).map { config ->
-            if (config == null) return@map null
-            val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-            val rawWeek = getWeekIndexAtDate(
-                targetDate = today,
-                startDateStr = config.semesterStartDate,
-                firstDayOfWeekInt = config.firstDayOfWeek
-            ) ?: return@map null
-            if (rawWeek in 1..config.semesterTotalWeeks) rawWeek else null
-        }
-    }
 
     /**
      * 根据目标周数反推开学日期。

@@ -11,6 +11,7 @@ import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -20,6 +21,42 @@ import com.shangkeschedule.data.model.AppThemeMode
 import com.shangkeschedule.data.model.AppThemePreset
 import com.shangkeschedule.ui.glass.GlassRefractionSettings
 import com.shangkeschedule.ui.glass.LocalGlassRefraction
+
+/**
+ * 根部主题外观窄配置：仅包含 [ShangKeScheduleTheme] 实际消费的 12 个字段。
+ * 与 [AppSettingsModel]（40+ 字段）解耦，避免通知、学业、课表ID 等无关设置写入触发根部重组。
+ */
+@Immutable
+data class ThemeAppearanceConfig(
+    val themeMode: AppThemeMode = AppThemeMode.FOLLOW_SYSTEM,
+    val themePreset: AppThemePreset = AppThemePreset.default,
+    val glassBlurRadiusDp: Float = 8f,
+    val glassRefractionEnabled: Boolean = false,
+    val glassRefractionHeightDp: Float = 16f,
+    val glassRefractionAmountDp: Float = 24f,
+    val glassRefractionDispersion: Boolean = false,
+    val glassRefractionDepthEffect: Boolean = true,
+    val animationStyle: AnimationStyle = AnimationStyle.GLASS,
+    val disabledAnimationGroups: Set<AnimationGroup> = emptySet(),
+    val reduceMotionEnabled: Boolean = false,
+    val motionSpeed: MotionSpeed = MotionSpeed.STANDARD,
+)
+
+/** 从完整设置模型切片出主题外观配置。 */
+fun AppSettingsModel.toThemeAppearanceConfig(): ThemeAppearanceConfig = ThemeAppearanceConfig(
+    themeMode = themeMode,
+    themePreset = themePreset,
+    glassBlurRadiusDp = glassBlurRadiusDp,
+    glassRefractionEnabled = glassRefractionEnabled,
+    glassRefractionHeightDp = glassRefractionHeightDp,
+    glassRefractionAmountDp = glassRefractionAmountDp,
+    glassRefractionDispersion = glassRefractionDispersion,
+    glassRefractionDepthEffect = glassRefractionDepthEffect,
+    animationStyle = animationStyle,
+    disabledAnimationGroups = disabledAnimationGroups,
+    reduceMotionEnabled = reduceMotionEnabled,
+    motionSpeed = motionSpeed,
+)
 
 /**
  * 定义一个用于全局同步深色模式状态的 Local 变量
@@ -33,60 +70,93 @@ val LocalIsDarkTheme = staticCompositionLocalOf { false }
 val LocalThemePreset = staticCompositionLocalOf { AppThemePreset.default }
 
 /**
- * 外部调用的快捷主题函数
- * 自动根据 AppSettingsModel 处理所有主题逻辑
+ * 外部调用的快捷主题函数（窄状态重载，推荐根部使用以避免无关设置引发全树重组）。
  */
 @Composable
 fun ShangKeScheduleTheme(
-    settings: AppSettingsModel,
+    appearance: ThemeAppearanceConfig,
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (settings.themeMode) {
+    val darkTheme = when (appearance.themeMode) {
         AppThemeMode.FOLLOW_SYSTEM -> isSystemInDarkTheme()
         AppThemeMode.LIGHT -> false
         AppThemeMode.DARK -> true
+    }
+
+    val glassRefraction = remember(
+        appearance.glassRefractionEnabled,
+        appearance.glassRefractionHeightDp,
+        appearance.glassRefractionAmountDp,
+        appearance.glassRefractionDispersion,
+        appearance.glassRefractionDepthEffect,
+    ) {
+        GlassRefractionSettings(
+            enabled = appearance.glassRefractionEnabled,
+            heightDp = appearance.glassRefractionHeightDp,
+            amountDp = appearance.glassRefractionAmountDp,
+            dispersion = appearance.glassRefractionDispersion,
+            depthEffect = appearance.glassRefractionDepthEffect
+        )
+    }
+
+    val appMotion = remember(
+        appearance.animationStyle,
+        appearance.disabledAnimationGroups,
+        appearance.themePreset,
+        appearance.reduceMotionEnabled,
+        appearance.motionSpeed,
+    ) {
+        resolveMotion(
+            style = appearance.animationStyle,
+            disabledGroups = appearance.disabledAnimationGroups,
+            preset = appearance.themePreset,
+            reduceMotion = appearance.reduceMotionEnabled,
+            speed = appearance.motionSpeed,
+        )
     }
 
     // 三套主题预设各自锁定身份主色（通透 systemBlue / 柔绘雾蓝紫 / 书卷赤陶 brand-500），
     // 主色不再由用户的自定义色或系统动态取色推导——原「自定义主色调 + 动态取色」能力已删除。
     CompositionLocalProvider(
         LocalIsDarkTheme provides darkTheme,
-        LocalThemePreset provides settings.themePreset,
-        LocalIsSoftTheme provides (settings.themePreset == AppThemePreset.SOFT),
+        LocalThemePreset provides appearance.themePreset,
+        LocalIsSoftTheme provides (appearance.themePreset == AppThemePreset.SOFT),
         // 玻璃雾度全局注入：用户在「个性化显示」里设定的一个值，喂给所有悬浮玻璃件
-        LocalGlassBlurRadius provides settings.glassBlurRadiusDp.dp,
+        LocalGlassBlurRadius provides appearance.glassBlurRadiusDp.dp,
         // 液态折射配置全局注入（v3.47.0）。**所有**液态玻璃件——底栏 LiquidGlassTabs 与
         // FAB / 圆钮 / 挂起条（liquidGlass）——都读这一份配置：开启时统一按用户设定的
         // 高度 / 强度 / 色散做边缘折射，关闭时底栏回落参考实现的默认折射；
         // 模糊半径始终读上面的 LocalGlassBlurRadius。
-        LocalGlassRefraction provides GlassRefractionSettings(
-            enabled = settings.glassRefractionEnabled,
-            heightDp = settings.glassRefractionHeightDp,
-            amountDp = settings.glassRefractionAmountDp,
-            dispersion = settings.glassRefractionDispersion,
-            depthEffect = settings.glassRefractionDepthEffect
-        ),
+        LocalGlassRefraction provides glassRefraction,
         // 动效全局注入：用户在「个性化显示 → 动画效果」里选的风格 + 分组开关 + 主题预设
         // （主题决定动效语言：阻尼 / 时长 / 曲线 / 按压形态按主题分档，v3.43.0），
         // 解析成一套令牌喂给全 App 动画；改一次全端同步，不再各处写死时长
-        LocalAppMotion provides resolveMotion(
-            style = settings.animationStyle,
-            disabledGroups = settings.disabledAnimationGroups,
-            preset = settings.themePreset,
-            reduceMotion = settings.reduceMotionEnabled,
-            speed = settings.motionSpeed,
-        )
+        LocalAppMotion provides appMotion
     ) {
         // 主题/深浅切换为原位重组（终审 P1：曾试以 (深浅, 预设) 为 key 包 Crossfade，
         // 但它为每个 key 组建全新分支组合，会连同 rememberNavBackStack 一起重建，
         // 用户被弹回起始页并丢失返回栈——含导航状态的 content 严禁以主题为 key 重建）
         ShangKeScheduleTheme(
             darkTheme = darkTheme,
-            themeMode = settings.themeMode,
-            themePreset = settings.themePreset,
+            themeMode = appearance.themeMode,
+            themePreset = appearance.themePreset,
             content = content
         )
     }
+}
+
+/**
+ * 外部调用的快捷主题函数（兼容重载：委托给 [ThemeAppearanceConfig] 窄状态版本）。
+ */
+@Composable
+fun ShangKeScheduleTheme(
+    settings: AppSettingsModel,
+    content: @Composable () -> Unit
+) {
+    ShangKeScheduleTheme(
+        appearance = settings.toThemeAppearanceConfig(),
+        content = content
+    )
 }
 
 /**

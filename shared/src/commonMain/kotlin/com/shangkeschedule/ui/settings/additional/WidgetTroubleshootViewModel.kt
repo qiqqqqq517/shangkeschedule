@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings.additional
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.repository.WidgetRepository
@@ -59,6 +60,7 @@ enum class WidgetTroubleshootToast {
  * @property snapshotCourseCount 小组件快照里「今天起 7 天」的课程条数 —— 判断快照是否为空的依据。
  * @property currentWeek 快照推算出的当前周；学期开始日期没设置时为 null。
  */
+@Immutable
 data class WidgetTroubleshootUiState(
     val isReady: Boolean = false,
     val supported: Boolean = true,

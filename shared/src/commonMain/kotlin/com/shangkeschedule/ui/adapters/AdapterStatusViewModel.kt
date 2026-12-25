@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.adapters
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.model.AdapterSyncRecord
@@ -32,6 +33,7 @@ import kotlin.time.Clock
  * 远程适配清单（index.json）目前只有 `{path, sha256}`，没有学校维度的状态字段。
  * 等仓库补上 status.json 后，这里再加真正的进度维度。
  */
+@Immutable
 data class AdapterStatusUiState(
     val loading: Boolean = true,
     /** `repo/schools/resources/` 下的 `.js` 适配脚本总数（内置 + 远程更新）。 */

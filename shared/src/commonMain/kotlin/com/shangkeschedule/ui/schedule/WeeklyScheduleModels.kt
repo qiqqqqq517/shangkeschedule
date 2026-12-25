@@ -1,9 +1,9 @@
 package com.shangkeschedule.ui.schedule
 
+import androidx.compose.runtime.Immutable
 import com.shangkeschedule.data.db.main.CourseTableConfig
 import com.shangkeschedule.data.db.main.CourseWithWeeks
 import com.shangkeschedule.data.db.main.TimeSlot
-import com.shangkeschedule.data.model.AppSettingsModel
 import com.shangkeschedule.data.model.ScheduleGridStyle
 import com.shangkeschedule.data.model.schedule_style.ScheduleModeProto
 import com.shangkeschedule.ui.schedule.components.ScheduleGridStyleComposed
@@ -22,6 +22,7 @@ import kotlinx.datetime.toLocalDateTime
  * 课表展示块：封装单次或冲突课程。
  * startSection/endSection：逻辑节次偏移量（0.0 代表网格最顶端）。
  */
+@Immutable
 data class MergedCourseBlock(
     val day: Int,
     val startSection: Float,
@@ -36,6 +37,7 @@ data class MergedCourseBlock(
     val displayTimeRange: String? = null
 )
 
+@Immutable
 data class WeeklyScheduleUiState(
     val style: ScheduleGridStyleComposed = ScheduleGridStyle().toComposedStyle(),
     val showWeekends: Boolean = false,
@@ -75,9 +77,9 @@ internal data class ParsedTimeSlot(
     val endTime: LocalTime
 )
 
-/** 五路基础流聚合的源快照，把三层 combine 压缩为小幅中间载体。 */
+/** 五路基础流聚合的源快照，仅携带当前课表 ID 以拦截无关设置写入。 */
 internal data class ScheduleSourceSnapshot(
-    val settings: AppSettingsModel,
+    val currentTableId: String,
     val config: CourseTableConfig?,
     val style: ScheduleGridStyle,
     val mondayDate: LocalDate,

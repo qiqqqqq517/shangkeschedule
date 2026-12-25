@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings.quickactions.delete
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseTable
@@ -32,6 +33,7 @@ data class AffectedCourseItem(
     val targetWeek: Int
 )
 
+@Immutable
 data class QuickDeleteUiState(
     val allCourseTables: List<CourseTable> = emptyList(),
     val selectedCourseTable: CourseTable? = null,

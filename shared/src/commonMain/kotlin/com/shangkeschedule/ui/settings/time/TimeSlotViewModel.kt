@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings.time
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseTableConfig
@@ -312,6 +313,7 @@ class TimeSlotViewModel(
     }
 }
 
+@Immutable
 data class TimeSlotUiState(
     val timeSlots: List<TimeSlot>,
     val defaultClassDuration: Int,

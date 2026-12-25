@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings.course
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.Course
@@ -473,6 +474,7 @@ sealed interface UiEvent {
     data object Cancel : UiEvent
 }
 
+@Immutable
 data class AddEditCourseUiState(
     val isEditing: Boolean = false,
     val isSaving: Boolean = false,

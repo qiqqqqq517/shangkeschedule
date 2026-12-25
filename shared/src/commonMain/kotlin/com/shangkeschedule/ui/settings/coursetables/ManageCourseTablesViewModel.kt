@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.settings.coursetables
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.data.db.main.CourseTable
@@ -309,6 +310,7 @@ data class YearGroup(
 /**
  * 封装 UI 状态的数据类，减少 UI 层的复杂性。
  */
+@Immutable
 data class ManageCourseTablesUiState(
     val courseTables: List<CourseTable> = emptyList(),
     /** 学期数（仅本人课表，不含情侣课表——情侣表附挂在本人卡右侧，不是独立学期）。 */
