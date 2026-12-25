@@ -448,7 +448,7 @@ class CourseConversionRepository(
         // `CourseDao` 的 ABORT 约束，用户只看到一句裸 SQL 错误。
         // 这里先取出库里已有的全部课程 id，凡与**其它课表**冲突的一律重生 UUID；
         // 同表重复导入时复用原 id，通过 UPDATE 保留关联笔记。
-        val conflictingIds: Set<String> = courseDao.getAllCourseIds()
+        val conflictingIds: Set<String> = courseDao.getAllCourseIdsOnce()
             .toSet() - courseDao.getCourseIdsByTableId(tableId).toSet()
 
         val (courseEntities, courseWeekEntities) = buildCourseEntities(
