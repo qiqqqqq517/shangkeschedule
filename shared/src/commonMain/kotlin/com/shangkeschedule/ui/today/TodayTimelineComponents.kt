@@ -363,7 +363,7 @@ internal fun TodayTimelineItem(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 6.dp, y = 30.dp)
+                        .offset(x = 6.dp, y = 18.dp)
                         .width(2.dp)
                         .fillMaxHeight()
                         .background(colors.divider)
@@ -371,7 +371,7 @@ internal fun TodayTimelineItem(
             }
             val dotMotion = LocalAppMotion.current
             val dotColor by animateColorAsState(
-                targetValue = if (isCurrent) palette.dot else colors.pageBg,
+                targetValue = if (isCurrent) palette.dot else palette.dot.copy(alpha = 0.72f),
                 animationSpec = tween(
                     dotMotion.tokens.colorDurationMs,
                     easing = dotMotion.tokens.entranceEasing
@@ -408,7 +408,7 @@ internal fun TodayTimelineItem(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = nodeOffsetX, y = 18.dp)
+                    .offset(x = nodeOffsetX, y = 5.dp)
                     .graphicsLayer {
                         alpha = dotPulseState?.value ?: 1f
                         if (style.material == TodayCardMaterial.PAPER) {
@@ -418,11 +418,6 @@ internal fun TodayTimelineItem(
                     .size(nodeSize)
                     .clip(nodeShape)
                     .background(dotColor)
-                    .border(
-                        width = if (style.material == TodayCardMaterial.PAPER) 1.5.dp else 1.dp,
-                        color = palette.dot,
-                        shape = nodeShape
-                    )
             )
         }
 

@@ -53,8 +53,12 @@ import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.location_on_24px
 import shangkeschedule.shared.generated.resources.person_24px
 import shangkeschedule.shared.generated.resources.schedule_24px
+import shangkeschedule.shared.generated.resources.today_countdown_hours_format
+import shangkeschedule.shared.generated.resources.today_countdown_hours_minutes_format
 
 private val GlassHeroRimLight = Color(0x28FFFFFF)
+private val GlassHeroDotLight = Color(0xE6FFFFFF)
+private const val MINUTES_PER_HOUR = 60
 
 /** 下节课卡要展示的内容（v3.47.0）。 */
 internal sealed interface NextCardSlot {
@@ -218,7 +222,8 @@ internal fun TodayNextClassCard(
         else -> if (isDarkTheme) colors.primary.copy(alpha = 0.28f) else colors.divider
     }
     val dotColor = when {
-        isGlassHero -> Color(0xFF6EE7B7)
+        // 用柔和白点而非青绿色，避免「下一节课」被误读为「进行中」。
+        isGlassHero -> GlassHeroDotLight
         isSoftHero -> if (isDarkTheme) Color(0xFFDFA496) else Color(0xFFA6685B)
         else -> colors.primary
     }
@@ -369,30 +374,52 @@ internal fun TodayNextClassCard(
                 }
                 if (minutesUntil != null && minutesUntil > 0) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
+                    if (minutesUntil >= MINUTES_PER_HOUR) {
+                        val hours = minutesUntil / MINUTES_PER_HOUR
+                        val remMinutes = minutesUntil % MINUTES_PER_HOUR
+                        val text = if (remMinutes == 0) {
+                            stringResource(Res.string.today_countdown_hours_format, hours)
+                        } else {
+                            stringResource(Res.string.today_countdown_hours_minutes_format, hours, remMinutes)
+                        }
                         Text(
-                            text = minutesUntil.toString(),
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontSize = 22.sp,
+                            text = text,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 13.sp,
                                 fontWeight = appType().emphasisWeight,
-                                lineHeight = 22.sp,
-                                letterSpacing = (-0.02).em
+                                lineHeight = 16.sp,
+                                fontFeatureSettings = appType().timeFeature
                             ),
-                            color = nameColor
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(style.countdownLabel),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = appType().captionWeight,
-                                lineHeight = 13.sp
-                            ),
-                            color = labelColor,
+                            color = nameColor,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(bottom = 2.dp)
+                            overflow = TextOverflow.Ellipsis
                         )
+                    } else {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = minutesUntil.toString(),
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontSize = 22.sp,
+                                    fontWeight = appType().emphasisWeight,
+                                    lineHeight = 22.sp,
+                                    letterSpacing = (-0.02).em
+                                ),
+                                color = nameColor
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(style.countdownLabel),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = appType().captionWeight,
+                                    lineHeight = 13.sp
+                                ),
+                                color = labelColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        }
                     }
                 }
             }

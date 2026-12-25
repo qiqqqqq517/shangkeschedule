@@ -86,6 +86,7 @@ import shangkeschedule.shared.generated.resources.item_school_system_import
 import shangkeschedule.shared.generated.resources.item_time_slot_customization
 import shangkeschedule.shared.generated.resources.label_view_mode_list
 import shangkeschedule.shared.generated.resources.label_view_mode_week
+import shangkeschedule.shared.generated.resources.list_alt_24px
 import shangkeschedule.shared.generated.resources.more_vert_24px
 import shangkeschedule.shared.generated.resources.palette_24px
 import shangkeschedule.shared.generated.resources.schedule_24px
@@ -93,7 +94,6 @@ import shangkeschedule.shared.generated.resources.school_24px
 import shangkeschedule.shared.generated.resources.swap_horiz_24px
 import shangkeschedule.shared.generated.resources.title_add_course
 import shangkeschedule.shared.generated.resources.title_manage_course_tables
-import shangkeschedule.shared.generated.resources.view_agenda_24px
 import shangkeschedule.shared.generated.resources.view_week_24px
 
 /** 周课表顶栏：视图切换、周次胶囊、课表切换与溢出菜单。 */
@@ -160,7 +160,7 @@ internal fun WeeklyScheduleTopBar(
                 Icon(
                     imageVector = vectorResource(
                         if (scheduleViewMode == ScheduleViewMode.WEEK) {
-                            Res.drawable.view_agenda_24px
+                            Res.drawable.list_alt_24px
                         } else {
                             Res.drawable.view_week_24px
                         }

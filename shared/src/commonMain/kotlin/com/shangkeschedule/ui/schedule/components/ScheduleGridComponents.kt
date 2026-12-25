@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -251,11 +253,10 @@ fun DayHeader(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .padding(horizontal = if (isToday) 2.dp else 0.dp, vertical = if (isToday) 3.dp else 0.dp)
+                            .clip(if (isToday) RoundedCornerShape(8.dp) else RectangleShape)
                             .background(
-                                // 今天列：8% 主色淡底标记（通透 / iOS 26 与书卷共用同一语义）；
-                                // 柔绘：主色本身已低饱和，淡底再压一档（0.4 → 0.28），
-                                // 「今天」靠更薄的涂色表达，不额外加描边（表头列是通栏色块，
-                                // 羽化环会在列缝处留下一条竖向亮带）。
+                                // 今天列：主色淡底圆角块标记，与全站圆角语言保持一致。
                                 if (isToday) {
                                     appColors().primarySoft.copy(alpha = highlight.todayColumnAlpha)
                                 } else {

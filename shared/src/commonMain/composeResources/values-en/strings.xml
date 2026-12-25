@@ -59,6 +59,8 @@
     <string name="today_type_lab">Lab</string>
     <string name="today_sections_format">%1$s sections</string>
     <string name="today_countdown_label">min to start</string>
+    <string name="today_countdown_hours_format">%1$dh to start</string>
+    <string name="today_countdown_hours_minutes_format">%1$dh %2$dm to start</string>
     <string name="today_sheet_close">Close</string>
     <string name="today_sheet_edit">Edit course</string>
     <string name="today_sheet_delete_occurrence">Delete this class</string>

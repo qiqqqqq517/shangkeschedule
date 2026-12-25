@@ -110,35 +110,37 @@ private fun softSettingsToneColors(tone: SettingsEntryTone): SettingsToneColors 
 
 // ---------------------------------------------------------------- 通透（冰川晴空）
 
-/** 通透：冰川宝石实色徽章（浅色白图标 / 深色深蓝黑图标），10 个语义角色严格单射。 */
+/** 通透：低饱和冰川淡彩徽章（浅色 12% 底 + 深色图标，深色 20% 底 + 亮色图标），与全站清透质感统一。 */
 @Composable
 private fun iosSettingsToneColors(tone: SettingsEntryTone): SettingsToneColors {
     val isDark = LocalIsDarkTheme.current
-    val bg = if (isDark) when (tone) {
-        SettingsEntryTone.PURPLE -> Color(0xFFA78BFA)
-        SettingsEntryTone.ORANGE -> Color(0xFFFB923C)
-        SettingsEntryTone.RED -> Color(0xFFF87171)
-        SettingsEntryTone.OLIVE -> Color(0xFF2DD4BF)
-        SettingsEntryTone.MATCHA -> Color(0xFF4ADE80)
-        SettingsEntryTone.PINK -> Color(0xFFF472B6)
-        SettingsEntryTone.GREEN -> Color(0xFF60A5FA)
-        SettingsEntryTone.GRAY -> Color(0xFF94A3B8)
-        SettingsEntryTone.AMBER -> Color(0xFFFACC15)
-        SettingsEntryTone.BROWN -> Color(0xFFC89A7B)
+    val fg = if (isDark) when (tone) {
+        SettingsEntryTone.PURPLE -> Color(0xFFB4A4F6)
+        SettingsEntryTone.ORANGE -> Color(0xFFDFAC80)
+        SettingsEntryTone.RED -> Color(0xFFE89898)
+        SettingsEntryTone.OLIVE -> Color(0xFF83C5B8)
+        SettingsEntryTone.MATCHA -> Color(0xFF8BC8A0)
+        SettingsEntryTone.PINK -> Color(0xFFDDA1BD)
+        SettingsEntryTone.GREEN -> Color(0xFF89B4F8)
+        SettingsEntryTone.GRAY -> Color(0xFF9FB0C4)
+        SettingsEntryTone.AMBER -> Color(0xFFDCC37E)
+        SettingsEntryTone.BROWN -> Color(0xFFC5A894)
     } else when (tone) {
-        SettingsEntryTone.PURPLE -> Color(0xFF6B4CE6)
-        SettingsEntryTone.ORANGE -> Color(0xFFB84F0F)
-        SettingsEntryTone.RED -> Color(0xFFC92A2A)
-        SettingsEntryTone.OLIVE -> Color(0xFF0F766E)
-        SettingsEntryTone.MATCHA -> Color(0xFF15803D)
-        SettingsEntryTone.PINK -> Color(0xFFC2255C)
-        SettingsEntryTone.GREEN -> Color(0xFF0B57D0)
-        SettingsEntryTone.GRAY -> Color(0xFF526071)
-        SettingsEntryTone.AMBER -> Color(0xFF8A5205)
-        SettingsEntryTone.BROWN -> Color(0xFF7C4D33)
+        SettingsEntryTone.PURPLE -> Color(0xFF4F468A)
+        SettingsEntryTone.ORANGE -> Color(0xFF8A542B)
+        SettingsEntryTone.RED -> Color(0xFF8F3A3A)
+        SettingsEntryTone.OLIVE -> Color(0xFF28605B)
+        SettingsEntryTone.MATCHA -> Color(0xFF2D6044)
+        SettingsEntryTone.PINK -> Color(0xFF7E425D)
+        SettingsEntryTone.GREEN -> Color(0xFF2558E0)
+        SettingsEntryTone.GRAY -> Color(0xFF4A5868)
+        SettingsEntryTone.AMBER -> Color(0xFF735A20)
+        SettingsEntryTone.BROWN -> Color(0xFF644D3D)
     }
-    val fg = if (isDark) Color(0xFF0A101C) else Color.White
-    return SettingsToneColors(bg = bg, fg = fg)
+    return SettingsToneColors(
+        bg = fg.copy(alpha = if (isDark) 0.20f else 0.11f),
+        fg = fg
+    )
 }
 
 /** 通透身份行头像渐变：钴蓝定稿渐变。 */

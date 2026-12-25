@@ -41,7 +41,7 @@ private val IosFillDark = Color(0xFF1E2430)
 // 分隔线（0.5dp hairline）
 private val IosSeparatorLight = Color(0x14111827)
 private val IosSeparatorDark = Color(0x13FFFFFF)
-private val IosNavBarLight = Color(0xE8FFFFFF)
+private val IosNavBarLight = Color(0xF2FFFFFF)
 
 // --- 通透主题核心语义色（浅 / 深） ------------------------------------------
 

@@ -39,7 +39,7 @@
     <string name="title_today_courses">今日課程</string>
     <string name="today_todos_section">今日待辦</string>
     <string name="todo_count_format">%1$d 項</string>
-    <string name="text_courses_count">共 %1$s 節</string>
+    <string name="text_courses_count">共 %1$s 門</string>
     <!-- 今日课表页通用文案（书卷/通透/柔绘共用） -->
     <string name="today_tomorrow_format">明日 · %1$d月%2$d日</string>
     <string name="today_view_all">查看全部</string>
@@ -59,6 +59,8 @@
     <string name="today_type_lab">實驗教學</string>
     <string name="today_sections_format">%1$s 節</string>
     <string name="today_countdown_label">分鐘後開始</string>
+    <string name="today_countdown_hours_format">%1$d 小時後開始</string>
+    <string name="today_countdown_hours_minutes_format">%1$d 小時 %2$d 分後開始</string>
     <string name="today_sheet_close">關閉</string>
     <string name="today_sheet_edit">編輯課程</string>
     <string name="today_sheet_delete_occurrence">刪除本次課程</string>

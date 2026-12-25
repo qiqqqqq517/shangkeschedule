@@ -61,8 +61,6 @@ import com.shangkeschedule.ui.theme.LocalThemePreset
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.softWash
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -115,7 +113,6 @@ fun TodayScheduleScreen(
     var refreshing by remember { mutableStateOf(false) }
     val refreshScope = rememberCoroutineScope()
     val pullToRefreshState = rememberPullToRefreshState()
-    val hazeState = rememberHazeState()
 
     Box(modifier = Modifier.fillMaxSize()) {
         AdaptiveNavigationScaffold(
@@ -130,7 +127,6 @@ fun TodayScheduleScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .hazeSource(hazeState)
                 ) {
                     val stateFadeMs = LocalAppMotion.current.tokens.statusFadeMs
                     AnimatedContent(

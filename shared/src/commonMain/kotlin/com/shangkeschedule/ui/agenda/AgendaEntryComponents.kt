@@ -171,8 +171,13 @@ internal fun AgendaGroupHeader(group: Int, count: Int) {
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = count.toString(),
-            fontSize = appType().caption,
-            color = tokens.textSecondary
+            fontSize = appType().hint,
+            fontWeight = appType().titleWeight,
+            color = tokens.textSecondary,
+            modifier = Modifier
+                .clip(appShapes().capsule)
+                .background(tokens.inputBg)
+                .padding(horizontal = 6.dp, vertical = 1.dp)
         )
     }
 }

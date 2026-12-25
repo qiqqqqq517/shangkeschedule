@@ -229,12 +229,14 @@ fun WeeklyScheduleScreen(
 
     val scheduleViewMode by viewModel.scheduleViewModeState.collectAsStateWithLifecycle()
 
+    val hasWallpaper = composedStyle.backgroundImagePath.isNotEmpty()
     AdaptiveNavigationScaffold(
         currentDestination = Destination.CourseSchedule,
         onTabSelected = { dest -> onNavigate(dest) },
         showNavigation = floatingCourse == null,
-        isTransparent = composedStyle.backgroundImagePath.isNotEmpty(),
-        contentColor = customTextColor,
+        isTransparent = hasWallpaper,
+        // 无壁纸时不覆盖 contentColor，使「课表」激活态与其余三页一致使用品牌主色。
+        contentColor = if (hasWallpaper) customTextColor else null,
         onNavBarHiddenChange = { hidden -> isNavBarHidden = hidden },
         modifier = Modifier.fillMaxSize()
     ) { innerPadding ->

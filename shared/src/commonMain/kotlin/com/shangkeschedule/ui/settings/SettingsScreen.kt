@@ -175,7 +175,6 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .widthIn(max = SettingsPageMaxWidth)
-                            .padding(top = appSpacing().pageTop)
                     ) {
                         AppSettingsUserRow(
                             name = profileName,
