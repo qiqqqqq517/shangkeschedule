@@ -2,6 +2,7 @@ package com.shangkeschedule.ui.settings.appearance
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shangkeschedule.data.model.RefreshRateMode
+import com.shangkeschedule.ui.components.AppSectionHeader
 import com.shangkeschedule.ui.components.AppTopAppBar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -120,13 +121,7 @@ fun AnimationSettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = appSpacing().sectionTitleGap / 2), color = appColors().divider, thickness = 0.5.dp)
 
             // 屏幕刷新率（v3.56.0）：自动 = 交还系统自适应（解除钉定）；手动可固定 120/90/60
-            Text(
-                text = stringResource(Res.string.refresh_rate_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = appType().emphasisWeight,
-                modifier = Modifier.padding(start = 4.dp)
-            )
+            AppSectionHeader(stringResource(Res.string.refresh_rate_title))
             Text(
                 text = stringResource(Res.string.refresh_rate_desc),
                 style = MaterialTheme.typography.bodySmall,
@@ -143,13 +138,7 @@ fun AnimationSettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = appSpacing().sectionTitleGap / 2), color = appColors().divider, thickness = 0.5.dp)
 
             // 1) 动效风格
-            Text(
-                text = stringResource(Res.string.anim_section_style),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = appType().emphasisWeight,
-                modifier = Modifier.padding(start = 4.dp)
-            )
+            AppSectionHeader(stringResource(Res.string.anim_section_style))
             Text(
                 text = stringResource(Res.string.anim_section_style_desc),
                 style = MaterialTheme.typography.bodySmall,
@@ -167,13 +156,7 @@ fun AnimationSettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = appSpacing().sectionTitleGap / 2), color = appColors().divider, thickness = 0.5.dp)
 
             // 2) 动效速度（v3.44.0）：统一缩放全部毫秒级时长——倍率越高越快
-            Text(
-                text = stringResource(Res.string.anim_section_speed),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = appType().emphasisWeight,
-                modifier = Modifier.padding(start = 4.dp)
-            )
+            AppSectionHeader(stringResource(Res.string.anim_section_speed))
             Text(
                 text = stringResource(Res.string.anim_section_speed_desc),
                 style = MaterialTheme.typography.bodySmall,
@@ -190,13 +173,7 @@ fun AnimationSettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = appSpacing().sectionTitleGap / 2), color = appColors().divider, thickness = 0.5.dp)
 
             // 3) 动画分组
-            Text(
-                text = stringResource(Res.string.anim_section_groups),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = appType().emphasisWeight,
-                modifier = Modifier.padding(start = 4.dp)
-            )
+            AppSectionHeader(stringResource(Res.string.anim_section_groups))
             Text(
                 text = stringResource(Res.string.anim_section_groups_desc),
                 style = MaterialTheme.typography.bodySmall,

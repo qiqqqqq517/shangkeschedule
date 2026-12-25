@@ -94,8 +94,6 @@ import org.jetbrains.compose.resources.vectorResource
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.check_24px
 
-private const val DIALOG_DISABLED_CONTAINER_ALPHA = 0.45f
-private const val DIALOG_DISABLED_CONTENT_ALPHA = 0.72f
 private const val SWITCH_UNCHECKED_TRACK_ALPHA = 0.22f
 private const val SWITCH_UNCHECKED_BORDER_ALPHA = 0.28f
 
@@ -759,8 +757,8 @@ fun AppDialogActions(
             colors = ButtonDefaults.buttonColors(
                 containerColor = containerColor,
                 contentColor = contentColor,
-                disabledContainerColor = containerColor.copy(alpha = DIALOG_DISABLED_CONTAINER_ALPHA),
-                disabledContentColor = contentColor.copy(alpha = DIALOG_DISABLED_CONTENT_ALPHA)
+                disabledContainerColor = tokens.inputBg,
+                disabledContentColor = tokens.textSecondary
             )
         ) {
             Text(confirmText, fontWeight = appType().emphasisWeight)

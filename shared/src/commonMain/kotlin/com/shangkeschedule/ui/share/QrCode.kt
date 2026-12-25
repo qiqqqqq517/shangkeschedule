@@ -14,7 +14,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.shangkeschedule.ui.theme.appColors
 import qrcode.raw.ErrorCorrectionLevel
 import qrcode.raw.QRCodeProcessor
 
@@ -81,7 +80,9 @@ internal fun QrCodePanel(
     sideLength: Dp,
     modifier: Modifier = Modifier
 ) {
-    val moduleColor = appColors().textPrimary
+    // 功能色（豁免声明）：二维码物理扫描规范强制纯白静区底配纯黑模块，
+    // 不能随深色主题 textPrimary 变白，否则深色模式下全白不可扫。
+    val moduleColor = Color.Black
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))

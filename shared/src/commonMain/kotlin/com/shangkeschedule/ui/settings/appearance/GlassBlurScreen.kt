@@ -1,6 +1,7 @@
 package com.shangkeschedule.ui.settings.appearance
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shangkeschedule.ui.components.AppSectionHeader
 import com.shangkeschedule.ui.components.AppTopAppBar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -226,13 +227,7 @@ fun GlassBlurScreen(
 
             // ============ v3.47.0 液态折射（复刻 Kyant/backdrop 的边缘折射光学）============
             // 与上面的「模糊强度」是两个独立维度：模糊决定雾度，这里决定边缘透镜层。
-            Text(
-                text = stringResource(Res.string.glass_refraction_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = appType().emphasisWeight,
-                modifier = Modifier.padding(start = 4.dp)
-            )
+            AppSectionHeader(stringResource(Res.string.glass_refraction_title))
             Text(
                 text = stringResource(Res.string.glass_refraction_desc),
                 style = MaterialTheme.typography.bodySmall,
