@@ -55,6 +55,8 @@ private val LOCATION_BREAK_BEFORE_REGEX = Regex("([（(])")
 private val LOCATION_HAS_DELIM_REGEX = Regex("[\\-（(）)]")
 private const val SHORT_LOCATION_NO_BREAK_LEN = 5
 private const val NARROW_LOCATION_LETTER_SPACING_EM = -0.03f
+private const val NARROW_SHORT_LOCATION_LETTER_SPACING_EM = -0.05f
+private const val NARROW_SHORT_LOCATION_SCALE = 0.88f
 private const val NARROW_LOCATION_MAX_WIDTH_DP = 74f
 private const val ULTRA_NARROW_CONTENT_WIDTH_DP = 34f
 private const val ULTRA_NARROW_MIN_SCALE = 0.72f
@@ -474,18 +476,25 @@ private fun CourseLocationText(
             .replace(LOCATION_BREAK_AFTER_REGEX, "$1\u200B")
             .replace(LOCATION_BREAK_BEFORE_REGEX, "\u200B$1")
     }
-    val locationLetterSpacing = if (maxWidth.value < NARROW_LOCATION_MAX_WIDTH_DP) {
-        NARROW_LOCATION_LETTER_SPACING_EM.em
+    val isNarrowBlock = maxWidth.value < NARROW_LOCATION_MAX_WIDTH_DP
+    val locationLetterSpacing = when {
+        isShortPlainLocation && isNarrowBlock -> NARROW_SHORT_LOCATION_LETTER_SPACING_EM.em
+        isNarrowBlock -> NARROW_LOCATION_LETTER_SPACING_EM.em
+        else -> 0.em
+    }
+    val effectiveFontSize = if (isShortPlainLocation && isNarrowBlock) {
+        fontSize * NARROW_SHORT_LOCATION_SCALE
     } else {
-        0.em
+        fontSize
     }
     Text(
         text = "$prefix$breakablePosition",
-        fontSize = fontSize,
+        fontSize = effectiveFontSize,
         color = color,
         textAlign = textAlign,
         overflow = TextOverflow.Ellipsis,
-        maxLines = 2,
+        softWrap = !isShortPlainLocation,
+        maxLines = if (isShortPlainLocation) 1 else 2,
         style = TextStyle(lineHeight = 1.1.em, letterSpacing = locationLetterSpacing)
     )
 }

@@ -96,6 +96,8 @@ import shangkeschedule.shared.generated.resources.check_24px
 
 private const val DIALOG_DISABLED_CONTAINER_ALPHA = 0.45f
 private const val DIALOG_DISABLED_CONTENT_ALPHA = 0.72f
+private const val SWITCH_UNCHECKED_TRACK_ALPHA = 0.22f
+private const val SWITCH_UNCHECKED_BORDER_ALPHA = 0.28f
 
 /**
  * 风格基线通用组件（v2 规范 §2 / §4）。
@@ -284,15 +286,13 @@ fun AppSwitch(
     // 松雾圆角：M3 开关轨道本身是全高胶囊，这里只把外层按 appShapes().capsule 收敛，
     // 使左右端与松雾整体圆角阶梯一致。
     val checkedTrack = if (switchLook.trackAlpha >= 1f) {
-        tokens.success
+        tokens.primary
     } else {
-        tokens.success.copy(alpha = switchLook.trackAlpha)
+        tokens.primary.copy(alpha = switchLook.trackAlpha)
     }
-    val uncheckedTrack = if (switchLook.uncheckedAlpha >= 1f) {
-        tokens.inputBg
-    } else {
-        tokens.inputBg.copy(alpha = switchLook.uncheckedAlpha)
-    }
+    val uncheckedTrack = tokens.textSecondary.copy(
+        alpha = SWITCH_UNCHECKED_TRACK_ALPHA * switchLook.uncheckedAlpha
+    )
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -303,13 +303,13 @@ fun AppSwitch(
         },
         enabled = enabled,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = Color.White,
+            checkedThumbColor = tokens.textOnPrimary,
             checkedTrackColor = checkedTrack,
             checkedBorderColor = Color.Transparent,
             checkedIconColor = checkedTrack,
             uncheckedThumbColor = Color.White,
             uncheckedTrackColor = uncheckedTrack,
-            uncheckedBorderColor = Color.Transparent,
+            uncheckedBorderColor = tokens.outline.copy(alpha = SWITCH_UNCHECKED_BORDER_ALPHA),
             uncheckedIconColor = uncheckedTrack
         )
     )
@@ -753,7 +753,7 @@ fun AppDialogActions(
             onClick = onConfirm,
             enabled = confirmEnabled,
             modifier = Modifier
-                .then(if (dismissText != null && onDismiss != null) Modifier.weight(1f) else Modifier)
+                .weight(1f)
                 .heightIn(min = appSpacing().touchMin),
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(

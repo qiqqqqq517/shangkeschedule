@@ -10,18 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shangkeschedule.data.db.main.TimeSlot
 import com.shangkeschedule.data.model.DualColor
@@ -31,7 +28,6 @@ import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
-import com.shangkeschedule.ui.theme.appType
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -91,35 +87,47 @@ fun CourseSchemeCard(
 
             // 右侧内容区
             Column(modifier = Modifier.padding(horizontal = appSpacing().cardInner, vertical = appSpacing().cardInner).weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(vectorResource(Res.drawable.person_24px), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                    TextField(
-                        value = scheme.teacher,
-                        onValueChange = onTeacherChange,
-                        placeholder = { Text(stringResource(Res.string.label_teacher)) },
-                        modifier = Modifier.weight(1f),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent
-                        ),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = appType().emphasisWeight)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(Res.string.label_custom_time),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = appColors().textSecondary
                     )
-
-                    Text(stringResource(Res.string.label_custom_time), style = MaterialTheme.typography.labelSmall)
+                    Spacer(modifier = Modifier.width(appSpacing().listGap))
                     com.shangkeschedule.ui.components.AppSwitch(
                         checked = scheme.isCustomTime,
                         onCheckedChange = onToggleCustomTime
                     )
-
+                    Spacer(modifier = Modifier.weight(1f))
                     if (showRemoveButton) {
                         IconButton(onClick = onRemoveClick) {
                             Icon(vectorResource(Res.drawable.delete_24px), null, tint = appColors().danger)
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(appSpacing().listGap))
+
+                // 教师输入（独立全宽行，与地点/备注等宽对齐）
+                AppTextField(
+                    value = scheme.teacher,
+                    onValueChange = onTeacherChange,
+                    placeholder = stringResource(Res.string.label_teacher),
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = {
+                        Icon(
+                            vectorResource(Res.drawable.person_24px),
+                            contentDescription = null,
+                            modifier = Modifier.size(appIconSize().small)
+                        )
+                    },
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(appSpacing().listGap))
 
                 // 地点输入（统一柔和填充输入框）
                 AppTextField(

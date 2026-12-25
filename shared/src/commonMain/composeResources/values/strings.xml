@@ -1213,7 +1213,7 @@
     <string name="gpa_scale_4">4.0 制</string>
     <string name="gpa_scale_5">5.0 制</string>
     <string name="gpa_scale_linear5">线性 5.0 制</string>
-    <string name="grade_empty_desc">点右下角「添加成绩」手动录入，或点右上角「⋮」从教务导入 / 粘贴成绩页文本</string>
+    <string name="grade_empty_desc">点击下方「添加成绩」或右下角「+」手动录入，或点右上角「⋮」从教务导入 / 粘贴成绩页文本</string>
     <string name="grade_action_add">添加成绩</string>
     <string name="grade_action_paste">粘贴导入</string>
     <string name="grade_action_import">从教务导入</string>
@@ -1519,8 +1519,8 @@
     <string name="tivm_error_share_code_invalid">分享串不完整或已损坏，请重新复制</string>
     <!-- G2 状态栏胶囊能力探测（v4.66.0） -->
     <string name="item_live_update_capability">实况通知胶囊</string>
-    <string name="desc_live_update_capability_supported">本机系统支持实况更新：常驻通知会同时在状态栏显示为胶囊</string>
-    <string name="desc_live_update_capability_unsupported">本机系统需 Android 16 及以上才支持胶囊，常驻通知仍会正常显示</string>
+    <string name="desc_live_update_capability_supported">本机系统支持实况更新：常驻通知会同时在状态栏显示为胶囊。</string>
+    <string name="desc_live_update_capability_unsupported">本机系统需 Android 16 及以上才支持胶囊，常驻通知仍会正常显示。</string>
     <string name="desc_live_update_capability_vendor">小米「超级岛」由系统按通知自行呈现，应用侧无公开接入接口</string>
     <!-- K4 检查更新（v4.66.0）：版本源 = 官网静态 version.json，网盘只做下载落点，只在点击时请求一次 -->
     <string name="item_check_update">检查更新</string>

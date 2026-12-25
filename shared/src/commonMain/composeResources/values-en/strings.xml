@@ -1212,7 +1212,7 @@
     <string name="gpa_scale_4">4.0 scale</string>
     <string name="gpa_scale_5">5.0 scale</string>
     <string name="gpa_scale_linear5">Linear 5.0</string>
-    <string name="grade_empty_desc">Tap "Add grade" at the bottom right to enter one, or the "⋮" menu at the top right to import from your academic system or paste grade text</string>
+    <string name="grade_empty_desc">Tap "Add grade" below or "+" at the bottom right to enter one, or the "⋮" menu at the top right to import from your academic system or paste grade text</string>
     <string name="grade_action_add">Add grade</string>
     <string name="grade_action_paste">Paste import</string>
     <string name="grade_action_import">Import from system</string>
@@ -1515,8 +1515,8 @@
     <string name="tivm_error_share_code_invalid">The share code is incomplete or damaged — please copy it again</string>
     <!-- G2 status-bar chip capability probe (v4.66.0) -->
     <string name="item_live_update_capability">Live update chip</string>
-    <string name="desc_live_update_capability_supported">Supported on this device: the persistent notification also shows as a status-bar chip</string>
-    <string name="desc_live_update_capability_unsupported">This device needs Android 16 or newer for the chip; the persistent notification still shows normally</string>
+    <string name="desc_live_update_capability_supported">Supported on this device: the persistent notification also shows as a status-bar chip.</string>
+    <string name="desc_live_update_capability_unsupported">This device needs Android 16 or newer for the chip; the persistent notification still shows normally.</string>
     <string name="desc_live_update_capability_vendor">Xiaomi\'s Super Island is rendered by the system from the notification; apps have no public API for it</string>
     <!-- K4 update check (v4.66.0): version source = static version.json on our website; the drive link is only a download target; one request per tap -->
     <string name="item_check_update">Check for updates</string>
