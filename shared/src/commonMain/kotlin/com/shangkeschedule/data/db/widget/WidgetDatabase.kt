@@ -9,9 +9,9 @@ import com.shangkeschedule.data.di.AppStorage
 @Database(
     entities = [WidgetCourse::class, WidgetAppSettings::class],
     // v3 → v4：WidgetAppSettings 新增 snapshotVersion（快照版本戳）。
-    // 该库是纯派生缓存且启用 destructive migration，清库后的重建正是该字段要自愈的场景，
-    // 故不提供迁移 —— 见 WidgetAppSettings.snapshotVersion 的 KDoc。
-    version = 4,
+    // v4 → v5：widget_courses 增加 (date, startTime) 复合索引，加速区间查询与排序。
+    // 该库是纯派生缓存且启用 destructive migration，升级重建后由同步器自动回填。
+    version = 5,
     exportSchema = false
 )
 @ConstructedBy(WidgetDatabaseConstructor::class)

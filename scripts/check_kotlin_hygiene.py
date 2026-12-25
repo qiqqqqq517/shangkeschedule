@@ -10,6 +10,7 @@ SRC_DIRS = (
     "desktopApp/src/main/kotlin",
     "shared/src/commonMain/kotlin",
     "shared/src/androidMain/kotlin",
+    "shared/src/iosMain/kotlin",
     "shared/src/jvmMain/kotlin",
     "shared/src/jvmCommonMain/kotlin",
 )

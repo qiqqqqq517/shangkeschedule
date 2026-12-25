@@ -103,6 +103,16 @@ class CheckKotlinHygieneTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("超过上限 1000", errors[0])
 
+    def test_ios_main_is_scanned(self):
+        self.write_kt(
+            "shared/src/iosMain/kotlin/com/shangkeschedule/IosBad.kt",
+            "private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)\n",
+        )
+        checked, errors = hygiene.check_repo(self.root)
+        self.assertEqual(checked, 1)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("IosBad.kt", errors[0])
+
 
 if __name__ == "__main__":
     unittest.main()

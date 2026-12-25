@@ -1,13 +1,17 @@
 package com.shangkeschedule.data.db.widget
 
 import androidx.room3.Entity
+import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
 /**
  * Room 实体类，专为桌面 Widget 设计的课程数据表。
  * 此表只包含 Widget 显示所需的最精简信息，数据由主数据库同步器预处理。
  */
-@Entity(tableName = "widget_courses")
+@Entity(
+    tableName = "widget_courses",
+    indices = [Index(value = ["date", "startTime"])]
+)
 data class WidgetCourse(
     @PrimaryKey
     val id: String, // 课程的唯一标识符

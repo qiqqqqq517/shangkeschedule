@@ -20,6 +20,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
 import org.jetbrains.compose.resources.getString
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.backup_err_corrupted
@@ -97,7 +98,9 @@ internal class BackupCourseAndStyleChannel(
 
             val envelope = try {
                 CourseImportExport.cbor.decodeFromByteArray(TotalAppBackupEnvelope.serializer(), cborBytes)
-            } catch (_: Exception) {
+            } catch (_: SerializationException) {
+                return@withContext Result.failure(IllegalStateException(getString(Res.string.backup_err_corrupted)))
+            } catch (_: IllegalArgumentException) {
                 return@withContext Result.failure(IllegalStateException(getString(Res.string.backup_err_corrupted)))
             }
 
@@ -221,7 +224,9 @@ internal class BackupCourseAndStyleChannel(
 
             val envelope = try {
                 CourseImportExport.cbor.decodeFromByteArray(StyleBackupEnvelope.serializer(), styleBytes)
-            } catch (_: Exception) {
+            } catch (_: SerializationException) {
+                return@withContext Result.failure(IllegalStateException(getString(Res.string.backup_err_corrupted)))
+            } catch (_: IllegalArgumentException) {
                 return@withContext Result.failure(IllegalStateException(getString(Res.string.backup_err_corrupted)))
             }
 

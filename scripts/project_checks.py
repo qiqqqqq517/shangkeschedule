@@ -59,6 +59,7 @@ def affected(path):
         "desktopApp/src/main/kotlin/",
         "shared/src/commonMain/kotlin/",
         "shared/src/androidMain/kotlin/",
+        "shared/src/iosMain/kotlin/",
         "shared/src/jvmMain/kotlin/",
         "shared/src/jvmCommonMain/kotlin/",
     )) and path.endswith(".kt"):

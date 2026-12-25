@@ -201,6 +201,12 @@ class ProjectChecksTest(unittest.TestCase):
         self.stage("scripts/example.py", "def broken(\n")
         self.assertNotEqual(self.run_checks("--staged").returncode, 0)
 
+    def test_ios_main_kotlin_triggers_kotlin_check(self):
+        self.stage("shared/src/iosMain/kotlin/com/shangkeschedule/IosSample.kt", "val x = 1\n")
+        result = self.run_checks("--staged", "--plan", "--json")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('"kotlin"', result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -158,7 +158,7 @@ class WidgetRepository(
             val calculatedWeek = diffWeeks + 1
 
             if (calculatedWeek in 1..totalWeeks) calculatedWeek else null
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
             AppLog.e(TAG, "解析学期起始日期失败", e)
             null
         }

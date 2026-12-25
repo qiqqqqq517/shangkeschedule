@@ -721,7 +721,7 @@ class CourseConversionRepository(
         val courseConfig = appSettingsRepository.getCourseConfigOnce(tableId)
         val schedule = timeSlotRepository.getScheduleOnce(tableId, courseConfig)
         val semesterStartDate = courseConfig?.semesterStartDate?.let {
-            try { LocalDate.parse(it) } catch (_: Exception) { null }
+            try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
         }
 
         if (semesterStartDate == null || courseConfig.semesterTotalWeeks <= 0) {
@@ -754,7 +754,7 @@ class CourseConversionRepository(
         val schedule = timeSlotRepository.getScheduleOnce(currentTableId, courseConfig)
 
         val semesterStartDate = courseConfig?.semesterStartDate?.let {
-            try { LocalDate.parse(it) } catch (_: Exception) { null }
+            try { LocalDate.parse(it) } catch (_: IllegalArgumentException) { null }
         } ?: return false
 
         if (courseConfig.semesterTotalWeeks <= 0 || courses.isEmpty()) {

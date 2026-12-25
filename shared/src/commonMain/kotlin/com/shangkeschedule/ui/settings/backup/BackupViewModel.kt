@@ -29,6 +29,7 @@ import kotlinx.serialization.json.Json
 import okio.BufferedSink
 import okio.BufferedSource
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.SYSTEM
@@ -482,7 +483,7 @@ class BackupViewModel(
         } finally {
             try {
                 FileSystem.SYSTEM.delete(tempZipPath)
-            } catch (cleanupError: Exception) {
+            } catch (cleanupError: IOException) {
                 AppLog.w(TAG, "删除临时备份文件失败", cleanupError)
             }
         }
@@ -531,7 +532,7 @@ class BackupViewModel(
         } finally {
             try {
                 FileSystem.SYSTEM.delete(tempZipPath)
-            } catch (cleanupError: Exception) {
+            } catch (cleanupError: IOException) {
                 AppLog.w(TAG, "删除临时备份文件失败", cleanupError)
             }
         }

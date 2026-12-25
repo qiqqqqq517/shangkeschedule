@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import org.koin.core.annotation.Named
@@ -67,7 +68,7 @@ class CourseNoteRepository(
             val target = notesDir / "${Uuid.random()}.jpg"
             try {
                 fileSystem.write(target) { write(bytes) }
-            } catch (e: Exception) {
+            } catch (e: IOException) {
                 runCatching { fileSystem.delete(target) }
                 throw e
             }
@@ -127,7 +128,7 @@ class CourseNoteRepository(
                 val target = filesDir / "avatar_${Uuid.random()}.jpg"
                 try {
                     fileSystem.write(target) { write(bytes) }
-                } catch (e: Exception) {
+                } catch (e: IOException) {
                     runCatching { fileSystem.delete(target) }
                     throw e
                 }
