@@ -39,12 +39,10 @@ import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appFloating
 import com.shangkeschedule.ui.theme.FloatingSurfaceStyle
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.claudeGroupBg
-import com.shangkeschedule.ui.theme.claudeGroupBorder
 import com.shangkeschedule.ui.theme.LiquidGlass
-import com.shangkeschedule.ui.theme.softFeatherRim
-import com.shangkeschedule.ui.theme.softGlow
-import com.shangkeschedule.ui.theme.softShadow
+import com.shangkeschedule.ui.theme.mistFeatherRim
+import com.shangkeschedule.ui.theme.mistGlow
+import com.shangkeschedule.ui.theme.mistShadow
 import com.shangkeschedule.ui.glass.GlassBackdrop
 import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.stringResource
@@ -93,8 +91,8 @@ fun FloatingCourseBar(
     ) {
         floatingCourse?.let { cw ->
             // A1/V2 第二批（v3.69.0）：三种表面语言 + 文字色口径收口为角色 token
-            // （原为 isClaude / isSoft 两个身份布尔）。
-            // 书卷：不透明分组底 + 实色描边；通透（iOS 26）：与底栏胶囊同源的 Liquid Glass；
+            // 。
+            // 墨卷：不透明分组底 + 实色描边；冰川：与底栏胶囊同源的 Liquid Glass；
             // 柔绘：薄涂主色淡底 + 软模糊投影 + 漫射柔光 + 羽化描边（无实色描边、无锐利硬边缘）
             val floating = appFloating()
             val surfaceModifier = when (floating.surface) {
@@ -107,23 +105,23 @@ fun FloatingCourseBar(
                         spotColor = appColors().shadow
                     )
                     .clip(CircleShape)
-                    .background(claudeGroupBg())
-                    .border(0.5.dp, claudeGroupBorder(), CircleShape)
+                    .background(appColors().cardBg)
+                    .border(0.75.dp, appColors().divider, CircleShape)
                 FloatingSurfaceStyle.SOFT_FEATHER -> Modifier
-                    .softShadow(shape = CircleShape, elevation = 10.dp)
+                    .mistShadow(shape = CircleShape, elevation = 10.dp)
                     .clip(CircleShape)
                     .background(appColors().cardBg)
-                    .softGlow(CircleShape)
-                    .softFeatherRim(CircleShape)
+                    .mistGlow(CircleShape)
+                    .mistFeatherRim(CircleShape)
                 FloatingSurfaceStyle.GLASS_UNDERLAY -> Modifier
-                    // 通透（iOS 26）：玻璃底由下方 LiquidGlass 下垫层承担，Row 本体保持透明
+                    // 冰川：玻璃底由下方 LiquidGlass 下垫层承担，Row 本体保持透明
             }
             // 柔绘：悬浮条是页面内的卡片件，文字色回落到语义色（与书卷同口径）；
             // 柔绘低对比配色下，自定义 contentColor（壁纸模式）不保证在薄涂底上的可读性。
             val titleColor = if (floating.contentFallbackToSemantic) appColors().textPrimary else contentColor
             val accentColor = if (floating.contentFallbackToSemantic) appColors().primary else contentColor
             Box {
-                // 通透（iOS 26）：Liquid Glass 下垫层（效果经背板子节点的 UI 树 graphicsLayer 应用）
+                // 冰川：Liquid Glass 下垫层（效果经背板子节点的 UI 树 graphicsLayer 应用）
                 if (floating.surface == FloatingSurfaceStyle.GLASS_UNDERLAY) {
                     LiquidGlass(
                         modifier = Modifier.matchParentSize(),

@@ -175,25 +175,14 @@ private fun containerColorOrBlack(containerColor: Color, isTransparent: Boolean)
     if (isTransparent) Color.Black else containerColor
 
 /**
- * iOS 26 Liquid Glass **描边环**（轻量玻璃，用于不透明卡片）。
+ * 冰川琉璃描边环（轻量玻璃，用于不透明卡片）。
  *
  * 与 [LiquidGlass] 的分工：
- * - [LiquidGlass] 是**悬浮层**玻璃（圆钮 / 挂起条 / FAB）：带背景折射模糊、
- *   多层 tint，必须叠在可滚动内容之上才有意义；
- * - [iosGlassRim] 是**不透明卡片**的玻璃感描边：卡片本身是实底（分组列表里的白卡必须
- *   保证文字对比度，不能真的半透明），但 iOS 26 的白卡并不是纯平面——它在顶边有一道
- *   镜面高光、底边有一道极淡的反射暗边，四角还有一圈更亮的「玻璃厚度」内描边。
- *
- * 三层，全部在形状内侧（调用前应先 clip）：
- * 1. 顶边高光带（垂直渐变，仅上部 38%）—— 光线从上方打到玻璃上沿；
- * 2. 底边反射暗带（仅下部 22%）—— 玻璃下沿把环境光反射成一层深色；
- * 3. 内描边环（1dp 亮线）—— 玻璃的边缘厚度。
- *
- * 深浅模式力度不同：浅色卡在白底上需要更明显的高光才有「玻璃」感，
- * 深色卡（#1C1C1E）在纯黑页面上只需极淡的白线即可立形。
+ * - [LiquidGlass] 是悬浮层玻璃（圆钮 / 挂起条 / FAB）：带背景折射模糊、多层 tint；
+ * - [glacierGlassRim] 是不透明卡片的玻璃感描边：顶边镜面高光 + 底边极淡反射暗边 + 内描边环。
  */
 @Composable
-fun Modifier.iosGlassRim(
+fun Modifier.glacierGlassRim(
     shape: Shape,
     enabled: Boolean = true
 ): Modifier {

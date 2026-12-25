@@ -82,7 +82,6 @@ import com.shangkeschedule.ui.theme.appBottomSheet
 import com.shangkeschedule.ui.theme.appSectionHeader
 import com.shangkeschedule.ui.theme.appGroupCard
 import com.shangkeschedule.ui.theme.GroupCardStyle
-import com.shangkeschedule.ui.theme.claudeGroupBg
 import com.shangkeschedule.data.model.AppThemePreset
 
 /**
@@ -102,7 +101,7 @@ fun AppSectionHeader(
     modifier: Modifier = Modifier
 ) {
     // A1/V2 第二批（v3.69.0）：三套主题的字重/字距差异收口为角色 token，
-    // 组件不再判断主题身份（原为 if (isClaude) … else if (isSoft) … else …）。
+    // 组件不再判断主题身份（原为 按角色 token 分发）。
     val header = appSectionHeader()
     Text(
         text = text,
@@ -178,9 +177,9 @@ fun AppErrorState(
  *
  * 此前全站加载态都是 M3 默认 [CircularProgressIndicator]——一套 Material 旋转环穿三套主题。
  * 现在按主题语言各给一种：
- * - **柔绘**：三枚柔光圆点依次呼吸（缩放 + 浓度、对称缓动、无锐利边缘）；
- * - **书卷**：单枚墨点缓慢浓淡起伏 + 一圈向外晕开的淡环（零位移、零旋转，静态纸面不"游动"）；
- * - **通透（iOS 26）**：八段环形指示器匀速旋转（对齐 iOS `UIActivityIndicator` 语汇）。
+ * - **松雾**：三枚柔光圆点依次呼吸（缩放 + 浓度、对称缓动、无锐利边缘）；
+ * - **墨卷**：单枚墨点缓慢浓淡起伏 + 一圈向外晕开的淡环（零位移、零旋转，静态纸面不"游动"）；
+ * - **冰川**：八段环形指示器匀速旋转。
  *
  * 关闭「页面入场」分组或开启「减弱动态效果」⇒ 退化为静态形态（不闪动）。
  */
@@ -189,9 +188,9 @@ fun ThemedLoadingIndicator(modifier: Modifier = Modifier) {
     val motion = LocalAppMotion.current
     val animated = motion.isEnabled(AnimationGroup.PAGE_ENTRANCE) && motion.tokens.pulseDurationMs > 0
     when (LocalThemePreset.current) {
-        AppThemePreset.SOFT -> SoftBreathingDots(animated = animated, modifier = modifier)
-        AppThemePreset.CLAUDE -> ClaudeInkDot(animated = animated, modifier = modifier)
-        else -> IosSegmentedSpinner(animated = animated, modifier = modifier)
+        AppThemePreset.MIST -> MistBreathingDots(animated = animated, modifier = modifier)
+        AppThemePreset.INK -> InkBreathDot(animated = animated, modifier = modifier)
+        else -> GlacierSegmentedSpinner(animated = animated, modifier = modifier)
     }
 }
 
@@ -226,9 +225,9 @@ private fun rememberLoopPhase(
     )
 }
 
-/** 柔绘：三枚柔光圆点，依次呼吸（错峰 1/4 周期，对称缓动）。 */
+/** 松雾：三枚柔光圆点，依次呼吸（错峰 1/4 周期，对称缓动）。 */
 @Composable
-private fun SoftBreathingDots(animated: Boolean, modifier: Modifier = Modifier) {
+private fun MistBreathingDots(animated: Boolean, modifier: Modifier = Modifier) {
     val color = appColors().primary
     val period = LocalAppMotion.current.tokens.pulseDurationMs.coerceAtLeast(600)
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -236,7 +235,7 @@ private fun SoftBreathingDots(animated: Boolean, modifier: Modifier = Modifier) 
             val phase = rememberLoopPhase(
                 animated = animated,
                 period = period,
-                label = "softDot$i",
+                label = "mistDot$i",
                 delayMillis = i * (period / 4)
             )
             Box(
@@ -256,12 +255,12 @@ private fun SoftBreathingDots(animated: Boolean, modifier: Modifier = Modifier) 
     }
 }
 
-/** 书卷：单枚墨点浓淡起伏 + 一圈向外晕开的淡环（无位移、无旋转）。 */
+/** 墨卷：单枚墨点浓淡起伏 + 一圈向外晕开的淡环（无位移、无旋转）。 */
 @Composable
-private fun ClaudeInkDot(animated: Boolean, modifier: Modifier = Modifier) {
+private fun InkBreathDot(animated: Boolean, modifier: Modifier = Modifier) {
     val color = appColors().primary
     val period = LocalAppMotion.current.tokens.pulseDurationMs.coerceAtLeast(600)
-    val phase = rememberLoopPhase(animated = animated, period = period, label = "claudeInk")
+    val phase = rememberLoopPhase(animated = animated, period = period, label = "inkBreath")
     Box(modifier = modifier.size(26.dp), contentAlignment = Alignment.Center) {
         // 晕开环：自小而大、同时淡出（「墨在纸上化开」）
         Box(
@@ -290,13 +289,13 @@ private fun ClaudeInkDot(animated: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** 通透（iOS 26）：八段环形指示器匀速旋转（对齐 UIActivityIndicator 语汇）。 */
+/** 冰川：八段环形指示器匀速旋转（对齐 UIActivityIndicator 语汇）。 */
 @Composable
-private fun IosSegmentedSpinner(animated: Boolean, modifier: Modifier = Modifier) {
+private fun GlacierSegmentedSpinner(animated: Boolean, modifier: Modifier = Modifier) {
     val color = appColors().primary
     val period = LocalAppMotion.current.tokens.pulseDurationMs.coerceAtLeast(600)
     val angleState: State<Float>? = if (animated) {
-        rememberInfiniteTransition(label = "iosSpinner").animateFloat(
+        rememberInfiniteTransition(label = "glacierSpinner").animateFloat(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
@@ -417,7 +416,7 @@ fun AppFab(
                         .clip(CircleShape)
                         .clickable(
                             interactionSource = interaction,
-                            // 走主题化按压指示（v3.54.0）：硬编码 ripple 在书卷/通透下会闪出 Material 涟漪
+                            // 走主题化按压指示（v3.54.0）：硬编码 ripple 在墨卷/通透下会闪出 Material 涟漪
                             indication = LocalIndication.current,
                             onClick = onClick
                         )
@@ -577,16 +576,16 @@ fun AppSelectableCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tokens = appColors()
-    // A1/V2 第二批（v3.69.0）：「书卷用暖米分组底 / 其余用卡底」改按「分组卡」角色判定
-    // （原为 LocalThemePreset.current == AppThemePreset.CLAUDE 的身份布尔）。
+    // A1/V2 第二批（v3.69.0）：「墨卷用暖米分组底 / 其余用卡底」改按「分组卡」角色判定
+    // （原为 主题预设相等判断 的身份布尔）。
     val useGroupBg = appGroupCard().style == GroupCardStyle.PAPER_GROUPED
-    // 底色优先级：显式底色 > 选中（主色薄涂） > 书卷暖米分组底 > 卡底；
+    // 底色优先级：显式底色 > 选中（主色薄涂） > 墨卷暖米分组底 > 卡底；
     // 材质 / 边缘 / 选中描边全部交给统一表面渲染入口 appSurface 按主题分派
-    // （柔绘：羽化描边环由 softSurface 内含，此前在此又叠了一遍 → 已收口）。
+    // （松雾：羽化描边环由 mistSurface 内含，此前在此又叠了一遍 → 已收口）。
     val bg = when {
         containerColor != null -> containerColor
         selected -> tokens.primarySoft
-        useGroupBg -> claudeGroupBg()
+        useGroupBg -> appColors().cardBg
         else -> tokens.cardBg
     }
     // 批4（v3.70.5）：选中/取消的底色切换从二值跳变改为渐变，时长读 statusFadeMs
@@ -632,12 +631,12 @@ fun AppGlassBottomSheet(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tokens = appColors()
-    // A1/V2 第二批（v3.69.0）：柔绘的遮罩/模糊/噪点/涂色四处参数差异收口为角色 token
-    // （原为 LocalIsSoftTheme.current + 四处 if (isSoft)）。
+    // A1/V2 第二批（v3.69.0）：松雾的遮罩/模糊/噪点/涂色四处参数差异收口为角色 token
+    // （原为 布尔主题开关 + 四处 if (isSoft)）。
     val sheetLook = appBottomSheet()
     // v3.43.0（《交互动效审查》P0-2）：面板动效接入全局令牌并纳入「底部面板」分组。
     // M3 ModalBottomSheet 的内部 spec 不可配，故在 sheet surface 的 modifier 上叠一层
-    // 主题化淡入 + 自下微移（书卷 24dp 滑入，柔绘 / 通透 0dp 纯淡入）——与 M3 自身的升起
+    // 主题化淡入 + 自下微移（墨卷 24dp 滑入，松雾 / 通透 0dp 纯淡入）——与 M3 自身的升起
     // 动画叠加而非替代，且只做绘制变换、不新增布局层级，几何安全。
     val motion = LocalAppMotion.current
     val sheetTokens = motion.tokens
@@ -654,8 +653,8 @@ fun AppGlassBottomSheet(
         alpha = sheetFactor
         translationY = sheetTokens.sheetSlideDp.toPx() * (1f - sheetFactor)
     }
-    // 柔绘：薄涂面板 —— 遮罩更浅（26% vs M3 默认 32%）、背板模糊更弱、涂色更实（0.90 vs 0.86），
-    // 拖拽把手颜色由 outlineVariant 角色自动变为柔绘淡边，无需单独改写
+    // 松雾：薄涂面板 —— 遮罩更浅（26% vs M3 默认 32%）、背板模糊更弱、涂色更实（0.90 vs 0.86），
+    // 拖拽把手颜色由 outlineVariant 角色自动变为松雾淡边，无需单独改写
     val scrim = sheetLook.scrimAlpha?.let { Color.Black.copy(alpha = it) } ?: BottomSheetDefaults.ScrimColor
     if (hazeState == null) {
         ModalBottomSheet(

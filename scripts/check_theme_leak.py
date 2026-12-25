@@ -43,12 +43,12 @@ THEME_DIR = UI_DIR / "theme"
 
 # A 类：主题**分支**（真违规，验收指标要求为 0）
 FORBIDDEN_BRANCH = [
-    ("LocalIsSoftTheme", "柔绘专用布尔开关"),
-    ("LocalIsGlobalSoftTheme", "柔绘专用布尔开关（全局）"),
-    ("isClaudePreset", "书卷专用布尔分支"),
-    ("isIosPreset", "通透专用布尔分支"),
-    ("isSoftPreset", "柔绘专用布尔分支"),
-    ("softMaterial", "把主题身份当参数往下传"),
+    ("LocalIsMistTheme", "松雾专用布尔开关"),
+    ("LocalIsGlobalMistTheme", "松雾专用布尔开关（全局）"),
+    ("isInkPreset", "墨卷专用布尔分支"),
+    ("isGlacierPreset", "冰川专用布尔分支"),
+    ("isMistPreset", "松雾专用布尔分支"),
+    ("mistMaterial", "把主题身份当参数往下传"),
     ("LocalThemePreset.current ==", "按主题身份做相等判断"),
     ("LocalThemePreset.current !=", "按主题身份做不等判断"),
 ]
@@ -69,7 +69,7 @@ COMMENT_PREFIXES = ("//", "*", "/*", "*/")
 #
 #   1. 结构差异 —— 三主题各自**不同的 Composable 实现**（不是同一组件的参数差异），
 #      token 只能表达「值」，表达不了「换一个组件」。例：加载指示器（呼吸点/墨点/分段环）、
-#      今日页皮肤（SoftTodaySkin / Ios26TodaySkin / ClaudeTodaySkin）。
+#      今日页皮肤（MistTodaySkin / GlacierTodaySkin / InkTodaySkin）。
 #   2. 取数据 —— 读 preset.labelRes 取主题**名称文案**，是数据而非外观分支。
 #   3. 算法参数 —— 色块解析需 preset 决定「条带 / 实底」策略（CourseBlockColorUtil）。
 #   4. 枚举遍历 / 数据模型 —— 遍历 AppThemePreset.entries 供用户**选择**主题；
@@ -81,11 +81,11 @@ COMMENT_PREFIXES = ("//", "*", "/*", "*/")
 IDENTITY_REVIEWED = {
     # 1) 结构差异：三主题不同 Composable 实现
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", "ThemedLoadingIndicator", "LocalThemePreset", "when (LocalThemePreset.current) {"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", "ThemedLoadingIndicator", "AppThemePreset.", "AppThemePreset.SOFT -> SoftBreathingDots(animated = animated, modifier = modifier)"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", "ThemedLoadingIndicator", "AppThemePreset.", "AppThemePreset.CLAUDE -> ClaudeInkDot(animated = animated, modifier = modifier)"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.SOFT -> SoftTodaySkin"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.IOS -> Ios26TodaySkin"): 1,
-    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.CLAUDE -> ClaudeTodaySkin"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", "ThemedLoadingIndicator", "AppThemePreset.", "AppThemePreset.MIST -> MistBreathingDots(animated = animated, modifier = modifier)"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/components/AppBasicComponents.kt", "ThemedLoadingIndicator", "AppThemePreset.", "AppThemePreset.INK -> InkBreathDot(animated = animated, modifier = modifier)"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.MIST -> MistTodaySkin"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.GLACIER -> GlacierTodaySkin"): 1,
+    ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/today/TodayScheduleScreen.kt", "TodayContent", "AppThemePreset.", "AppThemePreset.INK -> InkTodaySkin"): 1,
     # 2) 取数据：主题名称文案
     ("shared/src/commonMain/kotlin/com/shangkeschedule/ui/feedback/FeedbackScreen.kt", "FeedbackScreen", "LocalThemePreset", "val themeLabel = stringResource(LocalThemePreset.current.labelRes)"): 1,
     # 3) 算法参数：已全部收口为 AppCourseBlockTokens.palette，无需 IDENTITY_REVIEWED 豁免
@@ -247,15 +247,11 @@ def c1_theme_leak():
 
 # ---------------------------------------------------------------- C2 色调映射单射性
 
-# 映射函数形态（2026-10-13 修复）：代码已从「扩展函数返回色调枚举」
-# （\`fun SettingsEntryTone.toClaudeTone(): ClaudeCellTone = when (this) { ... }\`）重构为
-# 「按主题取色对」（\`fun claudeSettingsToneColors(tone: SettingsEntryTone): SettingsToneColors { ... }\`），
-# 而旧正则仍按前者匹配 ⇒ **恒定匹配不到任何函数**，C2 表格为空却被算成「硬指标 0」，
-# 属「空比较被算成通过」（项目纪律 2026-10-05 第 23 轮）。现按真实形态重写。
+# 映射函数形态：按主题取色对函数 `inkLightToneColors` / `inkDarkToneColors` / `mistLightToneFg` /
+# `mistDarkToneFg` / `glacierLightToneFg` / `glacierDarkToneFg` 等（拆分为单 when 以消除复杂度告警）。
 TONE_FN_RE = re.compile(
-    r"fun\s+(?P<fn>\w*[Tt]one\w*)\s*\(\s*\w+\s*:\s*(?P<enum>\w+)\s*\)\s*:\s*\w+\s*\{",
+    r"fun\s+(?P<fn>\w*(?:ToneColors|ToneFg))\s*\(\s*\w+\s*:\s*(?P<enum>\w+)\s*\)\s*:\s*\w+\s*=\s*when\s*\(\s*tone\s*\)\s*\{",
 )
-WHEN_TONE_RE = re.compile(r"when\s*\(\s*tone\s*\)\s*\{")
 ROLE_PAIR_RE = re.compile(
     r"(?P<enum>\w+)\.(?P<role>\w+)\s*->\s*(?P<val>[^\n]*)",
 )
@@ -279,10 +275,7 @@ def _brace_body(text: str, open_idx: int) -> str:
 def c2_tone_injectivity():
     """返回 [(文件, 函数[档位], 角色数, 去重外观数, [(角色, 与之撞色的角色, 共用外观)])]
 
-    判据（2026-10-13 重写）：同一主题、同一深浅档内，**两个语义角色不得映射到完全
-    相同的外观**（R3 单射性）。外观 = 映射右侧整段表达式归一化后的文本
-    （如 SettingsToneColors(Color(0xFF34C759), Color.White)）；行尾注释先剥离，
-    否则「同色不同注释」会被误判为不撞色。
+    判据：同一主题、同一深浅档内，两个语义角色不得映射到完全相同的外观。
     """
     results = []
     for path in iter_kt(UI_DIR):
@@ -290,34 +283,28 @@ def c2_tone_injectivity():
         rel = path.relative_to(ROOT).as_posix()
         for m in TONE_FN_RE.finditer(text):
             fn, enum = m.group("fn"), m.group("enum")
-            fbody = _brace_body(text, m.end() - 1)
-            if not fbody:
+            wbody = _brace_body(text, m.end() - 1)
+            if not wbody:
                 continue
-            for wm in WHEN_TONE_RE.finditer(fbody):
-                wbody = _brace_body(fbody, wm.end() - 1)
-                if not wbody:
+            mode = "dark" if "Dark" in fn else "light"
+            pairs = []
+            for pm in ROLE_PAIR_RE.finditer(wbody):
+                if pm.group("enum") != enum:
                     continue
-                # 档位标签：when (tone) 前 40 字符内出现 isDark 即深色档，否则浅色档
-                head = fbody[max(0, wm.start() - 40) : wm.start()]
-                mode = "dark" if "isDark" in head else "light"
-                pairs = []
-                for pm in ROLE_PAIR_RE.finditer(wbody):
-                    if pm.group("enum") != enum:
-                        continue
-                    val = pm.group("val").split("//")[0]
-                    val = " ".join(val.split())
-                    if val:
-                        pairs.append((pm.group("role"), val))
-                if not pairs:
-                    continue
-                used, first, dup = [], {}, []
-                for role, val in pairs:
-                    used.append(val)
-                    if val in first:
-                        dup.append((role, first[val], val))
-                    else:
-                        first[val] = role
-                results.append((rel, f"{fn}[{mode}]", len(used), len(set(used)), dup))
+                val = pm.group("val").split("//")[0]
+                val = " ".join(val.split())
+                if val:
+                    pairs.append((pm.group("role"), val))
+            if not pairs:
+                continue
+            used, first, dup = [], {}, []
+            for role, val in pairs:
+                used.append(val)
+                if val in first:
+                    dup.append((role, first[val], val))
+                else:
+                    first[val] = role
+            results.append((rel, f"{fn}[{mode}]", len(used), len(set(used)), dup))
     return results
 
 
@@ -359,10 +346,10 @@ def _enclosing_fn(text: str, idx: int) -> str:
 def c3_token_explicit():
     """只检查"某主题的完整色彩 token 构造器"，返回 [(文件, 构造函数, 缺失的显式字段)]。
 
-    限定在形如 `iosLightAppColorTokens` / `claudeDarkAppColorTokens` 的函数体内，
+    限定在形如 `glacierLightAppColorTokens` / `inkDarkAppColorTokens` 的函数体内，
     避免把 `data class AppColorTokens(...)` 声明、`copy(...)` 等误判为构造点。
     """
-    target = re.compile(r"fun\s+((?:ios|claude|soft)?(?:Light|Dark)?AppColorTokens)\s*\(")
+    target = re.compile(r"fun\s+((?:glacier|ink|mist)?(?:Light|Dark)?AppColorTokens)\s*\(")
     next_fn = re.compile(r"\n(?:@\w+(?:\([^)]*\))?\s*\n)?(?:internal |private |public )?fun ")
     out, seen = [], set()
     for path in iter_kt(UI_DIR):

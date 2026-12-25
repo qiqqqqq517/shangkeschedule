@@ -47,8 +47,8 @@ import com.shangkeschedule.ui.theme.CourseBlockBorder
 import com.shangkeschedule.ui.theme.CourseBlockPalette
 import com.shangkeschedule.ui.theme.CourseBlockShadow
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.softFeatherRim
-import com.shangkeschedule.ui.theme.softShadow
+import com.shangkeschedule.ui.theme.mistFeatherRim
+import com.shangkeschedule.ui.theme.mistShadow
 
 private val LOCATION_BREAK_AFTER_REGEX = Regex("([@\\-])")
 private val LOCATION_BREAK_BEFORE_REGEX = Regex("([（(])")
@@ -82,30 +82,30 @@ private fun buildPresetRenderSpec(
     style: ScheduleGridStyleComposed
 ): CourseBlockPresetRender {
     // A1/V2 第二批（v3.69.0）：「淡底 + 深色条」取色口径与「软模糊投影」两处身份分支
-    // 收口为课程块角色 token（原为 themePreset == IOS / SOFT 的相等判断）。
+    // 收口为课程块角色 token（原为 主题身份相等判断 的相等判断）。
     val blockLook = appCourseBlock()
     // 云舒（SLEEPY）主题已删除，其专属投影分支不再存在。
-    // 色条口径：通透（iOS 26）与柔绘共用「淡底 + 深色条」；书卷走实色块。
+    // 色条口径：冰川与松雾共用「淡底 + 深色条」；墨卷走实色块。
     val usesStripPalette = blockLook.palette == CourseBlockPalette.STRIP
 
-    // 色条主题与柔绘共用「淡底 + 深色条」取色口径
+    // 色条主题与松雾共用「淡底 + 深色条」取色口径
     val blockBackgroundColor = colors.background
     val stripColor = colors.accent
     val textColor = colors.content
 
     val shape = RoundedCornerShape(style.courseBlockCornerRadius)
-    // 课程块投影：通透（iOS 26）与书卷均不加投影，靠材质与留白分层；
-    // 柔绘改为常驻一层极淡软模糊投影（elevation 6dp）——低对比界面上课程块需要一点"离地感"
+    // 课程块投影：冰川与墨卷均不加投影，靠材质与留白分层；
+    // 松雾改为常驻一层极淡软模糊投影（elevation 6dp）——低对比界面上课程块需要一点"离地感"
     // 才能与晕染底分开，但投影 alpha 极低，不会形成硬边落影。
     // 悬浮态由 floatingShadowModifier 单独抬升。
     // （软投影强度随块大小由调用方给，不进 token —— 见 AppCourseBlockTokens 注释）
     val sleepyShadowModifier = if (blockLook.shadow == CourseBlockShadow.SOFT_BLUR) {
-        Modifier.softShadow(shape = shape, elevation = 6.dp)
+        Modifier.mistShadow(shape = shape, elevation = 6.dp)
     } else {
         Modifier
     }
     val timetableStartPadding = blockLook.stripStartPadding
-    // 非当前周降级遮罩：0.618 为书卷主题有意的黄金比例设计值（豁免），通透沿用同一档位。
+    // 非当前周降级遮罩：0.618 为墨卷主题有意的黄金比例设计值（豁免），通透沿用同一档位。
     val demotedOverlayAlpha = 0.618f
 
     return CourseBlockPresetRender(
@@ -147,7 +147,7 @@ fun CourseBlock(
         blockAlpha = currentAlpha,
         fallbackContent = MaterialTheme.colorScheme.onSurface,
         preferredContent = style.courseTextColor,
-        // 课表设了背景图时改走「书卷深色模式」口径（实色底 + 自适应文字），见 resolveCourseBlockColors
+        // 课表设了背景图时改走「墨卷深色模式」口径（实色底 + 自适应文字），见 resolveCourseBlockColors
         hasWallpaper = style.backgroundImagePath.isNotEmpty()
     )
     val presetRender = buildPresetRenderSpec(
@@ -186,7 +186,7 @@ fun CourseBlock(
         }
     }
 
-    // 边框样式配置（悬浮 = 语义 info 强调色；通透 0.5dp 高光细边；书卷 0.75dp 典籍装订细边）
+    // 边框样式配置（悬浮 = 语义 info 强调色；通透 0.5dp 高光细边；墨卷 0.75dp 典籍装订细边）
     val usesSoftSameHueHairline =
         !isFloating && blockLook.palette == CourseBlockPalette.SOLID && blockLook.metaDividerThickness < 1.dp
     val borderColor = when {
@@ -223,10 +223,10 @@ fun CourseBlock(
     val verticalArrangement = if (style.textAlignCenterVertical) Arrangement.Center else Arrangement.Top
     val textAlign = if (style.textAlignCenterHorizontal) TextAlign.Center else TextAlign.Start
 
-    // 选中捏起时，增加三维物理阴影（柔绘改用软模糊投影，投影边缘完全化开）
+    // 选中捏起时，增加三维物理阴影（松雾改用软模糊投影，投影边缘完全化开）
     val floatingShadowModifier = when {
         !isFloating -> Modifier
-        blockLook.shadow == CourseBlockShadow.SOFT_BLUR -> Modifier.softShadow(shape = shape, elevation = 12.dp)
+        blockLook.shadow == CourseBlockShadow.SOFT_BLUR -> Modifier.mistShadow(shape = shape, elevation = 12.dp)
         else -> Modifier.shadow(elevation = 8.dp, shape = shape, clip = false)
     }
 
@@ -239,7 +239,7 @@ fun CourseBlock(
         .then(borderModifier)
         .clip(shape)
         .background(color = presetRender.blockBackgroundColor)
-        .then(if (blockLook.featherRim) Modifier.softFeatherRim(shape) else Modifier)
+        .then(if (blockLook.featherRim) Modifier.mistFeatherRim(shape) else Modifier)
 
     val renderContent: @Composable (Dp, Dp) -> Unit = { w, h ->
         CourseBlockInnerContent(

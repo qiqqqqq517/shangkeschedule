@@ -67,7 +67,7 @@ class LocalSecretsMigrationTest {
     @Test
     fun `名字相近但不是密钥的键一个都不动`() {
         val prefs = preferencesOf(
-            stringPreferencesKey("theme_preset") to "claude",
+            stringPreferencesKey("theme_preset") to "INK",
             stringPreferencesKey("ai_import_enabled") to "true",
             stringPreferencesKey("adapter_sync_at") to "1700000000000",
             stringPreferencesKey("cert_copy_notice") to "x"

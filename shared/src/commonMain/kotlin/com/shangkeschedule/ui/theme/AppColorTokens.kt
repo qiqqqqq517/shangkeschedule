@@ -28,7 +28,7 @@ data class AppSemanticColors(
  *
  * 存在理由：C3「token 显式覆盖」要求每套主题都写出 outline / outlineVariant，不得依赖
  * data class 默认值（否则调整默认值会静默影响所有未声明的主题）。沿用 Material 基线的
- * 主题（书卷 / 通透）引用这两个常量显式声明，取值与不传时完全一致 —— 视觉零变化。
+ * 主题（墨卷 / 冰川）引用这两个常量显式声明，取值与不传时完全一致 —— 视觉零变化。
  */
 internal val MaterialBaselineOutline: Color = Color(0xFF79747E)
 internal val MaterialBaselineOutlineVariant: Color = Color(0xFFCAC4D0)
@@ -84,17 +84,14 @@ data class AppColorTokens(
      * Material `outline` 角色：只被 M3 自带描边组件读取
      * （OutlinedButton / OutlinedTextField / Switch 未选中边框 / 默认 Divider）。
      *
-     * 默认值刻意保持 Material 3 基线 `#79747E` —— 书卷、通透两套既有主题
-     * **不传该字段即等于原行为，视觉零变化**；柔绘显式传低对比淡边，
-     * 以消除全站唯一残留的 1dp 硬灰描边（柔绘「无锐利硬边缘」）。
+     * 默认值刻意保持 Material 3 基线 `#79747E` —— 墨卷、冰川两套主题
+     * 不传该字段即等于原行为；松雾显式传低对比淡边以消除硬灰描边。
      */
     val outline: Color = Color(0xFF79747E),
     /**
      * Material `outlineVariant` 角色：默认 Divider / 未聚焦 Outlined 组件的浅色描边。
      *
-     * 默认值刻意保持 Material 3 基线 `#CAC4D0` —— 书卷、通透不传该字段即等于
-     * 原行为，视觉零变化（此前用 `outline × 50% alpha` 推导会得到 `#8079747E`，
-     * 与基线不一致，会让两套既有主题的默认分隔线变深，已修正）。
+     * 默认值刻意保持 Material 3 基线 `#CAC4D0` —— 墨卷、冰川不传该字段即等于原行为。
      */
     val outlineVariant: Color = Color(0xFFCAC4D0)
 ) {
@@ -111,117 +108,53 @@ data class AppColorTokens(
 
 enum class AccentTone { PRIMARY, SUCCESS, INFO, WARNING, AMBER, DANGER, FAVORITE }
 
-/** 浅色 tokens：与基线图逐项对齐的固定值。 */
-private fun lightAppColorTokens() = AppColorTokens(
-    pageBg = Color(0xFFF2F3F7),
-    cardBg = Color(0xFFFFFFFF),
-    cardBgElevated = Color(0xFFFFFFFF),
-    inputBg = Color(0xFFE9EBF2),
-    divider = Color(0xFFECEDF3),
-    dividerSoft = Color(0x0F000000),
-    textPrimary = Color(0xFF191B22),
-    textSecondary = Color(0xFF636366),             // 原 #8A8F99 仅 2.91~3.25，未达 WCAG AA 4.5
-    textOnPrimary = Color.White,
-    primary = Color(0xFF6C5CE7),
-    primarySoft = Color(0xFFE8EAF9),
-    success = Color(0xFF22A45D),
-    successSoft = Color(0xFFE9F8EF),
-    info = Color(0xFF4F7CFF),
-    infoSoft = Color(0xFFEBF0FF),
-    warning = Color(0xFFF08C00),
-    warningSoft = Color(0xFFFFF4E5),
-    amber = Color(0xFFE8A213),
-    amberSoft = Color(0xFFFFF6E6),
-    danger = Color(0xFFE5484D),
-    dangerSoft = Color(0xFFFDECEC),
-    favorite = Color(0xFFF5A623),
-    favoriteSoft = Color(0xFFFFF8E1),
-    gradientStart = Color(0xFF6C5CE7),
-    gradientEnd = Color(0xFF8E7CF3),
-    navBarBg = Color(0xFFFFFFFF),
-    navSelectedBg = Color(0xFFE8EAF9),
-    badgeBg = Color(0xFF9AA0AB),
-    badgeFg = Color(0xFFFFFFFF),
-    snackbarBg = Color(0xFF23262E),
-    snackbarFg = Color(0xFFFFFFFF),
-    shadow = Color(0x14101828)
+/** 主题画廊微缩预览规格：纯展示数据，避免业务层直引三套风格内部色表。 */
+data class ThemePreviewSpec(
+    val pageBg: Color,
+    val cardBg: Color,
+    val primary: Color,
+    val accent: Color,
+    val swatchColors: List<Color>,
+    val cardRadiusDp: Float
 )
 
-/** 深色 tokens：同样的结构与语义，底色反转；淡底统一用前景色低透明度实现。 */
-private fun darkAppColorTokens() = run {
-    val primary = Color(0xFF8E7CF3)
-    val success = Color(0xFF3DBA75)
-    val info = Color(0xFF7295FF)
-    val warning = Color(0xFFFFA53D)
-    val amber = Color(0xFFF0B43C)
-    val danger = Color(0xFFFF6B6E)
-    val favorite = Color(0xFFFCBB4A)
-    val cardBgElevated = Color(0xFF20242D)
-    val textPrimary = Color(0xFFE9EAF0)
-    AppColorTokens(
-        pageBg = Color(0xFF0F1115),
-        cardBg = Color(0xFF191C23),
-        cardBgElevated = cardBgElevated,
-        inputBg = Color(0xFF262A33),
-        divider = Color(0xFF262A32),
-        dividerSoft = Color(0x14FFFFFF),
-        textPrimary = textPrimary,
-        textSecondary = Color(0xFF9095A0),         // 原 #8B909B 在 elevated 底仅 4.35，未达 AA
-        textOnPrimary = Color.White,
-        primary = primary,
-        primarySoft = primary.copy(alpha = 0.22f),
-        success = success,
-        successSoft = success.copy(alpha = 0.22f),
-        info = info,
-        infoSoft = info.copy(alpha = 0.22f),
-        warning = warning,
-        warningSoft = warning.copy(alpha = 0.22f),
-        amber = amber,
-        amberSoft = amber.copy(alpha = 0.22f),
-        danger = danger,
-        dangerSoft = danger.copy(alpha = 0.22f),
-        favorite = favorite,
-        favoriteSoft = favorite.copy(alpha = 0.22f),
-        gradientStart = Color(0xFF6C5CE7),
-        gradientEnd = Color(0xFF8E7CF3),
-        navBarBg = Color(0xFF191C23),
-        navSelectedBg = primary.copy(alpha = 0.22f),
-        badgeBg = Color(0xFF3A3F4A),
-        badgeFg = Color(0xFFE9EAF0),
-        snackbarBg = cardBgElevated,
-        snackbarFg = textPrimary,
-        shadow = Color(0x66000000)
+/** 按预设与深浅模式生成画廊预览卡的真实色板快照。 */
+fun themePresetPreviewSpec(preset: AppThemePreset, isDark: Boolean): ThemePreviewSpec {
+    val tokens = appColorTokens(isDark, preset)
+    val palette = preset.gridStyle.courseColorMaps
+    val swatches = listOf(0, 1, 2).mapNotNull { idx ->
+        palette.getOrNull(idx)?.let { if (isDark) it.dark else it.light }
+    }
+    return ThemePreviewSpec(
+        pageBg = tokens.pageBg,
+        cardBg = tokens.cardBg,
+        primary = tokens.primary,
+        accent = tokens.gradientEnd,
+        swatchColors = swatches,
+        cardRadiusDp = when (preset) {
+            AppThemePreset.GLACIER -> 16f
+            AppThemePreset.MIST -> 20f
+            AppThemePreset.INK -> 10f
+        }
     )
 }
 
-fun appColorTokens(isDark: Boolean): AppColorTokens =
-    if (isDark) darkAppColorTokens() else lightAppColorTokens()
+fun appColorTokens(isDark: Boolean): AppColorTokens = glacierAppColorTokens(isDark)
 
 /**
- * 按主题预设取颜色 tokens：通透（iOS）深浅模式均走独立 Apple HIG 色板，
- * Claude（CLAUDE）深浅模式均走 Anthropic/Claude 设计系统色板，
- * 柔绘（SOFT）深浅模式均走低饱和柔绘色板，
- * 三者严格锁定各自色系（不跟随动态取色/自定义主色），
- * 其余预设沿用 v2 基线 token；深色模式下非 iOS / 非 CLAUDE / 非 SOFT 预设走统一深色 tokens。
+ * 按主题预设穷尽分派颜色 tokens：三套主题各自独立完整定义，无历史兜底基线。
  */
-fun appColorTokens(isDark: Boolean, preset: AppThemePreset): AppColorTokens = when {
-    preset == AppThemePreset.IOS && isDark -> iosDarkAppColorTokens()
-    preset == AppThemePreset.IOS -> iosLightAppColorTokens()
-    preset == AppThemePreset.CLAUDE && isDark -> claudeDarkAppColorTokens()
-    preset == AppThemePreset.CLAUDE -> claudeLightAppColorTokens()
-    preset == AppThemePreset.SOFT && isDark -> softDarkAppColorTokens()
-    preset == AppThemePreset.SOFT -> softLightAppColorTokens()
-    isDark -> darkAppColorTokens()
-    else -> lightAppColorTokens()
+fun appColorTokens(isDark: Boolean, preset: AppThemePreset): AppColorTokens = when (preset) {
+    AppThemePreset.GLACIER -> glacierAppColorTokens(isDark)
+    AppThemePreset.MIST -> mistAppColorTokens(isDark)
+    AppThemePreset.INK -> inkAppColorTokens(isDark)
 }
 
 /**
  * 主色同步后的 token 集合：由 Theme 在组合内提供（primary 跟随用户实际主题）。
- *
- * 默认值 = 通透（iOS 26）浅色 tokens —— 首次组合（预览宿主 / 未注入时）即落在 iOS 26 基线上，
- * 不再回落到已随「经典 / 云舒 / 利落」一并删除的 v2 紫渐变基线。
+ * 默认值 = 冰川浅色 tokens。
  */
-val LocalAppColorTokens = staticCompositionLocalOf { iosLightAppColorTokens() }
+val LocalAppColorTokens = staticCompositionLocalOf { glacierLightAppColorTokens() }
 
 /** 组件层快捷访问（跟随全局深浅色与主题主色同步）。 */
 @Composable
@@ -293,8 +226,7 @@ fun ColorScheme.withAppSurfaces(tokens: AppColorTokens): ColorScheme = copy(
     onSurface = tokens.textPrimary,
     onSurfaceVariant = tokens.textSecondary,
     // M3 自带描边组件（OutlinedButton / OutlinedTextField / Switch 边框 / 默认 Divider）
-    // 统一走主题 outline / outlineVariant 角色：书卷/通透不传字段 = Material 基线原值，
-    // 视觉零变化；柔绘传低对比淡边，去掉全站残留的 1dp 硬灰描边。
+    // 统一走主题 outline / outlineVariant 角色。
     outline = tokens.outline,
     outlineVariant = tokens.outlineVariant
 )

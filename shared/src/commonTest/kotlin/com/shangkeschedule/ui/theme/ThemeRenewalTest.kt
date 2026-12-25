@@ -1,5 +1,6 @@
 package com.shangkeschedule.ui.theme
 
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -11,63 +12,92 @@ import com.shangkeschedule.ui.today.TODAY_FINISHED_COURSE_CONTENT_ALPHA
 import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
+/**
+ * 三大主题设计不变量测试：
+ * 不写死历史具体色号或固定圆角数字，只守护区分度、层级关系、命名清洁与无障碍可读性。
+ */
 class ThemeRenewalTest {
     @Test
-    fun threeThemesUseNewDistinctIdentities() {
-        val iosLight = appColorTokens(false, AppThemePreset.IOS)
-        val softLight = appColorTokens(false, AppThemePreset.SOFT)
-        val claudeLight = appColorTokens(false, AppThemePreset.CLAUDE)
-        val iosDark = appColorTokens(true, AppThemePreset.IOS)
-        val softDark = appColorTokens(true, AppThemePreset.SOFT)
-        val claudeDark = appColorTokens(true, AppThemePreset.CLAUDE)
-
-        assertEquals(0xFF2558E0.toInt(), iosLight.primary.toArgb())
-        assertEquals(0xFF2B6B5A.toInt(), softLight.primary.toArgb())
-        assertEquals(0xFF8E2B25.toInt(), claudeLight.primary.toArgb())
-
-        assertEquals(0xFFF6F8FC.toInt(), iosLight.pageBg.toArgb())
-        assertEquals(0xFFF5F3EC.toInt(), softLight.pageBg.toArgb())
-        assertEquals(0xFFF3EDE1.toInt(), claudeLight.pageBg.toArgb())
-
-        assertEquals(0xFF0A0D13.toInt(), iosDark.pageBg.toArgb())
-        assertEquals(0xFF141916.toInt(), softDark.pageBg.toArgb())
-        assertEquals(0xFF181310.toInt(), claudeDark.pageBg.toArgb())
-
-        // 三套主题各自保持鲜明双色渐变，不退化为同色
-        assertNotEquals(iosLight.gradientStart.toArgb(), iosLight.gradientEnd.toArgb())
-        assertNotEquals(softLight.gradientStart.toArgb(), softLight.gradientEnd.toArgb())
-        assertNotEquals(claudeLight.gradientStart.toArgb(), claudeLight.gradientEnd.toArgb())
+    fun presetIdentifiersExcludeLegacyBrandNames() {
+        for (preset in AppThemePreset.entries) {
+            val lowerName = preset.name.lowercase()
+            val lowerValue = preset.value.lowercase()
+            assertFalse("ios" in lowerName || "claude" in lowerName, "unexpected name: ${preset.name}")
+            assertFalse("ios" in lowerValue || "claude" in lowerValue, "unexpected value: ${preset.value}")
+        }
     }
 
     @Test
-    fun shapeAndTypographyExpressDifferentPersonalities() {
+    fun threeThemesMaintainDistinctIdentitiesAndGradients() {
+        val presets = AppThemePreset.entries
+        assertTrue(presets.size == 3, "expected 3 theme presets, got ${presets.size}")
+
+        for (dark in listOf(false, true)) {
+            val tokens = presets.map { appColorTokens(dark, it) }
+            assertEquals(
+                presets.size,
+                tokens.map { it.primary.toArgb() }.toSet().size,
+                "dark=$dark primary colors must stay distinct across presets"
+            )
+            assertEquals(
+                presets.size,
+                tokens.map { it.pageBg.toArgb() }.toSet().size,
+                "dark=$dark pageBg colors must stay distinct across presets"
+            )
+            tokens.forEachIndexed { idx, colorTokens ->
+                assertNotEquals(
+                    colorTokens.gradientStart.toArgb(),
+                    colorTokens.gradientEnd.toArgb(),
+                    "${presets[idx]} dark=$dark gradient must not collapse to a single color"
+                )
+            }
+        }
+    }
+
+    @Test
+    fun shapesAndTypographyPreserveThemeHierarchy() {
         val density = Density(1f)
         val size = Size(320f, 180f)
-        fun androidx.compose.foundation.shape.CornerBasedShape.radius() =
-            topStart.toPx(size, density).dp
-        assertEquals(14.dp, appShapeTokens(AppThemePreset.IOS).card.radius())
-        assertEquals(26.dp, appShapeTokens(AppThemePreset.SOFT).card.radius())
-        assertEquals(8.dp, appShapeTokens(AppThemePreset.CLAUDE).card.radius())
+        fun CornerBasedShape.radius() = topStart.toPx(size, density).dp
 
-        assertEquals(20.dp, appShapeTokens(AppThemePreset.IOS).heroCard.radius())
-        assertEquals(30.dp, appShapeTokens(AppThemePreset.SOFT).heroCard.radius())
-        assertEquals(10.dp, appShapeTokens(AppThemePreset.CLAUDE).heroCard.radius())
+        val inkCard = appShapeTokens(AppThemePreset.INK).card.radius()
+        val glacierCard = appShapeTokens(AppThemePreset.GLACIER).card.radius()
+        val mistCard = appShapeTokens(AppThemePreset.MIST).card.radius()
+        assertTrue(inkCard < glacierCard && glacierCard < mistCard, "card radii must order INK < GLACIER < MIST")
+
+        val inkHero = appShapeTokens(AppThemePreset.INK).heroCard.radius()
+        val glacierHero = appShapeTokens(AppThemePreset.GLACIER).heroCard.radius()
+        val mistHero = appShapeTokens(AppThemePreset.MIST).heroCard.radius()
+        assertTrue(inkHero < glacierHero && glacierHero < mistHero, "hero radii must order INK < GLACIER < MIST")
 
         assertNotEquals(
-            appTypeTokens(AppThemePreset.IOS).pageTitle,
-            appTypeTokens(AppThemePreset.CLAUDE).pageTitle
+            appTypeTokens(AppThemePreset.GLACIER).pageTitle,
+            appTypeTokens(AppThemePreset.INK).pageTitle
         )
         assertNotEquals(
-            appTypeTokens(AppThemePreset.IOS).titleWeight,
-            appTypeTokens(AppThemePreset.SOFT).titleWeight
+            appTypeTokens(AppThemePreset.GLACIER).titleWeight,
+            appTypeTokens(AppThemePreset.MIST).titleWeight
         )
     }
 
     @Test
-    fun primaryTextAndButtonsRemainReadableInEveryPreset() {
+    fun previewSpecMatchesThemeTokensAndSwatches() {
+        for (preset in AppThemePreset.entries) for (dark in listOf(false, true)) {
+            val spec = themePresetPreviewSpec(preset, dark)
+            val tokens = appColorTokens(dark, preset)
+            assertEquals(tokens.pageBg, spec.pageBg)
+            assertEquals(tokens.cardBg, spec.cardBg)
+            assertEquals(tokens.primary, spec.primary)
+            assertEquals(3, spec.swatchColors.size)
+        }
+    }
+
+    @Test
+    fun primaryTextButtonsBadgesAndSnackbarMeetWcagAa() {
         for (preset in AppThemePreset.entries) for (dark in listOf(false, true)) {
             val colors = appColorTokens(dark, preset)
             for (surface in listOf(colors.pageBg, colors.cardBg, colors.cardBgElevated, colors.inputBg)) {
@@ -88,11 +118,15 @@ class ThemeRenewalTest {
                 contrastRatio(colors.badgeFg, colors.badgeBg) >= 4.5,
                 "$preset dark=$dark badge"
             )
+            assertTrue(
+                contrastRatio(colors.snackbarFg, colors.snackbarBg) >= 4.5,
+                "$preset dark=$dark snackbar"
+            )
         }
     }
 
     @Test
-    fun allCoursePaletteSwatchesMeetHighContrast() {
+    fun allCoursePaletteSwatchesMeetWcagAaa() {
         for (preset in AppThemePreset.entries) for (dark in listOf(false, true)) {
             val palette = preset.gridStyle.courseColorMaps
             palette.forEachIndexed { idx, pair ->
@@ -113,7 +147,13 @@ class ThemeRenewalTest {
     }
 
     @Test
-    fun finishedCoursesKeepTheirContentReadable() {
+    fun scheduleHighlightAndFinishedCourseRemainReadable() {
+        for (preset in AppThemePreset.entries) {
+            assertTrue(
+                appScheduleHighlightTokens(preset).todayColumnAlpha >= 0.80f,
+                "$preset todayColumnAlpha must stay clearly legible"
+            )
+        }
         assertEquals(1f, TODAY_FINISHED_COURSE_CONTENT_ALPHA)
     }
 }

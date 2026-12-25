@@ -37,18 +37,18 @@ import com.shangkeschedule.ui.theme.appNavBar
 import com.shangkeschedule.ui.theme.appPageHeader
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.softFeatherRim
+import com.shangkeschedule.ui.theme.mistFeatherRim
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
 /**
- * 顶部导航栏（iOS 26）。App 只有「通透」一套主题，因此这里是唯一的导航栏实现：
+ * 顶部导航栏。
  * 44pt（48dp）高度 + 居中 17sp SemiBold 标题 + 左侧返回钮 + 底部发丝分隔线，
- * 底衬 iOS 26 的导航栏玻璃（`.navigationBar` 材质 —— 半透明 + 背景模糊 + 极淡发丝线）。
+ * 底衬导航栏玻璃材质（半透明 + 背景模糊 + 极淡发丝线）。
  *
- * 与书卷主题的差别只在材质：书卷是透明栏 + 居中标题（无玻璃底衬），
- * 通透按 iOS 26 给导航栏真正的玻璃底衬与发丝线，位置、尺寸、标题字阶完全不变。
+ * 墨卷为透明栏 + 居中标题，
+ * 冰川给导航栏玻璃底衬与发丝线，位置、尺寸、标题字阶保持一致。
  *
  * [hazeState] 非空时启用真实背景模糊（需要调用方把主内容标为 hazeSource）；
  * 为 null 时退化为「半透明底 + 发丝线」，在无滚动的静态页面上观感一致。
@@ -75,7 +75,7 @@ fun AppTopAppBar(
             scrollBehavior = scrollBehavior
         )
     } else {
-        // 无 haze 场景（静态页 / Dialog 内）：保留 M3 TopAppBar，但底色与分隔线按 iOS 26 收敛
+        // 无 haze 场景（静态页 / Dialog 内）：保留 M3 TopAppBar，但底色与分隔线按当前主题收敛
         TopAppBar(
             title = title,
             modifier = modifier,
@@ -93,7 +93,7 @@ fun AppTopAppBar(
  *
  * 背景：此前四个主页面的页头形态**各不相同** —— 今日页无标题且靠
  * `padding(horizontal = 84.dp)` 硬编码避让居中日期；课表页顶栏塞 4 个控件；
- * 日程页用 `hero`(34sp) 当月份标题；我的页**仅通透有吸顶标题**（书卷 / 柔绘无标题，
+ * 日程页用 `hero`(34sp) 当月份标题；我的页**仅冰川有吸顶标题（墨卷 / 松雾无标题，
  * A1 遗留缺陷）。统一为同一组件后，差异退化为参数，由 `AppPageHeaderTokens` 承载。
  *
  * 骨架（三主题位置与信息位逐项一致）：
@@ -189,9 +189,9 @@ fun AppPageHeader(
 /**
  * 导航栏本体：48dp 高 + 居中标题 + 主题化底衬。
  *
- * - 通透（iOS 26）：玻璃底衬（blur 20dp）+ 底部发丝线。
- * - 柔绘：更厚的薄雾模糊（blur 22dp）+ 更淡着色，且**没有发丝线**——
- *   柔绘要求「无锐利硬边缘」，下缘改为一条羽化渐变带，导航栏像薄雾一样化进内容。
+ * - 冰川：玻璃底衬（blur 20dp）+ 底部发丝线。
+ * - 松雾：更厚的薄雾模糊（blur 22dp）+ 更淡着色，且**没有发丝线**——
+ *   松雾要求「无锐利硬边缘」，下缘改为一条羽化渐变带，导航栏像薄雾一样化进内容。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -252,20 +252,20 @@ private fun AppNavigationBar(
         }
         when (navBar.bottomEdge) {
             NavBarBottomEdge.FEATHERED -> {
-                // 柔绘下缘：羽化渐变（由极淡到透明），无硬线
+                // 松雾下缘：羽化渐变（由极淡到透明），无硬线
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .height(10.dp)
-                        .softFeatherRim(
+                        .mistFeatherRim(
                             androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
                         )
                 )
             }
 
             NavBarBottomEdge.HAIRLINE -> {
-                // iOS 导航栏的 `.hairline`（1px 高度 + separator 半透明色）
+                // 导航栏底缘发丝线（1px 高度 + separator 半透明色）
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)

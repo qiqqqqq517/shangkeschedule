@@ -87,8 +87,8 @@ import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSegmented
 import com.shangkeschedule.ui.theme.appSwitch
 import com.shangkeschedule.ui.theme.SegmentedPillStyle
-import com.shangkeschedule.ui.theme.softFeatherRim
-import com.shangkeschedule.ui.theme.softShadow
+import com.shangkeschedule.ui.theme.mistFeatherRim
+import com.shangkeschedule.ui.theme.mistShadow
 import com.shangkeschedule.data.model.AppThemePreset
 import org.jetbrains.compose.resources.vectorResource
 import shangkeschedule.shared.generated.resources.Res
@@ -115,8 +115,8 @@ fun AppCard(
 ) {
     // 材质 / 边缘全部交给统一表面渲染入口（appSurface），按主题在唯一一处分派：
     // 书卷 = 极轻投影 + 暖米分组底 + 0.5dp 实色描边；通透 = 白卡 + 玻璃高光内描边；
-    // 柔绘 = 软模糊投影 + 漫射柔光 + 羽化描边（默认分组卡再叠手绘肌理）。
-    // 此前柔绘分支在本组件内又叠了一遍 softFeatherRim，与 softSurface 内含的重复 → 已收口。
+    // 松雾 = 软模糊投影 + 漫射柔光 + 羽化描边（默认分组卡再叠手绘肌理）。
+    // 此前松雾分支在本组件内又叠了一遍 mistFeatherRim，与 mistSurface 内含的重复 → 已收口。
     Box(
         modifier = modifier
             .appSurface(
@@ -273,13 +273,13 @@ fun AppSwitch(
     enabled: Boolean = true
 ) {
     val tokens = appColors()
-    // A1/V2 第二批（v3.69.0）：柔绘的轨道降饱和 + 羽化环收口为角色 token
-    // （原为 LocalThemePreset.current == AppThemePreset.SOFT + 四处 if (isSoft)）。
+    // A1/V2 第二批（v3.69.0）：松雾的轨道降饱和 + 羽化环收口为角色 token
+    // （原为 LocalThemePreset.current == AppThemePreset.MIST + 四处 条件分支）。
     val switchLook = appSwitch()
-    // 柔绘：轨道色降饱和（success 0x7BAE8C 再压一档），未选中轨道同样压淡一档；
+    // 松雾：轨道色降饱和（success 0x7BAE8C 再压一档），未选中轨道同样压淡一档；
     // 并加羽化描边环替代任何实色描边。
-    // 柔绘圆角：M3 开关轨道本身是全高胶囊，这里只把外层按 appShapes().capsule 收敛，
-    // 使左右端与柔绘整体圆角阶梯一致。
+    // 松雾圆角：M3 开关轨道本身是全高胶囊，这里只把外层按 appShapes().capsule 收敛，
+    // 使左右端与松雾整体圆角阶梯一致。
     val checkedTrack = if (switchLook.trackAlpha >= 1f) {
         tokens.success
     } else {
@@ -294,7 +294,7 @@ fun AppSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = if (switchLook.featherRim) {
-            modifier.softFeatherRim(appShapes().capsule)
+            modifier.mistFeatherRim(appShapes().capsule)
         } else {
             modifier
         },
@@ -313,7 +313,7 @@ fun AppSwitch(
 }
 
 /**
- * iOS 风格单选指示器：空心圆环，选中时内部填充主色圆点。
+ * 冰川风格单选指示器：空心圆环，选中时内部填充主色圆点。
  *
  * 批4（v3.70.5）：选中态从二值跳变改为渐变——圆环色与内圆点缩放均读
  * [AppMotion.tokens.statusFadeMs]（状态渐变 token；reduceMotion 下自动降为
@@ -359,7 +359,7 @@ fun AppRadioIndicator(
 }
 
 /**
- * iOS 风格多选指示器：圆角方块，选中时填充主色并显示对勾。
+ * 冰川风格多选指示器：圆角方块，选中时填充主色并显示对勾。
  */
 @Composable
 fun AppCheckboxIndicator(
@@ -409,7 +409,7 @@ fun AppCheckboxIndicator(
 }
 
 /**
- * 胶囊单选行：iOS 风格，整行可点击，选中时右侧显示实心圆点。
+ * 胶囊单选行，整行可点击，选中时右侧显示实心圆点。
  */
 @Composable
 fun AppRadioRow(
@@ -486,10 +486,10 @@ fun AppSegmentedControl(
     if (options.isEmpty()) return
     val tokens = appColors()
     // A1/V2 第二批（v3.69.0）：容器涂色浓度 + 胶囊材质形态收口为角色 token
-    // （原为 LocalThemePreset.current == AppThemePreset.SOFT + if (isSoft)）。
+    // （原为 LocalThemePreset.current == AppThemePreset.MIST + 条件分支）。
     val segLook = appSegmented()
     val motion = LocalAppMotion.current
-    // 柔绘：容器底压淡一档（低对比）
+    // 松雾：容器底压淡一档（低对比）
     val softContainer = if (segLook.containerAlpha >= 1f) {
         tokens.inputBg
     } else {
@@ -528,13 +528,13 @@ fun AppSegmentedControl(
     )
     val pillMeasured = pillWidth > 0.dp && pillHeight > 0.dp
 
-    // 胶囊材质：柔绘用软模糊投影 + 羽化环（无硬边 elevation 投影），其余主题用轻投影
+    // 胶囊材质：松雾用软模糊投影 + 羽化环（无硬边 elevation 投影），其余主题用轻投影
     val pillSurface = if (segLook.pillStyle == SegmentedPillStyle.SOFT_FEATHER) {
         Modifier
-            .softShadow(shape = CircleShape, elevation = 4.dp)
+            .mistShadow(shape = CircleShape, elevation = 4.dp)
             .clip(CircleShape)
             .background(tokens.cardBg)
-            .softFeatherRim(CircleShape)
+            .mistFeatherRim(CircleShape)
     } else {
         Modifier
             .shadow(
@@ -594,7 +594,7 @@ fun AppSegmentedControl(
                         }
                         // v3.56.4：禁用选项级按压指示（indication = null）——
                         // 白色选中胶囊的滑动动画本身就是按压反馈；再叠加书卷/通透的
-                        // 整块加深或柔绘的径向扩散，会在点击瞬间出现「灰色按压块」与
+                        // 整块加深或松雾的径向扩散，会在点击瞬间出现「灰色按压块」与
                         // 滑动中的白色胶囊错位并存（胶囊旧位置没被灰块盖住，观感漏一块）。
                         .selectable(
                             selected = selected,

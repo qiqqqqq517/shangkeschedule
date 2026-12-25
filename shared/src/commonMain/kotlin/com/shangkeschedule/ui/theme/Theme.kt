@@ -64,7 +64,7 @@ fun AppSettingsModel.toThemeAppearanceConfig(): ThemeAppearanceConfig = ThemeApp
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 /**
- * 当前 App 主题预设（通透 / 柔绘 / 书卷）。
+ * 当前 App 主题预设（冰川 / 松雾 / 墨卷）。
  * 供课表课程块、设置页、今日页等 UI 层直接读取，避免通过样式参数反推预设。
  */
 val LocalThemePreset = staticCompositionLocalOf { AppThemePreset.default }
@@ -115,12 +115,11 @@ fun ShangKeScheduleTheme(
         )
     }
 
-    // 三套主题预设各自锁定身份主色（通透 systemBlue / 柔绘雾蓝紫 / 书卷赤陶 brand-500），
-    // 主色不再由用户的自定义色或系统动态取色推导——原「自定义主色调 + 动态取色」能力已删除。
+    // 三套主题预设各自锁定身份主色（冰川晴空蓝 / 松雾青翠 / 墨卷朱砂）。
     CompositionLocalProvider(
         LocalIsDarkTheme provides darkTheme,
         LocalThemePreset provides appearance.themePreset,
-        LocalIsSoftTheme provides (appearance.themePreset == AppThemePreset.SOFT),
+        LocalIsMistTheme provides (appearance.themePreset == AppThemePreset.MIST),
         // 玻璃雾度全局注入：用户在「个性化显示」里设定的一个值，喂给所有悬浮玻璃件
         LocalGlassBlurRadius provides appearance.glassBlurRadiusDp.dp,
         // 液态折射配置全局注入（v3.47.0）。**所有**液态玻璃件——底栏 LiquidGlassTabs 与
@@ -163,14 +162,11 @@ fun ShangKeScheduleTheme(
  * 核心主题实现函数（跨平台通用）。
  *
  * 三套预设各自提供完整 ColorScheme，互不派生：
- * - 通透（IOS）：ColorScheme 取 [iosLightColorScheme] / [iosDarkColorScheme]（systemBlue 为身份色，
- *   不做任何色相旋转派生）；token 走 `IosStyle.kt`，排版 SF 字阶（[iosTypography]）。
- * - 柔绘（SOFT）：ColorScheme 取 [softLightColorScheme] / [softDarkColorScheme]；token 走
- *   `SoftStyle.kt`（虚化大圆角 / 干净留白 / 轻字重），材质走 softWash / softSurface 系列。
- * - 书卷（CLAUDE）：ColorScheme 取 [claudeLightColorScheme] / [claudeDarkColorScheme]，
- *   色板 / token 走 `ClaudeStyle.kt`，排版用 Poppins / Newsreader / Lora（[claudeTypography]）。
+ * - 冰川（GLACIER）：[glacierLightColorScheme] / [glacierDarkColorScheme]，排版 [glacierTypography]。
+ * - 松雾（MIST）：[mistLightColorScheme] / [mistDarkColorScheme]，排版 [mistTypography]。
+ * - 墨卷（INK）：[inkLightColorScheme] / [inkDarkColorScheme]，排版 [inkTypography]。
  *
- * [themePreset] 为穷尽 when：新增预设时编译器会强制补齐配色方案，不再有隐藏兜底分支。
+ * [themePreset] 为穷尽 when：新增预设时编译器会强制补齐配色方案。
  */
 @Composable
 fun ShangKeScheduleTheme(
@@ -179,44 +175,24 @@ fun ShangKeScheduleTheme(
     themePreset: AppThemePreset = AppThemePreset.default,
     content: @Composable () -> Unit
 ) {
-    val isClaude = themePreset == AppThemePreset.CLAUDE
-    val isSoft = themePreset == AppThemePreset.SOFT
+    val isInk = themePreset == AppThemePreset.INK
+    val isMist = themePreset == AppThemePreset.MIST
     val colorScheme = when (themePreset) {
-        AppThemePreset.IOS -> if (darkTheme) iosDarkColorScheme() else iosLightColorScheme()
-        AppThemePreset.SOFT -> if (darkTheme) softDarkColorScheme() else softLightColorScheme()
-        AppThemePreset.CLAUDE -> if (darkTheme) claudeDarkColorScheme() else claudeLightColorScheme()
+        AppThemePreset.GLACIER -> if (darkTheme) glacierDarkColorScheme() else glacierLightColorScheme()
+        AppThemePreset.MIST -> if (darkTheme) mistDarkColorScheme() else mistLightColorScheme()
+        AppThemePreset.INK -> if (darkTheme) inkDarkColorScheme() else inkLightColorScheme()
     }
 
-    // 结构性颜色映射：页面底 / 卡片底等映射进 ColorScheme，让所有 Scaffold /
-    // TopAppBar / BottomSheet / Dialog 无需逐页修改即向当前主题收敛。
-    //
-    // primary / primarySoft / 渐变按 ColorScheme 实际主色同步，避免组件层
-    // appColors().primary 与 M3 colorScheme.primary 同屏分裂。
-    // A1/P2：统一取 token 入口 —— 一律走 appColorTokens(isDark, preset) 这**一条**路径（规范 R4）。
-    // 原先是三套写法：书卷走 appColorTokens()、柔绘直调 softAppColorTokens()、通透直调 iosAppColorTokens()。
-    // 已核对等价：appColorTokens 的分派（AppStyle.kt）正是转调这两个函数，而
-    // `xxxAppColorTokens(isDark) = if (isDark) xxxDarkAppColorTokens() else xxxLightAppColorTokens()`
-    // 与分派结果逐项相同 ⇒ 本改为**行为等价、视觉零变化**。
     val styledTokens = appColorTokens(darkTheme, themePreset)
-    // A1/C4（v3.69.0）：`primary` 不再被 ColorScheme 反向覆盖 —— 四套 token 的 primary 与
-    // 各自 ColorScheme.primary 已逐项核对相等（书卷 ClaudeBrand500 / ClaudeDarkBrand500、
-    // 通透 IosBlueLight / IosBlueDark、柔绘 SoftPrimaryLight / #9AA3DC），原
-    // `primary = colorScheme.primary` 是恒等覆盖，删除后 token 成为 primary 的**唯一来源**
-    // （规范 R4 单源），视觉零变化。
-    // 保留各主题精心设计的双色渐变（gradientStart/End）与底栏选中胶囊（navSelectedBg），
-    // 不再用 primary.copy(alpha = 0.82f) 抹平三套主题的双色气质。
     val syncedTokens = styledTokens.copy(
         primarySoft = colorScheme.primaryContainer
     )
     val styledScheme = colorScheme.withAppSurfaces(syncedTokens)
 
-    // 主题化形状 / 间距 / 字阶 tokens（三套主题各一套，兜底走 iOS 26）
     val shapeTokens = appShapeTokens(themePreset)
     val spacingTokens = appSpacingTokens(themePreset)
     val typeTokens = appTypeTokens(themePreset)
-    // A1/V2：顶栏玻璃材质（v3.69.0 新增角色组）
     val navBarTokens = appNavBarTokens(themePreset)
-    // A1/V2 第二批（v3.69.0）：参数型主题分支收口 —— 五个角色组
     val sectionHeaderTokens = appSectionHeaderTokens(themePreset)
     val bottomSheetTokens = appBottomSheetTokens(themePreset)
     val switchTokens = appSwitchTokens(themePreset)
@@ -226,21 +202,18 @@ fun ShangKeScheduleTheme(
     val groupCardTokens = appGroupCardTokens(themePreset)
     val weekPagerTokens = appWeekPagerTokens(themePreset)
     val courseBlockTokens = appCourseBlockTokens(themePreset)
-    // A1/V3（v3.69.0）：设置页组件族合一后的五组差异参数
     val settingsRowTokens = appSettingsRowTokens(themePreset)
     val settingsGroupTokens = appSettingsGroupTokens(themePreset)
     val settingsLabelTokens = appSettingsLabelTokens(themePreset)
     val settingsUserRowTokens = appSettingsUserRowTokens(themePreset)
     val settingsPageTokens = appSettingsPageTokens(themePreset)
-    // 全局 UI 优化批 1（v3.71.0）：图标尺寸与页头材质两组
     val iconTokens = appIconTokens(themePreset)
     val pageHeaderTokens = appPageHeaderTokens(themePreset)
 
-    // 字阶：书卷走 Poppins/Newsreader/Lora，柔绘走轻字重柔绘字阶，通透走 SF 字阶
     val typography = when {
-        isClaude -> claudeTypography()
-        isSoft -> softTypography()
-        else -> iosTypography()
+        isInk -> inkTypography()
+        isMist -> mistTypography()
+        else -> glacierTypography()
     }
 
     // 按主题预设构建 MaterialTheme Shapes（让 M3 内置组件同步圆角）
@@ -331,7 +304,7 @@ fun ShangKeScheduleTheme(
         LocalAppSettingsPageTokens provides settingsPageTokens,
         LocalAppIconTokens provides iconTokens,
         LocalAppPageHeaderTokens provides pageHeaderTokens,
-        LocalIsSoftTheme provides isSoft,
+        LocalIsMistTheme provides isMist,
         LocalIndication provides indication,
         LocalRippleConfiguration provides rippleConfig
     ) {

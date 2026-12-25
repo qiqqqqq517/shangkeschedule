@@ -44,7 +44,6 @@ import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.claudeReadingSerif
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
@@ -285,8 +284,7 @@ internal fun NewSemesterActionsCard(
         ) {
             Text(
                 text = stringResource(Res.string.eyebrow_new_semester),
-                style = TextStyle(
-                    fontFamily = claudeReadingSerif(),
+                style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 10.sp,
                     fontWeight = appType().titleWeight,
                     letterSpacing = 0.12.em,

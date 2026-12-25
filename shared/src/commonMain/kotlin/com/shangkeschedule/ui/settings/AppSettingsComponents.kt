@@ -1,6 +1,7 @@
 package com.shangkeschedule.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
@@ -58,16 +59,15 @@ import com.shangkeschedule.ui.theme.appSettingsRow
 import com.shangkeschedule.ui.theme.appSettingsUserRow
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
-import com.shangkeschedule.ui.theme.claudeGroupBg
-import com.shangkeschedule.ui.theme.iosAvatarGradientColors
-import com.shangkeschedule.ui.theme.iosGlassRim
-import com.shangkeschedule.ui.theme.iosGroupBg
+import com.shangkeschedule.ui.theme.glacierAvatarGradientColors
+import com.shangkeschedule.ui.theme.glacierGlassRim
+import com.shangkeschedule.ui.theme.glacierGroupBg
 import com.shangkeschedule.ui.theme.settingsToneColors
-import com.shangkeschedule.ui.theme.softAvatarGradientColors
-import com.shangkeschedule.ui.theme.softFeatherRim
-import com.shangkeschedule.ui.theme.softGlow
-import com.shangkeschedule.ui.theme.softSurface
-import com.shangkeschedule.ui.theme.softTexture
+import com.shangkeschedule.ui.theme.mistAvatarGradientColors
+import com.shangkeschedule.ui.theme.mistFeatherRim
+import com.shangkeschedule.ui.theme.mistGlow
+import com.shangkeschedule.ui.theme.mistSurface
+import com.shangkeschedule.ui.theme.mistTexture
 import org.jetbrains.compose.resources.vectorResource
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.chevron_right_24px
@@ -75,7 +75,7 @@ import shangkeschedule.shared.generated.resources.chevron_right_24px
 // ============================================================================
 // A1 / V3（v3.69.0）：设置页组件族三合一
 //
-// 原状：`Claude/Ios/SoftSettingsComponents.kt` 三份文件、~1079 行近乎 1:1 重复——
+// 三套主题共用同一套设置页组件——
 // 三个 UserRow、三个 GroupLabel、三个 SettingsGroup、三个 SettingCell，角色一一对应，
 // 差异全在参数（尺寸 / 字阶 / 材质 / 图标画法）。
 //
@@ -87,7 +87,7 @@ import shangkeschedule.shared.generated.resources.chevron_right_24px
 // 像素回归口径：每个字段的取值都取自对应主题的原实现。
 // ============================================================================
 
-/** 尾部插槽固定宽 / 高：保证导航行与开关行等宽等高（通透 / 柔绘共用）。 */
+/** 尾部插槽固定宽 / 高：保证导航行与开关行等宽等高（冰川 / 松雾共用）。 */
 private val SettingsTrailingSlotWidth = 56.dp
 private val SettingsTrailingSlotHeight = 32.dp
 
@@ -115,7 +115,7 @@ private const val SettingsRowSubtitleMaxLines = 2
 /**
  * 带副标题时的上下内距收窄量。
  *
- * 单行行的 paddingVertical（通透 / 柔绘 10dp、书卷 0dp）是围绕 16~17sp 单行调的；
+ * 单行行的 paddingVertical（冰川 / 松雾 10dp、墨卷 0dp）是围绕 16~17sp 单行调的；
  * 换成「标题 + 副标题」两行后，文字本身已占约 40dp，若不收窄每行多出约 8~10dp 空白，
  * 整页 14 行累计多出可观的滚动长度。收窄后单行行与双行行的视觉密度接近，
  * 且行高仍由 `settingsRowMinHeight` 兜底，不会出现拥挤。
@@ -123,7 +123,7 @@ private const val SettingsRowSubtitleMaxLines = 2
 private val SettingsSubtitlePaddingCut = 4.dp
 
 /**
- * 设置分组标签（原 ClaudeGroupLabel / IosGroupLabel / SoftGroupLabel 合一）。
+ * 设置分组标签。
  *
  * 差异：字阶（12/13sp）、字重、字距、是否大写、取主色还是次级文本色、左缩进。
  */
@@ -151,7 +151,7 @@ fun AppGroupLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * 设置分组卡（原 ClaudeInsetGroup / IosSettingsGroup / SoftSettingsGroup 合一）。
+ * 设置分组卡。
  *
  * 三种材质是**不同画法**（纸感整块 / 白卡 + 玻璃高光 / 软模糊 + 手绘肌理），
  * 故用 [SettingsSurfaceMaterial] 枚举分派，不用数值参数硬凑。
@@ -164,22 +164,23 @@ fun AppSettingsGroup(
     val g = appSettingsGroup()
     val surface: Modifier = when (g.material) {
         SettingsSurfaceMaterial.PAPER -> Modifier
-            .clip(RoundedCornerShape(g.cornerRadius))
-            .background(claudeGroupBg())
+            .clip(appShapes().card)
+            .background(appColors().cardBg)
+            .border(0.75.dp, appColors().divider, appShapes().card)
 
         SettingsSurfaceMaterial.CARD -> {
             val shape = appShapes().card
             Modifier
                 .clip(shape)
-                .background(iosGroupBg())
-                .then(if (g.glassRim) Modifier.iosGlassRim(shape) else Modifier)
+                .background(glacierGroupBg())
+                .then(if (g.glassRim) Modifier.glacierGlassRim(shape) else Modifier)
         }
 
         SettingsSurfaceMaterial.SOFT_BLUR -> {
             val shape = appShapes().card
             Modifier
-                .softSurface(shape = shape, elevation = g.elevation)
-                .then(if (g.texture) Modifier.softTexture(shape) else Modifier)
+                .mistSurface(shape = shape, elevation = g.elevation)
+                .then(if (g.texture) Modifier.mistTexture(shape) else Modifier)
         }
     }
     Column(
@@ -191,7 +192,7 @@ fun AppSettingsGroup(
 }
 
 /**
- * 设置列表行（原 ClaudeListItem / IosSettingCell / SoftSettingCell 合一）。
+ * 设置列表行。
  *
  * 信息层级与顺序三主题逐项一致：分隔线 → 图标徽章 → 标题 → [subtitle] → detail → 尾部插槽。
  * 差异全部走 [appSettingsRow]（行高策略 / 分隔线取色与缩进 / 内距 / 图标画法 /
@@ -246,8 +247,8 @@ fun AppSettingRow(
                 thickness = 0.5.dp,
                 color = when (r.dividerColor) {
                     // 批 3：原硬编码 `0x14FFFFFF` / `0x0F000000` → `dividerSoft` token。
-                    // 书卷的 dividerSoft 取值就是这两个常量本身 ⇒ **书卷像素零变化**，
-                    // 通透 / 柔绘的分隔线则顺势降到 hairline 级（规范 R7：分隔线属弱化装饰）。
+                    // 墨卷的 dividerSoft 取值就是这两个常量本身 ⇒ **墨卷像素零变化**，
+                    // 冰川 / 松雾的分隔线则顺势降到 hairline 级（规范 R7：分隔线属弱化装饰）。
                     SettingsDividerColor.SCRIM -> colors.dividerSoft
                     SettingsDividerColor.DIVIDER_TOKEN -> colors.divider
                 },
@@ -258,7 +259,7 @@ fun AppSettingRow(
             modifier = Modifier
                 .fillMaxWidth()
                 // 批 3：行高不再分档 —— 直接走 `settingsRowMinHeight`（三主题均为 52dp）。
-                // 原 `SettingsRowHeight` 两档的实际结果是书卷 48dp / 其余 `rowMinHeight`，
+                // 原 `SettingsRowHeight` 两档的实际结果是墨卷 48dp / 其余 `rowMinHeight`，
                 // 与 `AppSettingsRowTokens.settingsRowMinHeight`（三主题都写 52dp）**互相矛盾**
                 // ⇒ token 说一套、渲染做另一套。删除枚举后二者合一。
                 .defaultMinSize(minHeight = appSpacing().settingsRowMinHeight)
@@ -274,7 +275,7 @@ fun AppSettingRow(
                     .background(toneColors.bg)
                     .then(
                         if (r.iconMaterial == SettingsIconMaterial.SOFT_FEATHER) {
-                            Modifier.softFeatherRim(iconShape)
+                            Modifier.mistFeatherRim(iconShape)
                         } else {
                             Modifier
                         }
@@ -378,9 +379,9 @@ private fun SettingsChevron(size: androidx.compose.ui.unit.Dp, alpha: Float) {
 }
 
 /**
- * 设置页身份行（原 ClaudeUserRow / IosUserRow / SoftUserRow 合一）。
+ * 设置页身份行。
  *
- * 头像三种画法（书卷实色 / 通透系统色渐变 / 柔绘晕染渐变 + 柔光）由
+ * 头像三种画法（墨卷实色 / 冰川系统色渐变 / 松雾晕染渐变 + 柔光）由
  * [SettingsAvatarStyle] 枚举分派；头像底色的具体色值由主题层提供，本文件不持有色表。
  */
 @Composable
@@ -395,14 +396,15 @@ fun AppSettingsUserRow(
     val colors = appColors()
     val surface: Modifier = when (u.material) {
         SettingsSurfaceMaterial.PAPER -> Modifier
-            .clip(RoundedCornerShape(u.cornerRadius))
-            .background(claudeGroupBg())
+            .clip(appShapes().card)
+            .background(colors.cardBg)
+            .border(0.75.dp, colors.divider, appShapes().card)
 
         SettingsSurfaceMaterial.CARD -> Modifier
             .clip(appShapes().card)
             .background(colors.cardBg)
 
-        SettingsSurfaceMaterial.SOFT_BLUR -> Modifier.softSurface(
+        SettingsSurfaceMaterial.SOFT_BLUR -> Modifier.mistSurface(
             shape = appShapes().card,
             elevation = u.elevation
         )
@@ -417,8 +419,8 @@ fun AppSettingsUserRow(
     ) {
         val gradient = when (u.avatarStyle) {
             SettingsAvatarStyle.SOLID -> null
-            SettingsAvatarStyle.SYSTEM_GRADIENT -> iosAvatarGradientColors()
-            SettingsAvatarStyle.SOFT_GLOW_GRADIENT -> softAvatarGradientColors()
+            SettingsAvatarStyle.SYSTEM_GRADIENT -> glacierAvatarGradientColors()
+            SettingsAvatarStyle.SOFT_GLOW_GRADIENT -> mistAvatarGradientColors()
         }
         Box(
             modifier = Modifier
@@ -435,7 +437,7 @@ fun AppSettingsUserRow(
                 )
                 .then(
                     if (u.avatarStyle == SettingsAvatarStyle.SOFT_GLOW_GRADIENT) {
-                        Modifier.softGlow(CircleShape)
+                        Modifier.mistGlow(CircleShape)
                     } else {
                         Modifier
                     }

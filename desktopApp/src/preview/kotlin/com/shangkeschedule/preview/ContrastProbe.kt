@@ -86,7 +86,7 @@ private fun collect(t: AppColorTokens, preset: AppThemePreset, dark: Boolean): L
         "pageBg" to t.pageBg,
         "cardBg" to t.cardBg,
         "cardBgElevated" to t.cardBgElevated,
-        // inputBg 是**半透明填充**（如 iOS systemFill 仅 12% 不透明度）。
+        // inputBg 是半透明或浅槽填充。
         // 必须先把半透明背景合成到它实际叠放的父表面（卡片）上再算对比度 ——
         // 上一版直接拿半透明色当不透明背景，算出 textSecondary 对比度 1.34 这种
         // 显然不成立的值（半透明色本身没有「亮度」，必须先合成）。
@@ -136,11 +136,11 @@ private fun collect(t: AppColorTokens, preset: AppThemePreset, dark: Boolean): L
     // outline 是 M3 组件的**必要**边界（OutlinedButton / OutlinedTextField 的描边）⇒ 默认强制 3:1；
     // 但**柔绘显式采用极淡描边**（"无锐利硬边缘"是该主题的既定设计语言）⇒ 仅记录，不计不达标。
     // divider 在本项目里只作列表**装饰性**分隔（不代表可交互边界）⇒ 同样仅记录。
-    val softOutline = preset == AppThemePreset.SOFT
+    val softOutline = preset == AppThemePreset.MIST
     out += Row(
         "非文本", "outline", t.outline, "cardBg", t.cardBg, NON_TEXT_MIN,
         enforced = !softOutline,
-        note = if (softOutline) "柔绘既定设计：极淡描边（无锐利硬边缘）" else "",
+        note = if (softOutline) "松雾既定设计：极淡描边" else "",
     )
     out += Row("非文本(参考)", "divider", t.divider, "cardBg", t.cardBg, NON_TEXT_MIN, enforced = false)
     return out
@@ -174,9 +174,9 @@ fun main() {
     System.setOut(java.io.PrintStream(java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"))
 
     val presets = listOf(
-        AppThemePreset.IOS to "通透",
-        AppThemePreset.SOFT to "柔绘",
-        AppThemePreset.CLAUDE to "书卷",
+        AppThemePreset.GLACIER to "冰川",
+        AppThemePreset.MIST to "松雾",
+        AppThemePreset.INK to "墨卷",
     )
     // 产物固定落在**仓库根**的 build_qa/，不跟随 run 任务的工作目录（否则会写进 desktopApp/）
     val cwd = File(System.getProperty("user.dir") ?: ".")

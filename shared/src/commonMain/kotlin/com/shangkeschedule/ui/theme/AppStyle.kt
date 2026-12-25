@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.shangkeschedule.data.model.AppThemePreset
 
 // ============================================================================
-// 主题化形状 / 间距 / 字阶 tokens（v3.30.0 通透主题全站 HIG 重构新增）
+// 主题化形状 / 间距 / 字阶 tokens
 //
 // 颜色 tokens 在 AppColorTokens.kt，组件级 tokens 在 AppComponentTokens.kt，
 // 设置页 tokens 在 AppSettingsComponentTokens.kt；本文件保留基础结构 tokens
@@ -41,7 +41,7 @@ data class AppShapeTokens(
     /**
      * heroCard **内层元素**（徽标 / chip / 内嵌卡）的圆角 —— 同心圆角规则：
      * `outer - 内 padding` 折算（hero 卡内 padding 为 14dp），保证嵌套圆角视觉同心。
-     * 三主题显式赋值：通透 22-14=8dp / 柔绘 28-14=14dp / 书卷 20-14=6dp。
+     * 三主题显式赋值：冰川 10dp / 松雾 12dp / 墨卷 5dp。
      */
     val heroCardInner: RoundedCornerShape,
     val bubble: RoundedCornerShape
@@ -105,14 +105,14 @@ data class AppTypeTokens(
     val emphasisWeight: FontWeight
 )
 
-/** CompositionLocal：形状 tokens（默认 = 通透 / iOS 26 连续圆角阶梯）。 */
-val LocalAppShapeTokens = staticCompositionLocalOf { iosShapeTokens }
+/** CompositionLocal：形状 tokens（默认 = 冰川）。 */
+val LocalAppShapeTokens = staticCompositionLocalOf { glacierShapeTokens }
 
-/** CompositionLocal：间距 tokens（默认 = 通透 / iOS 26 8pt 网格）。 */
-val LocalAppSpacingTokens = staticCompositionLocalOf { iosSpacingTokens }
+/** CompositionLocal：间距 tokens（默认 = 冰川）。 */
+val LocalAppSpacingTokens = staticCompositionLocalOf { glacierSpacingTokens }
 
-/** CompositionLocal：字阶 tokens（默认 = 通透 / iOS 26 SF 字阶）。 */
-val LocalAppTypeTokens = staticCompositionLocalOf { iosTypeTokens }
+/** CompositionLocal：字阶 tokens（默认 = 冰川）。 */
+val LocalAppTypeTokens = staticCompositionLocalOf { glacierTypeTokens }
 
 /** 组件层快捷访问形状 tokens。 */
 @Composable
@@ -126,25 +126,25 @@ fun appSpacing(): AppSpacingTokens = LocalAppSpacingTokens.current
 @Composable
 fun appType(): AppTypeTokens = LocalAppTypeTokens.current
 
-/** 按主题预设取形状 tokens：通透走 iOS 26 连续圆角，柔绘走虚化大圆角，书卷走设计系统圆角阶梯。 */
+/** 按主题预设取形状 tokens。 */
 fun appShapeTokens(preset: AppThemePreset): AppShapeTokens = when (preset) {
-    AppThemePreset.CLAUDE -> claudeShapeTokens
-    AppThemePreset.SOFT -> softShapeTokens
-    else -> iosShapeTokens
+    AppThemePreset.INK -> inkShapeTokens
+    AppThemePreset.MIST -> mistShapeTokens
+    AppThemePreset.GLACIER -> glacierShapeTokens
 }
 
-/** 按主题预设取间距 tokens：通透走 iOS 26 8pt 网格，柔绘走干净留白，书卷走设计系统留白。 */
+/** 按主题预设取间距 tokens。 */
 fun appSpacingTokens(preset: AppThemePreset): AppSpacingTokens = when (preset) {
-    AppThemePreset.CLAUDE -> claudeSpacingTokens
-    AppThemePreset.SOFT -> softSpacingTokens
-    else -> iosSpacingTokens
+    AppThemePreset.INK -> inkSpacingTokens
+    AppThemePreset.MIST -> mistSpacingTokens
+    AppThemePreset.GLACIER -> glacierSpacingTokens
 }
 
-/** 按主题预设取字阶 tokens：通透走 iOS 26 SF 字阶，柔绘走轻字重柔绘字阶，书卷走设计系统字阶。 */
+/** 按主题预设取字阶 tokens。 */
 fun appTypeTokens(preset: AppThemePreset): AppTypeTokens = when (preset) {
-    AppThemePreset.CLAUDE -> claudeTypeTokens
-    AppThemePreset.SOFT -> softTypeTokens
-    else -> iosTypeTokens
+    AppThemePreset.INK -> inkTypeTokens
+    AppThemePreset.MIST -> mistTypeTokens
+    AppThemePreset.GLACIER -> glacierTypeTokens
 }
 
 // ============================================================================
@@ -170,30 +170,30 @@ fun Modifier.appSurface(
 ): Modifier {
     val preset = LocalThemePreset.current
 
-    if (preset == AppThemePreset.SOFT) {
-        val softShape = appShapes().card
-        return this.softSurface(
-            shape = softShape,
+    if (preset == AppThemePreset.MIST) {
+        val mistShape = appShapes().card
+        return this.mistSurface(
+            shape = mistShape,
             containerColor = containerColor,
             elevation = elevation,
             wash = false
         )
     }
 
-    // 书卷 / 通透：同一种「裁切 + 底色 + 边缘」调度，形状统一尊重调用方与主题 token
+    // 墨卷 / 冰川：统一的「裁切 + 底色 + 边缘」调度，形状尊重调用方与主题 token
     val tokens = appColors()
-    val isClaude = preset == AppThemePreset.CLAUDE
-    val bg = containerColor ?: if (isClaude) claudeGroupBg() else tokens.cardBg
+    val isInk = preset == AppThemePreset.INK
+    val bg = containerColor ?: tokens.cardBg
     val surface = this
         .clip(shape)
         .background(bg)
     return when {
-        isClaude -> surface.border(
-            width = if (selected) 2.dp else 0.5.dp,
-            color = if (selected) tokens.primary else claudeGroupBorder(),
+        isInk -> surface.border(
+            width = if (selected) 2.dp else 0.75.dp,
+            color = if (selected) tokens.primary else tokens.divider,
             shape = shape
         )
         selected -> surface.border(2.dp, tokens.primary, shape)
-        else -> surface.iosGlassRim(shape)
+        else -> surface.glacierGlassRim(shape)
     }
 }

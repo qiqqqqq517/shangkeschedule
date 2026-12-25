@@ -511,13 +511,13 @@ class DeepAuditFixesRegressionTest {
 
     @Test
     fun themeShareApplyRollsBackPresetAndModeWhenStyleRestoreFails(): Unit = runBlocking {
-        settings.updateThemePreset(AppThemePreset.IOS)
+        settings.updateThemePreset(AppThemePreset.GLACIER)
         val initial = settings.getAppSettingsOnce().copy(themeMode = AppThemeMode.LIGHT)
         settings.insertOrUpdateAppSettings(initial)
 
         val brokenCode = ThemeShareCodec.encode(
             ThemeShareContent(
-                preset = AppThemePreset.CLAUDE.value,
+                preset = AppThemePreset.INK.value,
                 themeMode = AppThemeMode.DARK.value,
                 styleBytes = byteArrayOf(0x01, 0x02, 0x03, 0x7f),
                 styleSchemaVersion = StyleSettingsRepository.STYLE_SCHEMA_VERSION
@@ -533,7 +533,7 @@ class DeepAuditFixesRegressionTest {
         assertEquals(ThemeApplyState.FAILED, finalState.applyState)
 
         val afterSettings = settings.getAppSettingsOnce()
-        assertEquals(AppThemePreset.IOS, afterSettings.themePreset)
+        assertEquals(AppThemePreset.GLACIER, afterSettings.themePreset)
         assertEquals(AppThemeMode.LIGHT, afterSettings.themeMode)
     }
 

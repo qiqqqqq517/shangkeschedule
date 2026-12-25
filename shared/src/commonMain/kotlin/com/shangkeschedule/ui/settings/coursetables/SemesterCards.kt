@@ -53,12 +53,9 @@ import com.shangkeschedule.ui.theme.appGroupCard
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.claudeGroupBg
-import com.shangkeschedule.ui.theme.claudeGroupBorder
-import com.shangkeschedule.ui.theme.claudeReadingSerif
-import com.shangkeschedule.ui.theme.iosGlassRim
-import com.shangkeschedule.ui.theme.softSurface
-import com.shangkeschedule.ui.theme.softTexture
+import com.shangkeschedule.ui.theme.glacierGlassRim
+import com.shangkeschedule.ui.theme.mistSurface
+import com.shangkeschedule.ui.theme.mistTexture
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import shangkeschedule.shared.generated.resources.Res
@@ -108,20 +105,17 @@ internal fun SemesterCard(
     val isPaper = card.style == GroupCardStyle.PAPER_GROUPED
     val isSoftCard = card.style == GroupCardStyle.SOFT_TEXTURE
     val shape = if (isPaper) RoundedCornerShape(14.dp) else appShapes().card
-    val bg = containerColor ?: when (card.style) {
-        GroupCardStyle.PAPER_GROUPED -> claudeGroupBg()
-        else -> tokens.cardBg
-    }
+    val bg = containerColor ?: tokens.cardBg
     val cardMotion = LocalAppMotion.current
     val animatedBorderColor by animateColorAsState(
-        if (highlightBorder) tokens.primary else (if (isPaper) claudeGroupBorder() else tokens.divider),
+        if (highlightBorder) tokens.primary else tokens.divider,
         animationSpec = tween(cardMotion.tokens.colorDurationMs),
         label = "semesterCardBorder"
     )
     val surfaceModifier = if (isSoftCard) {
         Modifier
-            .softSurface(shape = shape, containerColor = bg, elevation = 10.dp)
-            .softTexture(shape)
+            .mistSurface(shape = shape, containerColor = bg, elevation = 10.dp)
+            .mistTexture(shape)
     } else {
         Modifier
             .shadow(
@@ -153,8 +147,8 @@ internal fun SemesterCard(
                 when {
                     isSoftCard -> Modifier
                     highlightBorder -> Modifier.border(card.highlightBorderWidth, animatedBorderColor, shape)
-                    isPaper -> Modifier.border(0.5.dp, claudeGroupBorder(), shape)
-                    else -> Modifier.iosGlassRim(shape)
+                    isPaper -> Modifier.border(0.75.dp, tokens.divider, shape)
+                    else -> Modifier.glacierGlassRim(shape)
                 }
             )
     ) { content() }
@@ -237,11 +231,10 @@ internal fun CurrentSemesterCard(
                     ) {
                         Text(
                             text = stringResource(Res.string.semester_progress_label),
-                            style = TextStyle(
-                                fontFamily = claudeReadingSerif(),
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 11.sp,
                                 fontWeight = appType().titleWeight,
-                                letterSpacing = 0.1.em,
+                                letterSpacing = 0.08.em,
                                 lineHeight = 13.sp
                             ),
                             color = colors.textSecondary
@@ -339,11 +332,10 @@ internal fun HistoryYearGroup(
         ) {
             Text(
                 text = stringResource(Res.string.school_year_format, group.startYear, group.startYear + 1),
-                style = TextStyle(
-                    fontFamily = claudeReadingSerif(),
+                style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 12.sp,
                     fontWeight = appType().titleWeight,
-                    letterSpacing = 0.14.em,
+                    letterSpacing = 0.1.em,
                     lineHeight = 15.sp
                 ),
                 color = colors.textSecondary

@@ -22,22 +22,22 @@ import kotlinx.coroutines.launch
  * 全局触摸指示形态（v3.43.0 · 按主题分档）。
  *
  * 三套主题的按压反馈必须落在各自的语言里，而不是共用 Material 涟漪：
- * - [SOFT_RADIAL]  柔绘：软边径向浓度渗开——无环边、无中心高光点，从触点向外"化开"；
- * - [COLOR_DARKEN] 书卷：整块底色均匀加深一档——无波纹、无扩散方向，静态纸面上不"游动"；
- * - [HIG_HIGHLIGHT] 通透：HIG highlight——整块极淡压暗/提亮，无波纹（iOS 没有涟漪）。
+ * - [SOFT_RADIAL]  松雾：软边径向浓度渗开——无环边、无中心高光点，从触点向外化开；
+ * - [COLOR_DARKEN] 墨卷：整块底色均匀加深一档——无波纹、无扩散方向，静态纸面上不游动；
+ * - [HIG_HIGHLIGHT] 冰川：整块极淡压暗/提亮，无波纹。
  *
  * 由 `ShangKeScheduleTheme` 经 `LocalIndication` 提供，`Modifier.clickable` /
  * `combinedClickable` / `selectable` 默认即取该值——全站 100+ 处交互元素一处生效，
  * 取代此前 110 处 Material 默认涟漪与仅覆盖 1 处的自研 `touchFeedback`。
  */
 enum class IndicationStyle {
-    /** 柔绘：软边径向浓度渗开（无环边、无高光点）。 */
+    /** 松雾：软边径向浓度渗开（无环边、无高光点）。 */
     SOFT_RADIAL,
 
-    /** 书卷：整块底色加深（无波纹、无扩散）。 */
+    /** 墨卷：整块底色加深（无波纹、无扩散）。 */
     COLOR_DARKEN,
 
-    /** 通透（iOS 26）：HIG highlight（无波纹）。 */
+    /** 冰川：整块高亮反馈（无波纹）。 */
     HIG_HIGHLIGHT,
 }
 
@@ -140,7 +140,7 @@ private class ThemeIndicationNode(
         // smoothstep：按压首尾更缓，中间跟手——直角整块"啪地出现/消失"是生硬感的另一半
         val eased = fraction * fraction * (3f - 2f * fraction)
         when (style) {
-            // 书卷 / 通透：整块均匀加深——圆角跟手，不再是直角整块。
+            // 墨卷 / 冰川：整块均匀加深——圆角跟手，不再是直角整块。
             // 自适应圆角：近方形（圆形图标钮）按圆形绘制，长条（列表行/卡片）按
             // minDim*0.3 且上限 14dp 绘制——与卡片圆角（16~24dp）同语言，不会出现
             // "点击闪出一块直角长方形"。
@@ -162,8 +162,7 @@ private class ThemeIndicationNode(
                 )
             }
 
-            // 柔绘：软边径向浓度渗开——中心最浓、极缓慢衰减到全透明，
-            // 没有环状外缘，也不画"光源点"，保证与柔绘的"无锐利硬边缘"一致
+            // 松雾：软边径向浓度渗开——中心最浓、极缓慢衰减到全透明。
             IndicationStyle.SOFT_RADIAL -> {
                 val center = if (pressPosition == Offset.Unspecified) {
                     Offset(size.width / 2f, size.height / 2f)

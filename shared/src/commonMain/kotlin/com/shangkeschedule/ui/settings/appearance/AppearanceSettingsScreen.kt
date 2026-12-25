@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -38,8 +39,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.IntSize
 import com.shangkeschedule.ui.theme.LocalAppMotion
+import com.shangkeschedule.ui.theme.LocalIsDarkTheme
 import com.shangkeschedule.ui.theme.appColors
+import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
+import com.shangkeschedule.ui.theme.themePresetPreviewSpec
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -518,7 +522,7 @@ private fun AppearanceSectionHeader(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+        color = appColors().textSecondary,
         fontWeight = appType().emphasisWeight,
         modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
     )
@@ -529,40 +533,137 @@ private fun AppearancePresetSelector(
     selectedPreset: AppThemePreset,
     onSelect: (AppThemePreset) -> Unit
 ) {
-    // 预设数量会随主题增加（经典/云舒/通透/Claude …），等分 Row 在窄屏会把
-    // 标签挤到换行甚至截断。改为横向可滚动 + 固定项宽：项数与屏幕宽度解耦，
-    // 5 个及以上预设也不会挤压，宽屏下同样完整可见。
+    val isDark = LocalIsDarkTheme.current
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(appSpacing().sectionTitleGap)
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         AppThemePreset.entries.forEach { preset ->
-            val selected = preset == selectedPreset
-            Surface(
+            ThemeGalleryPreviewCard(
+                preset = preset,
+                isDark = isDark,
+                selected = preset == selectedPreset,
                 onClick = { onSelect(preset) },
-                modifier = Modifier.width(84.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
-                border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+private const val PREVIEW_PLACEHOLDER_WIDTH_FRACTION = 0.65f
+
+@Composable
+private fun ThemeGalleryPreviewCard(
+    preset: AppThemePreset,
+    isDark: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val spec = remember(preset, isDark) { themePresetPreviewSpec(preset, isDark) }
+    val colors = appColors()
+    val borderStroke = if (selected) {
+        BorderStroke(2.dp, colors.primary)
+    } else {
+        BorderStroke(0.75.dp, colors.divider)
+    }
+    val miniCardShape = RoundedCornerShape((spec.cardRadiusDp * 0.45f).dp)
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = appShapes().card,
+        color = colors.cardBg,
+        border = borderStroke
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // 微缩页面画布：直接展示该主题真实的页底、卡片圆角、课表色块与主色强调
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(spec.pageBg)
+                    .padding(7.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = appSpacing().cardInner, horizontal = appSpacing().sectionTitleGap),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(appSpacing().sectionTitleGap)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier.size(28.dp).clip(CircleShape).background(preset.seedColor)
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(10.dp)
+                            .clip(CircleShape)
+                            .background(spec.primary)
                     )
-                    Text(
-                        text = stringResource(preset.labelRes),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (selected) appType().emphasisWeight else appType().bodyWeight,
-                        maxLines = 1
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(spec.accent)
                     )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(38.dp)
+                        .clip(miniCardShape)
+                        .background(spec.cardBg)
+                        .padding(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        spec.swatchColors.forEach { swatch ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(14.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(swatch)
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(PREVIEW_PLACEHOLDER_WIDTH_FRACTION)
+                            .height(5.dp)
+                            .clip(CircleShape)
+                            .background(spec.primary.copy(alpha = 0.28f))
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(spec.primary)
+                )
+                Text(
+                    text = stringResource(preset.labelRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (selected) appType().emphasisWeight else appType().bodyWeight,
+                    color = if (selected) colors.primary else colors.textPrimary,
+                    maxLines = 1
+                )
+                if (selected) {
                     Text(
-                        text = if (selected) "✓" else " ",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "✓",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = appType().emphasisWeight,
+                        color = colors.primary
                     )
                 }
             }

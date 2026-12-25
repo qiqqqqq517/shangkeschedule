@@ -60,7 +60,7 @@ import com.shangkeschedule.ui.theme.LocalIsDarkTheme
 import com.shangkeschedule.ui.theme.LocalThemePreset
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
-import com.shangkeschedule.ui.theme.softWash
+import com.shangkeschedule.ui.theme.mistWash
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -279,9 +279,9 @@ fun TodayContent(
         }
 
         val skin = when (themePreset) {
-            AppThemePreset.SOFT -> SoftTodaySkin
-            AppThemePreset.IOS -> Ios26TodaySkin
-            AppThemePreset.CLAUDE -> ClaudeTodaySkin
+            AppThemePreset.MIST -> MistTodaySkin
+            AppThemePreset.GLACIER -> GlacierTodaySkin
+            AppThemePreset.INK -> InkTodaySkin
         }
         TodayThemeContent(
             skin = skin,
@@ -337,7 +337,7 @@ private fun TodayThemeContent(
 
     val topWashModifier = when (style.material) {
         TodayCardMaterial.GLASS -> Modifier.background(colors.pageBg)
-        TodayCardMaterial.SOFT -> Modifier.softWash(intensity = 0.7f)
+        TodayCardMaterial.SOFT -> Modifier.mistWash(intensity = 0.7f)
         TodayCardMaterial.PAPER -> Modifier.background(colors.pageBg)
     }
 

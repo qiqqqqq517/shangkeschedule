@@ -180,9 +180,9 @@ fun main() {
     dir.mkdirs()
 
     val presets = listOf(
-        Triple(AppThemePreset.IOS, "通透", ScheduleGridStyle.IOS),
-        Triple(AppThemePreset.SOFT, "柔绘", ScheduleGridStyle.SOFT),
-        Triple(AppThemePreset.CLAUDE, "书卷", ScheduleGridStyle.DEFAULT),
+        Triple(AppThemePreset.GLACIER, "冰川", ScheduleGridStyle.GLACIER),
+        Triple(AppThemePreset.MIST, "松雾", ScheduleGridStyle.MIST),
+        Triple(AppThemePreset.INK, "墨卷", AppThemePreset.INK.gridStyle),
     )
 
     val md = StringBuilder()

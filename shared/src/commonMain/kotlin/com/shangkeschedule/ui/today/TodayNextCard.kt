@@ -44,8 +44,8 @@ import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appType
 import com.shangkeschedule.ui.theme.rememberStatusFadeAlpha
-import com.shangkeschedule.ui.theme.softFeatherRim
-import com.shangkeschedule.ui.theme.softShadow
+import com.shangkeschedule.ui.theme.mistFeatherRim
+import com.shangkeschedule.ui.theme.mistShadow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -61,6 +61,14 @@ import shangkeschedule.shared.generated.resources.today_countdown_hours_minutes_
 
 private val GlassHeroRimLight = Color(0x28FFFFFF)
 private val GlassHeroDotLight = Color(0xE6FFFFFF)
+private val SoftHeroStartDark = Color(0xFF1B342D)
+private val SoftHeroEndDark = Color(0xFF2F2420)
+private val SoftHeroStartLight = Color(0xFFDEF0EA)
+private val SoftHeroEndLight = Color(0xFFF9EAE3)
+private val PaperHeroStartDark = Color(0xFF2C1D19)
+private val SoftHeroDotDark = Color(0xFFE6A698)
+private val SoftHeroDotLight = Color(0xFFB06154)
+private val GlassHeroDarkBorder = Color(0x24FFFFFF)
 private const val MINUTES_PER_HOUR = 60
 
 /** 下节课卡要展示的内容（v3.47.0）。 */
@@ -209,25 +217,25 @@ internal fun TodayNextClassCard(
     val gradient = when {
         isGlassHero -> listOf(colors.gradientStart, colors.gradientEnd)
         isSoftHero -> if (isDarkTheme) {
-            listOf(Color(0xFF1F352D), Color(0xFF2B2523))
+            listOf(SoftHeroStartDark, SoftHeroEndDark)
         } else {
-            listOf(Color(0xFFE0EFE9), Color(0xFFF6EBE5))
+            listOf(SoftHeroStartLight, SoftHeroEndLight)
         }
         else -> if (isDarkTheme) {
-            listOf(Color(0xFF2C1F1B), colors.cardBg)
+            listOf(PaperHeroStartDark, colors.cardBg)
         } else {
             listOf(colors.cardBgElevated, colors.cardBg)
         }
     }
     val border = when {
-        isGlassHero -> if (isDarkTheme) Color(0x24FFFFFF) else Color.Transparent
+        isGlassHero -> if (isDarkTheme) GlassHeroDarkBorder else Color.Transparent
         isSoftHero -> Color.Transparent
         else -> if (isDarkTheme) colors.primary.copy(alpha = 0.28f) else colors.divider
     }
     val dotColor = when {
         // 用柔和白点而非青绿色，避免「下一节课」被误读为「进行中」。
         isGlassHero -> GlassHeroDotLight
-        isSoftHero -> if (isDarkTheme) Color(0xFFDFA496) else Color(0xFFA6685B)
+        isSoftHero -> if (isDarkTheme) SoftHeroDotDark else SoftHeroDotLight
         else -> colors.primary
     }
     val shape = appShapes().heroCard
@@ -240,20 +248,20 @@ internal fun TodayNextClassCard(
             .height(IntrinsicSize.Min)
             .graphicsLayer { alpha = nextCardAlpha }
             .then(
-                if (isSoftHero) Modifier.softShadow(shape = shape, elevation = 10.dp)
+                if (isSoftHero) Modifier.mistShadow(shape = shape, elevation = 10.dp)
                 else Modifier
             )
             .clip(shape)
             .background(Brush.linearGradient(gradient))
             .then(
                 when {
-                    isSoftHero -> Modifier.softFeatherRim(shape)
+                    isSoftHero -> Modifier.mistFeatherRim(shape)
                     isGlassHero -> Modifier.border(
                         width = 0.5.dp,
                         color = if (isDarkTheme) border else GlassHeroRimLight,
                         shape = shape
                     )
-                    else -> Modifier.border(1.dp, border, shape)
+                    else -> Modifier.border(0.75.dp, border, shape)
                 }
             )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -263,7 +271,7 @@ internal fun TodayNextClassCard(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .padding(start = 10.dp, top = 16.dp, bottom = 16.dp)
-                    .width(2.5.dp)
+                    .width(3.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(2.dp))
                     .background(colors.primary)

@@ -708,11 +708,11 @@ private fun renderScene(cfg: GlassConfig): File {
     ) {
         ShangKeScheduleTheme(
             darkTheme = false,
-            themePreset = AppThemePreset.IOS,
+            themePreset = AppThemePreset.GLACIER,
         ) {
             // 显式注入被测配置，与数据层完全解耦
             CompositionLocalProvider(
-                LocalThemePreset provides AppThemePreset.IOS,
+                LocalThemePreset provides AppThemePreset.GLACIER,
                 LocalGlassBlurRadius provides cfg.blurDp.dp,
                 LocalGlassRefraction provides GlassRefractionSettings(
                     enabled = cfg.refractionOn,

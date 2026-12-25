@@ -54,11 +54,11 @@ import shangkeschedule.shared.generated.resources.anim_style_snappy_desc
  *
  * v3.43.0（《交互动效审查_三主题》P0/P1 修复）新增**主题覆盖层**：
  * 此前三套主题的动效级分支全库只有 1 处，交互一旦发生（点击 / 切 Tab / 开弹窗 / 拖拽），
- * 三套主题立刻收敛到同一套 iOS 26 + Material 混合语言上。现在：
+ * 三套主题的动效语言一度收敛到同一套混合实现上。现在：
  * - [MotionPressMode]：按主题决定按压反馈语言（缩放 / 浓度 / 底色加深）；
  * - [NavMotionMode]：按主题决定导航转场形态（整屏横推 / 淡入上浮 / 纸页层叠）；
  * - [ThemeMotionProfile] + `MotionTokens.withThemePreset`：时长 / 曲线 / 幅度 / 弹簧阻尼
- *   按主题分档（柔绘最慢且零缩放、书卷零过冲、通透保留 iOS 弹簧）；
+ *   按主题分档（松雾最慢且零缩放、墨卷零过冲、冰川保留精工弹簧）；
  * - 新增触摸指示、Tab 切换、面板/对话框、卡片按压、状态渐变等角色令牌。
  *
  * 三个维度：
@@ -137,19 +137,19 @@ enum class AnimationStyle(
  * 决定课程卡 / 列表行 / 卡片被按下时"用什么方式回应"。
  */
 enum class MotionPressMode {
-    /** 缩放 + 微抬起——通透（iOS 26）保留 HIG 允许的轻微形变。 */
+    /** 缩放 + 微抬起——冰川保留轻微形变反馈。 */
     SCALE,
 
-    /** 浓度 / 不透明度响应，零缩放、零位移——柔绘：保证软投影与羽化环全程零形变。 */
+    /** 浓度 / 不透明度响应，零缩放、零位移——松雾：保证软投影与羽化环全程零形变。 */
     CONCENTRATION,
 
-    /** 底色 + 描边加深，零缩放——书卷：不透明纸卡不移动，避免"会动的色斑"。 */
+    /** 底色 + 描边加深，零缩放——墨卷：不透明纸卡不移动，避免视觉抖动。 */
     COLOR_DARKEN,
 }
 
-/** 导航转场形态（按主题分档，v3.43.0）。 */
+/** 导航转场形态（按主题分档）。 */
 enum class NavMotionMode {
-    /** 整屏横推 + 尾随视差——通透（iOS push/pop 原生方向感）。 */
+    /** 整屏横推 + 尾随视差——冰川原生方向感。 */
     SLIDE,
 
     /** 淡入 + 轻微上浮，禁止横向位移——柔绘：横移会打断晕染画面的连续性。 */
@@ -285,41 +285,32 @@ data class MotionTokens(
 )
 
 /** 缓动曲线（自定义 CubicBezier，避免依赖较新的 Ease* 顶层常量）。 */
-private val IosEase = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
-private val IosSheetEase = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+private val GlacierEase = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
+private val GlacierSheetEase = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 private val GentleEase = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 private val SnappyEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
-/** 对称 ease-in-out：柔绘专用——两端等速、中段最缓，没有任何"折点"。 */
+/** 对称 ease-in-out：松雾专用。 */
 private val SymmetricEase = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)
 
-/**
- * 柔绘**入场**曲线（v3.45.1）：起步快、收尾柔。
- *
- * [SymmetricEase] 两端等速，前 30% 几乎不动 —— 观感像「先愣一下再化开」，
- * 这正是用户反馈的「进入 / 退出磨蹭」的来源之一。改为陡起步 + 长收尾：
- * 触发即响应、落定仍柔软，且依旧单调、零过冲（不产生折点）。
- */
-private val SoftEnterEase = CubicBezierEasing(0.22f, 0.55f, 0.24f, 1f)
+/** 松雾入场曲线：陡起步 + 长收尾，单调零过冲。 */
+private val MistEnterEase = CubicBezierEasing(0.22f, 0.55f, 0.24f, 1f)
 
-/**
- * iOS 26 物理弹簧（SwiftUI `.smooth` / `.snappy` / `.bouncy`）。
- * dampingRatio / stiffness 按上述语义取值（dampingRatio ≥1 = 无过冲）。
- */
-private val IosSmoothSpring = spring<Float>(
+/** 冰川物理弹簧（dampingRatio ≥1 = 无过冲）。 */
+private val GlacierSmoothSpring = spring<Float>(
     dampingRatio = 1.0f,
     stiffness = Spring.StiffnessMediumLow
 )
-private val IosSnappySpring = spring<Float>(
+private val GlacierSnappySpring = spring<Float>(
     dampingRatio = 0.86f,
     stiffness = Spring.StiffnessMedium
 )
-private val IosBouncySpring = spring<Float>(
+private val GlacierBouncySpring = spring<Float>(
     dampingRatio = 0.62f,
     stiffness = Spring.StiffnessMediumLow
 )
 
-/** 临界阻尼弹簧（零过冲）——书卷 / 柔绘专用，替换一切会过冲的弹簧。 */
+/** 临界阻尼弹簧（零过冲）——墨卷 / 松雾专用。 */
 private val CriticallyDampedSpring = spring<Float>(
     dampingRatio = 1.0f,
     stiffness = Spring.StiffnessMedium
@@ -329,28 +320,28 @@ private val CriticallyDampedLowSpring = spring<Float>(
     stiffness = Spring.StiffnessMediumLow
 )
 
-/** 柔和顺滑（iOS 26 默认）：物理弹簧驱动，无过冲、丝滑收束。 */
+/** 琉璃流畅（冰川默认）：物理弹簧驱动，顺滑收束。 */
 private val GlassTokens = MotionTokens(
-    navDurationMs = 350, navEasing = IosSheetEase, navTrailFraction = 1f / 3f, navOffsetDp = 0.dp,
-    navExitDurationMs = 240, navExitEasing = IosEase,
-    hideDurationMs = 240, hideEasing = IosEase,
-    emphasisScaleSpec = IosBouncySpring,
-    emphasisFadeSpec = tween(220, easing = IosEase),
+    navDurationMs = 350, navEasing = GlacierSheetEase, navTrailFraction = 1f / 3f, navOffsetDp = 0.dp,
+    navExitDurationMs = 240, navExitEasing = GlacierEase,
+    hideDurationMs = 240, hideEasing = GlacierEase,
+    emphasisScaleSpec = GlacierBouncySpring,
+    emphasisFadeSpec = tween(220, easing = GlacierEase),
     emphasisInitialScale = 0.88f, emphasisTargetScale = 1f,
-    pressSpec = IosSnappySpring,
+    pressSpec = GlacierSnappySpring,
     pressScale = 0.97f,
-    cellPressSpec = IosSnappySpring,
+    cellPressSpec = GlacierSnappySpring,
     cellPressScale = 0.97f, cellLiftDp = 1.dp,
-    entranceDurationMs = 320, entranceEasing = IosEase, entranceStaggerMs = 40, entranceSlideDp = 10.dp,
+    entranceDurationMs = 320, entranceEasing = GlacierEase, entranceStaggerMs = 40, entranceSlideDp = 10.dp,
     entranceStaggerCapMs = 240, entranceInitialAlpha = 0.35f,
-    touchExpandMs = 400, touchFadeMs = 220, touchEasing = IosSheetEase,
+    touchExpandMs = 400, touchFadeMs = 220, touchEasing = GlacierSheetEase,
     tabIndicatorMs = 220, tabIconMs = 200,
     sheetEnterMs = 320, sheetExitMs = 220, sheetScrimMs = 320, sheetSlideDp = 0.dp,
     dialogEnterMs = 260, dialogExitMs = 180,
     cardPressMs = 140, cardReleaseMs = 240, statusFadeMs = 400,
-    expandDurationMs = 280, expandEasing = IosSheetEase,
+    expandDurationMs = 280, expandEasing = GlacierSheetEase,
     colorDurationMs = 320,
-    resizeDurationMs = 300, resizeEasing = IosSheetEase,
+    resizeDurationMs = 300, resizeEasing = GlacierSheetEase,
     pulseDurationMs = 1200,
 )
 
@@ -359,16 +350,16 @@ private val GentleTokens = MotionTokens(
     navDurationMs = 420, navEasing = GentleEase, navTrailFraction = 1f / 3f, navOffsetDp = 0.dp,
     navExitDurationMs = 300, navExitEasing = GentleEase,
     hideDurationMs = 320, hideEasing = GentleEase,
-    emphasisScaleSpec = IosSmoothSpring,
+    emphasisScaleSpec = GlacierSmoothSpring,
     emphasisFadeSpec = tween(320, easing = GentleEase),
     emphasisInitialScale = 0.94f, emphasisTargetScale = 1f,
-    pressSpec = IosSmoothSpring,
+    pressSpec = GlacierSmoothSpring,
     pressScale = 0.95f,
-    cellPressSpec = IosSmoothSpring,
+    cellPressSpec = GlacierSmoothSpring,
     cellPressScale = 0.985f, cellLiftDp = 2.dp,
     entranceDurationMs = 460, entranceEasing = GentleEase, entranceStaggerMs = 70, entranceSlideDp = 8.dp,
     entranceStaggerCapMs = 240, entranceInitialAlpha = 0.35f,
-    touchExpandMs = 400, touchFadeMs = 220, touchEasing = IosSheetEase,
+    touchExpandMs = 400, touchFadeMs = 220, touchEasing = GlacierSheetEase,
     tabIndicatorMs = 260, tabIconMs = 220,
     sheetEnterMs = 380, sheetExitMs = 260, sheetScrimMs = 360, sheetSlideDp = 8.dp,
     dialogEnterMs = 320, dialogExitMs = 220,
@@ -379,17 +370,17 @@ private val GentleTokens = MotionTokens(
     pulseDurationMs = 1400,
 )
 
-/** 灵动跟手（iOS 26 `.snappy` / `.bouncy`）：短促弹回，反馈强、跟手。 */
+/** 灵动跟手：短促弹回，反馈强、跟手。 */
 private val SnappyTokens = MotionTokens(
     navDurationMs = 240, navEasing = SnappyEase, navTrailFraction = 1f / 3f, navOffsetDp = 0.dp,
     navExitDurationMs = 160, navExitEasing = SnappyEase,
     hideDurationMs = 160, hideEasing = SnappyEase,
-    emphasisScaleSpec = IosSnappySpring,
+    emphasisScaleSpec = GlacierSnappySpring,
     emphasisFadeSpec = tween(140, easing = LinearOutSlowInEasing),
     emphasisInitialScale = 0.72f, emphasisTargetScale = 1f,
-    pressSpec = IosSnappySpring,
+    pressSpec = GlacierSnappySpring,
     pressScale = 0.88f,
-    cellPressSpec = IosSnappySpring,
+    cellPressSpec = GlacierSnappySpring,
     cellPressScale = 0.94f, cellLiftDp = 3.dp,
     entranceDurationMs = 240, entranceEasing = SnappyEase, entranceStaggerMs = 25, entranceSlideDp = 16.dp,
     entranceStaggerCapMs = 200, entranceInitialAlpha = 0.35f,
@@ -405,10 +396,7 @@ private val SnappyTokens = MotionTokens(
 )
 
 /**
- * 主题动效档位：由 [AppThemePreset] 决定"用什么语言表达"。
- *
- * 这是 v3.43.0 的**总纲性修复**——此前全库动效级主题分支只有 1 处，
- * 三套主题的动效语言实际共用一套 iOS 26 + Material 混合值。
+ * 主题动效档位：由 [AppThemePreset] 决定交互语言。
  */
 data class ThemeMotionProfile(
     /** 按压反馈语言。 */
@@ -421,95 +409,80 @@ data class ThemeMotionProfile(
     val indicationAlpha: Float,
 )
 
-private val IosProfile = ThemeMotionProfile(
+private val GlacierProfile = ThemeMotionProfile(
     pressMode = MotionPressMode.SCALE,
     navMode = NavMotionMode.SLIDE,
     indicationStyle = IndicationStyle.HIG_HIGHLIGHT,
     indicationAlpha = 0.055f,
 )
 
-/** 柔绘：温润、无声、零缩放零位移；触摸反馈是"水彩软边渗开"；导航淡入上浮。 */
-private val SoftProfile = ThemeMotionProfile(
+/** 松雾：温润、无声、零缩放零位移；触摸反馈是水彩软边渗开；导航淡入上浮。 */
+private val MistProfile = ThemeMotionProfile(
     pressMode = MotionPressMode.CONCENTRATION,
     navMode = NavMotionMode.FADE_UP,
     indicationStyle = IndicationStyle.SOFT_RADIAL,
     indicationAlpha = 0.14f,
 )
 
-/** 书卷：克制、端庄、零过冲；触摸反馈是"印墨底色加深"；导航是"纸页层叠"。 */
-private val ClaudeProfile = ThemeMotionProfile(
+/** 墨卷：克制、端庄、零过冲；触摸反馈是印墨底色加深；导航是纸页层叠。 */
+private val InkProfile = ThemeMotionProfile(
     pressMode = MotionPressMode.COLOR_DARKEN,
     navMode = NavMotionMode.LAYER_PUSH,
     indicationStyle = IndicationStyle.COLOR_DARKEN,
     indicationAlpha = 0.065f,
 )
 
-/** 按主题预设取动效档位（未知预设回退通透）。 */
+/** 按主题预设取动效档位。 */
 fun themeMotionProfile(preset: AppThemePreset): ThemeMotionProfile = when (preset) {
-    AppThemePreset.SOFT -> SoftProfile
-    AppThemePreset.CLAUDE -> ClaudeProfile
-    else -> IosProfile
+    AppThemePreset.MIST -> MistProfile
+    AppThemePreset.INK -> InkProfile
+    AppThemePreset.GLACIER -> GlacierProfile
 }
 
 /**
  * 主题覆盖层：在风格令牌之上按主题改写时长 / 曲线 / 弹簧 / 幅度。
- *
- * 设计原则（对齐《交互动效审查_三主题》）：
- * - 弹簧阻尼：柔绘 / 书卷一律临界阻尼（零过冲），通透保留 iOS 三档弹簧语义；
- * - 课程卡按压：柔绘 / 书卷禁用缩放与位移（`cellPressScale=1`、`cellLiftDp=0`），
- *   反馈改由 [MotionPressMode] 在调用点以浓度 / 底色表达；
- * - 悬浮件：柔绘取消居中缩放（纯位移淡入），书卷压到 0.94 且零过冲；
- * - 时长：面板 / 对话框 / Tab / 触摸 / 卡片按压 / 状态渐变按主题整体错开一档；
- * **但入场的「慢」不传染给退场**——退场一律走 [MotionTokens.navExitDurationMs] 等独立令牌（慢进快出）。
  */
 private fun MotionTokens.withThemePreset(preset: AppThemePreset): MotionTokens = when (preset) {
-    AppThemePreset.SOFT -> copy(
-        // 柔绘身份：仍是三套里最慢的一档 —— 但 v3.45.1 按用户反馈（「进入和退出动画还是有点磨蹭」）
-        // 把「进入 / 退出」两类时长整体收紧，并把入场曲线由两端等速改为陡起步：
-        // 导航入场 600 → 420、退场 380 → 220；面板 620/380 → 420/220；弹窗 620/380 → 400/220。
-        // 叠加默认倍率（1.6 → 2.0）后，柔绘导航入场实际 375 → 210ms、退场 238 → 110ms。
-        navDurationMs = 420, navEasing = SoftEnterEase, navTrailFraction = 0f, navOffsetDp = 6.dp,
-        // 慢进快出：入场仍比退场长（柔绘的"化开"感来自入场），退场只留一次快速收束
-        navExitDurationMs = 220, navExitEasing = IosEase,
+    AppThemePreset.MIST -> copy(
+        navDurationMs = 420, navEasing = MistEnterEase, navTrailFraction = 0f, navOffsetDp = 6.dp,
+        navExitDurationMs = 220, navExitEasing = GlacierEase,
         emphasisScaleSpec = CriticallyDampedLowSpring,
-        emphasisFadeSpec = tween(260, easing = SoftEnterEase),
-        // 柔绘悬浮件：纯位移淡入，取消居中缩放（缩放会强调硬轮廓，与虚化边缘冲突）
+        emphasisFadeSpec = tween(260, easing = MistEnterEase),
         emphasisInitialScale = 1f,
         pressSpec = CriticallyDampedSpring,
         pressScale = 1f,
         cellPressSpec = CriticallyDampedSpring,
         cellPressScale = 1f, cellLiftDp = 0.dp,
-        entranceEasing = SoftEnterEase, entranceSlideDp = 0.dp,
+        entranceEasing = MistEnterEase, entranceSlideDp = 0.dp,
         entranceStaggerCapMs = 220,
-        touchExpandMs = 380, touchFadeMs = 240, touchEasing = SoftEnterEase,
+        touchExpandMs = 380, touchFadeMs = 240, touchEasing = MistEnterEase,
         tabIndicatorMs = 320, tabIconMs = 200,
         sheetEnterMs = 420, sheetExitMs = 220, sheetScrimMs = 320, sheetSlideDp = 0.dp,
         dialogEnterMs = 400, dialogExitMs = 220,
         cardPressMs = 160, cardReleaseMs = 320, statusFadeMs = 300,
-        // 尺寸变化（展开 / 收起这类"体积"过渡）保留对称曲线：它不是"进入"，两端等速才不像被推
         resizeEasing = SymmetricEase,
     )
 
-    AppThemePreset.CLAUDE -> copy(
-        navDurationMs = 380, navEasing = IosEase, navTrailFraction = 0f, navOffsetDp = 14.dp,
-        navExitDurationMs = 240, navExitEasing = IosEase,
+    AppThemePreset.INK -> copy(
+        navDurationMs = 380, navEasing = GlacierEase, navTrailFraction = 0f, navOffsetDp = 14.dp,
+        navExitDurationMs = 240, navExitEasing = GlacierEase,
         emphasisScaleSpec = CriticallyDampedLowSpring,
-        emphasisFadeSpec = tween(300, easing = IosEase),
+        emphasisFadeSpec = tween(300, easing = GlacierEase),
         emphasisInitialScale = 0.94f,
         pressSpec = CriticallyDampedSpring,
         pressScale = 1f,
         cellPressSpec = CriticallyDampedSpring,
         cellPressScale = 1f, cellLiftDp = 0.dp,
         entranceStaggerCapMs = 240,
-        touchExpandMs = 180, touchFadeMs = 240, touchEasing = IosEase,
+        touchExpandMs = 180, touchFadeMs = 240, touchEasing = GlacierEase,
         tabIndicatorMs = 280, tabIconMs = 160,
         sheetEnterMs = 380, sheetExitMs = 280, sheetScrimMs = 320, sheetSlideDp = 24.dp,
         dialogEnterMs = 280, dialogExitMs = 220,
         cardPressMs = 160, cardReleaseMs = 240, statusFadeMs = 400,
     )
 
-    // 通透（冰川晴空）：更利落短促的精工弹簧感
-    else -> copy(
+    // 冰川：利落短促的精工弹簧感
+    AppThemePreset.GLACIER -> copy(
         navDurationMs = 280,
         navExitDurationMs = 190,
         cellPressScale = 0.965f,

@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import com.shangkeschedule.ui.theme.LocalIsDarkTheme
 import com.shangkeschedule.ui.theme.appColors
-import com.shangkeschedule.ui.theme.claudeReadingSerif
-import com.shangkeschedule.ui.theme.iosUiSans
+import com.shangkeschedule.ui.theme.glacierUiSans
+import com.shangkeschedule.ui.theme.inkReadingSerif
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -40,6 +40,11 @@ internal data class TodayTimelinePalette(
     val dot: Color
 )
 
+private val MistAltAccentDark = Color(0xFFE6A698)
+private val MistAltAccentLight = Color(0xFFB06154)
+private val MistAltBgDark = Color(0xFF33211C)
+private val MistAltBgLight = Color(0xFFF9E8E2)
+
 internal const val TODAY_FINISHED_COURSE_CONTENT_ALPHA = 1f
 
 @Composable
@@ -54,8 +59,8 @@ internal fun refinedTodayPalette(peach: Boolean, material: TodayCardMaterial): T
             altBg = colors.infoSoft
         }
         TodayCardMaterial.SOFT -> {
-            altAccent = if (isDark) Color(0xFFDFA496) else Color(0xFF9E5648)
-            altBg = if (isDark) Color(0xFF3A2824) else Color(0xFFF5E6E1)
+            altAccent = if (isDark) MistAltAccentDark else MistAltAccentLight
+            altBg = if (isDark) MistAltBgDark else MistAltBgLight
         }
         TodayCardMaterial.PAPER -> {
             altAccent = colors.info
@@ -174,35 +179,35 @@ private fun buildTodayCardStyle(
     }
 }
 
-/** 书卷（CLAUDE）：纸感实边框 + 衬线标题。 */
-internal object ClaudeTodaySkin : TodaySkin {
+/** 墨卷（INK）：纸感实边框 + 衬线标题。 */
+internal object InkTodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle = buildTodayCardStyle(
         material = TodayCardMaterial.PAPER,
         semanticEventColors = false,
         timelineCardHeroShape = false,
-        styleFont = claudeReadingSerif()
+        styleFont = inkReadingSerif()
     )
 }
 
-/** 柔绘（SOFT）：softShadow/softFeatherRim 材质 + 语义事件色。 */
-internal object SoftTodaySkin : TodaySkin {
+/** 松雾（MIST）：mistShadow/mistFeatherRim 材质 + 语义事件色。 */
+internal object MistTodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle = buildTodayCardStyle(
         material = TodayCardMaterial.SOFT,
         semanticEventColors = true,
         timelineCardHeroShape = true,
-        styleFont = iosUiSans()
+        styleFont = glacierUiSans()
     )
 }
 
-/** 通透（IOS26）：玻璃高光描边 + heroCard 卡形。 */
-internal object Ios26TodaySkin : TodaySkin {
+/** 冰川（GLACIER）：玻璃高光描边 + heroCard 卡形。 */
+internal object GlacierTodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle = buildTodayCardStyle(
         material = TodayCardMaterial.GLASS,
         semanticEventColors = false,
         timelineCardHeroShape = true,
-        styleFont = iosUiSans()
+        styleFont = glacierUiSans()
     )
 }

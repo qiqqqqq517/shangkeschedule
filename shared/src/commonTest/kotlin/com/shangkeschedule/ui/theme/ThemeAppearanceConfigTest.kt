@@ -38,7 +38,7 @@ class ThemeAppearanceConfigTest {
         )
         assertNotEquals(
             base.toThemeAppearanceConfig(),
-            base.copy(themePreset = AppThemePreset.CLAUDE).toThemeAppearanceConfig()
+            base.copy(themePreset = AppThemePreset.INK).toThemeAppearanceConfig()
         )
         assertNotEquals(
             base.toThemeAppearanceConfig(),

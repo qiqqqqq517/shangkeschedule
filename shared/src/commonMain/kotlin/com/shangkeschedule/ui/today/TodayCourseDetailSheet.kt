@@ -30,7 +30,7 @@ import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.softFeatherRim
+import com.shangkeschedule.ui.theme.mistFeatherRim
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
@@ -177,7 +177,7 @@ private fun TodayCourseDetailMetaBlock(
             .fillMaxWidth()
             .clip(appShapes().chip)
             .then(
-                if (style.material == TodayCardMaterial.SOFT) Modifier.softFeatherRim(appShapes().chip)
+                if (style.material == TodayCardMaterial.SOFT) Modifier.mistFeatherRim(appShapes().chip)
                 else Modifier
             )
     ) {

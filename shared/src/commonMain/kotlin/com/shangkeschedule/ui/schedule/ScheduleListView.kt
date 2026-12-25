@@ -52,8 +52,8 @@ import com.shangkeschedule.ui.theme.LocalIsDarkTheme
 import com.shangkeschedule.ui.theme.appCourseBlock
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.softFeatherRim
-import com.shangkeschedule.ui.theme.softShadow
+import com.shangkeschedule.ui.theme.mistFeatherRim
+import com.shangkeschedule.ui.theme.mistShadow
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -189,7 +189,7 @@ private fun ScheduleListViewBlock(
     val shape = RoundedCornerShape(cornerRadius)
 
     val shadowModifier = if (blockLook.shadow == CourseBlockShadow.SOFT_BLUR) {
-        Modifier.softShadow(shape = shape, elevation = 8.dp)
+        Modifier.mistShadow(shape = shape, elevation = 8.dp)
     } else {
         Modifier
     }
@@ -226,7 +226,7 @@ private fun ScheduleListViewBlock(
             }
             .clip(shape)
             .background(color = bg)
-            .then(if (blockLook.featherRim) Modifier.softFeatherRim(shape) else Modifier)
+            .then(if (blockLook.featherRim) Modifier.mistFeatherRim(shape) else Modifier)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Column(

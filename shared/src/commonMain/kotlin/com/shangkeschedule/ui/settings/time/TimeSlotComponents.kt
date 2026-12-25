@@ -51,8 +51,8 @@ import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.iosGlassRim
-import com.shangkeschedule.ui.theme.softSurface
+import com.shangkeschedule.ui.theme.glacierGlassRim
+import com.shangkeschedule.ui.theme.mistSurface
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import shangkeschedule.shared.generated.resources.Res
@@ -413,9 +413,19 @@ internal fun RestoreDefaultButton(onClick: () -> Unit) {
     val card = appGroupCard()
     val shape = if (card.style == GroupCardStyle.PAPER_GROUPED) RoundedCornerShape(14.dp) else appShapes().card
     val containerModifier = when (card.style) {
-        GroupCardStyle.SOFT_TEXTURE -> Modifier.softSurface(shape = shape, containerColor = colors.cardBgElevated, elevation = 6.dp)
-        GroupCardStyle.PAPER_GROUPED -> Modifier.clip(shape).background(colors.cardBgElevated).border(0.5.dp, colors.divider, shape)
-        GroupCardStyle.GLASS_CARD -> Modifier.clip(shape).background(colors.cardBgElevated).iosGlassRim(shape)
+        GroupCardStyle.SOFT_TEXTURE -> Modifier.mistSurface(
+            shape = shape,
+            containerColor = colors.cardBgElevated,
+            elevation = 6.dp
+        )
+        GroupCardStyle.PAPER_GROUPED -> Modifier
+            .clip(shape)
+            .background(colors.cardBgElevated)
+            .border(0.5.dp, colors.divider, shape)
+        GroupCardStyle.GLASS_CARD -> Modifier
+            .clip(shape)
+            .background(colors.cardBgElevated)
+            .glacierGlassRim(shape)
     }
     Box(
         modifier = Modifier

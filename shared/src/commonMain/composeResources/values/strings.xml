@@ -40,7 +40,7 @@
     <string name="today_todos_section">今日待办</string>
     <string name="todo_count_format">%1$d 项</string>
     <string name="text_courses_count">共 %1$s 门</string>
-    <!-- 今日课表页通用文案（书卷/通透/柔绘共用） -->
+    <!-- 今日课表页通用文案（冰川/松雾/墨卷共用） -->
     <string name="today_tomorrow_format">明日 · %1$d月%2$d日</string>
     <string name="today_view_all">查看全部</string>
     <string name="today_status_done">已结束</string>
@@ -760,9 +760,9 @@
     <string name="next_card_label_agenda">下一日程</string>
     <string name="next_card_today_ended">今日课程已结束，自由探索吧</string>
     <string name="anim_settings_more_placeholder">更多动效分组（后续版本推出）</string>
-    <string name="theme_preset_claude">书卷</string>
-    <string name="theme_preset_ios">通透</string>
-    <string name="theme_preset_soft">柔绘</string>
+    <string name="theme_preset_ink">墨卷</string>
+    <string name="theme_preset_glacier">冰川</string>
+    <string name="theme_preset_mist">松雾</string>
     <string name="theme_style_section">主题风格</string>
     <string name="theme_style_desc">每个主题同时应用配色和课表样式</string>
     <string name="desc_theme_settings">自定义应用主题与配色</string>

@@ -59,7 +59,7 @@ import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appSurface
 import com.shangkeschedule.ui.theme.appType
 import com.shangkeschedule.ui.theme.rememberStatusFadeAlpha
-import com.shangkeschedule.ui.theme.softFeatherRim
+import com.shangkeschedule.ui.theme.mistFeatherRim
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource

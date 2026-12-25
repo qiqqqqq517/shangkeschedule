@@ -59,7 +59,7 @@ import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appScheduleHighlight
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.softFeatherRim
+import com.shangkeschedule.ui.theme.mistFeatherRim
 import kotlin.math.roundToInt
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -185,7 +185,7 @@ fun DayHeader(
     hasWallpaper: Boolean = false
 ) {
     // A1/V2 第二批（v3.69.0）：今天列淡底浓度 + 圆角形态收口为角色 token
-    // （原为 LocalIsSoftTheme.current + if (isSoft)）。
+    // 。
     val highlight = appScheduleHighlight()
     val shouldShowDate = !style.hideDateUnderDay && style.dayHeaderHeight >= 42.dp
     Box(Modifier.fillMaxWidth().height(style.dayHeaderHeight)) {
@@ -360,7 +360,7 @@ fun TimeColumn(
         currentTimeFlow().collect { time -> value = time.hour }
     }
 
-    // 当前节次高亮：主色淡底（通透 / iOS 26 与书卷共用同一语义）
+    // 当前节次高亮：主色淡底（冰川与墨卷共用同一语义）
     // 柔绘：主色淡底再压一档 + 虚化圆角 + 羽化描边环，
     // 并把原来 2dp 的主色左侧竖条换成「内侧竖条（无外描边）」——柔绘不允许实色硬边描边。
     // A1/V2 第二批（v3.69.0）：上述差异收口为 AppScheduleHighlightTokens。
@@ -429,7 +429,7 @@ fun TimeColumn(
                             Modifier
                         }
                     )
-                    .then(if (highlight.featherRim) Modifier.softFeatherRim(appShapes().chipSmall) else Modifier)
+                    .then(if (highlight.featherRim) Modifier.mistFeatherRim(appShapes().chipSmall) else Modifier)
                     .drawBehind {
                         if (!style.hideGridLines) {
                             drawLine(lineColor, Offset(size.width, 0f), Offset(size.width, size.height), strokeWidthPx)

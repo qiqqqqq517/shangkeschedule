@@ -44,12 +44,10 @@ const val SCHEDULE_STYLE_DATASTORE_FILE_NAME = "schedule_style_settings.pb"
  * 用途见 [StyleSettingsRepository.upgradeLegacyPresetPalette]：把老用户 DataStore 里快照的旧配色
  * 升级为当前预设配色。
  *
- * v3.41.0：App 只剩「通透」一套主题，所以历史上的各套预设调色板（书卷暖砂 12/20 色、
- * 经典马卡龙 12 色、云舒 Material 12 色）**全部**登记为「旧 → 通透」，
- * 老用户首次启动即被平滑迁移到 iOS 系统色池，不会停留在已删除主题的配色上。
+ * 历史预设调色板全部平滑迁移至当前三大主题（冰川 GLACIER / 松雾 MIST / 墨卷 INK）。
  */
 private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> = listOf(
-    // 「书卷」旧 12 色（v3.35.4 及以前）：赤陶/珊瑚/红/玫瑰/棕 等暖色色差过小难以区分
+    // 历史旧 12 色（赤陶/珊瑚/红/玫瑰等暖色色差偏小）
     listOf(
         DualColor(Color(0x40C96442), Color(0xFFC96442)),
         DualColor(Color(0x409C87F5), Color(0xFF9C87F5)),
@@ -63,8 +61,8 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0x40D86485), Color(0xFFD86485)),
         DualColor(Color(0x409A6B4E), Color(0xFF9A6B4E)),
         DualColor(Color(0x404E8F8A), Color(0xFF4E8F8A)),
-    ) to AppThemePreset.IOS,
-    // 「书卷」20 色（v3.35.5 ~ v3.40.x）：赤红/赭石/琥珀…342° 等距环绕
+    ) to AppThemePreset.GLACIER,
+    // 历史 20 色（赤红/赭石/琥珀环绕色盘）
     listOf(
         DualColor(Color(0x40913030), Color(0xFFD04343)),
         DualColor(Color(0x40EE4B04), Color(0xFF9B4A27)),
@@ -86,8 +84,8 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0x40F5CEF1), Color(0xFF9B278F)),
         DualColor(Color(0x40D50D85), Color(0xFFD04398)),
         DualColor(Color(0x40EF628D), Color(0xFF9B274A)),
-    ) to AppThemePreset.IOS,
-    // 「经典」马卡龙 12 色（ORIGINAL，已删除）
+    ) to AppThemePreset.GLACIER,
+    // 历史马卡龙 12 色（已删除）
     listOf(
         DualColor(Color(0xFFFFCDD2), Color(0xFFD32F2F)),
         DualColor(Color(0xFFF8BBD0), Color(0xFFC2185B)),
@@ -101,8 +99,8 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0xFFDCEDC8), Color(0xFF689F38)),
         DualColor(Color(0xFFFFF9C4), Color(0xFFFBC02D)),
         DualColor(Color(0xFFFFE0B2), Color(0xFFF57C00)),
-    ) to AppThemePreset.IOS,
-    // 「云舒」Material 12 色（SLEEPY，已删除）
+    ) to AppThemePreset.GLACIER,
+    // 历史 Material 12 色（已删除）
     listOf(
         DualColor(Color(0xFFEADDFF), Color(0xFF4F378B)),
         DualColor(Color(0xFFD1E4FF), Color(0xFF00497D)),
@@ -116,8 +114,8 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0xFFFFF9C4), Color(0xFF7A5B00)),
         DualColor(Color(0xFFFFD8D8), Color(0xFF8C1D18)),
         DualColor(Color(0xFFE3F2E9), Color(0xFF1B5E20)),
-    ) to AppThemePreset.IOS,
-    // 「通透」旧 12 色（v4.84.0）：视觉重构后迁移至新低饱和高对比色板
+    ) to AppThemePreset.GLACIER,
+    // 旧深海蓝 12 色（v4.84.0）→ 迁移至新版冰川 12 色
     listOf(
         DualColor(Color(0xFF2165A6), Color(0xFF8ABCED)),
         DualColor(Color(0xFF2F715C), Color(0xFF91C9AE)),
@@ -131,8 +129,8 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0xFF765438), Color(0xFFD1AE91)),
         DualColor(Color(0xFF28777C), Color(0xFF90CED1)),
         DualColor(Color(0xFF5C6772), Color(0xFFB1BEC9)),
-    ) to AppThemePreset.IOS,
-    // 「通透」冰川晴空草稿 12 色 → 迁移回定稿钴蓝低饱和 12 色
+    ) to AppThemePreset.GLACIER,
+    // 旧冰川晴空草稿 12 色 → 迁移至新版冰川 12 色
     listOf(
         DualColor(Color(0xFFE3EEFF), Color(0xFF132542)),
         DualColor(Color(0xFFDCF3F7), Color(0xFF0F2A33)),
@@ -146,8 +144,23 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0xFFE4F2F0), Color(0xFF122726)),
         DualColor(Color(0xFFF4ECE6), Color(0xFF291E18)),
         DualColor(Color(0xFFE8EEF5), Color(0xFF1A222E)),
-    ) to AppThemePreset.IOS,
-    // 「柔绘」旧雾紫 12 色（晨雾青苔焕新前）→ 迁移至新版 SOFT 12 色
+    ) to AppThemePreset.GLACIER,
+    // 上一代钴蓝低饱和 12 色（v4.84.1）→ 迁移至新版冰川 12 色
+    listOf(
+        DualColor(Color(0xFFEBF1FA), Color(0xFF1A2538)),
+        DualColor(Color(0xFFEAF3EE), Color(0xFF182921)),
+        DualColor(Color(0xFFFAF0E8), Color(0xFF2E2017)),
+        DualColor(Color(0xFFF2EEF8), Color(0xFF241D30)),
+        DualColor(Color(0xFFF9F3E1), Color(0xFF2B2516)),
+        DualColor(Color(0xFFFAEEEE), Color(0xFF2E1B1D)),
+        DualColor(Color(0xFFE9F4F5), Color(0xFF17292B)),
+        DualColor(Color(0xFFEEF1FA), Color(0xFF1C2236)),
+        DualColor(Color(0xFFF9EEF3), Color(0xFF2E1C25)),
+        DualColor(Color(0xFFF1F4E8), Color(0xFF21291A)),
+        DualColor(Color(0xFFF6EFEA), Color(0xFF2A211C)),
+        DualColor(Color(0xFFEEF1F5), Color(0xFF1E242C)),
+    ) to AppThemePreset.GLACIER,
+    // 旧雾紫 12 色 → 迁移至新版松雾 12 色
     listOf(
         DualColor(Color(0xFF73548F), Color(0xFFD1B2E7)),
         DualColor(Color(0xFF537460), Color(0xFFA6C9B1)),
@@ -161,8 +174,23 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0xFF685185), Color(0xFFC6B2DE)),
         DualColor(Color(0xFF7E5E46), Color(0xFFD6BFA8)),
         DualColor(Color(0xFF4F6486), Color(0xFFAEBFDC)),
-    ) to AppThemePreset.SOFT,
-    // 「书卷」旧 0x59 环绕 20 色（藏书典籍矿物色焕新前）→ 迁移至新版 CLAUDE 20 色
+    ) to AppThemePreset.MIST,
+    // 上一代晨雾青苔 12 色（v4.84.1）→ 迁移至新版松雾 12 色
+    listOf(
+        DualColor(Color(0xFFDFEFE9), Color(0xFF1E322B)),
+        DualColor(Color(0xFFF5E6E1), Color(0xFF33231F)),
+        DualColor(Color(0xFFE3EDF2), Color(0xFF1E2D36)),
+        DualColor(Color(0xFFF5EFE0), Color(0xFF2F291A)),
+        DualColor(Color(0xFFEAE6F0), Color(0xFF262230)),
+        DualColor(Color(0xFFE8F0E2), Color(0xFF222B1E)),
+        DualColor(Color(0xFFF7EAE0), Color(0xFF31241B)),
+        DualColor(Color(0xFFF4E5EB), Color(0xFF312028)),
+        DualColor(Color(0xFFE0F0EE), Color(0xFF1A2D2B)),
+        DualColor(Color(0xFFEFE7E1), Color(0xFF2B221D)),
+        DualColor(Color(0xFFE6ECDF), Color(0xFF23281C)),
+        DualColor(Color(0xFFE4EBF2), Color(0xFF1F2730)),
+    ) to AppThemePreset.MIST,
+    // 旧 0x59 环绕 20 色 → 迁移至新版墨卷 20 色
     listOf(
         DualColor(Color(0x59913030), Color(0xFFD04343)),
         DualColor(Color(0x59EE4B04), Color(0xFF9B4A27)),
@@ -184,7 +212,30 @@ private val LEGACY_PRESET_PALETTES: List<Pair<List<DualColor>, AppThemePreset>> 
         DualColor(Color(0x59F5CEF1), Color(0xFF9B278F)),
         DualColor(Color(0x59D50D85), Color(0xFFD04398)),
         DualColor(Color(0x59EF628D), Color(0xFF9B274A)),
-    ) to AppThemePreset.CLAUDE,
+    ) to AppThemePreset.INK,
+    // 上一代藏书典籍 20 色（v4.84.1）→ 迁移至新版墨卷 20 色
+    listOf(
+        DualColor(Color(0xFFF4E3E1), Color(0xFF361C19)),
+        DualColor(Color(0xFFF4E8DC), Color(0xFF332217)),
+        DualColor(Color(0xFFF4EDDA), Color(0xFF2E2716)),
+        DualColor(Color(0xFFEFECE0), Color(0xFF2A2717)),
+        DualColor(Color(0xFFE8EDE0), Color(0xFF212918)),
+        DualColor(Color(0xFFE3ECE1), Color(0xFF1C281C)),
+        DualColor(Color(0xFFE0ECE6), Color(0xFF182922)),
+        DualColor(Color(0xFFE1ECEB), Color(0xFF182928)),
+        DualColor(Color(0xFFE0E9EE), Color(0xFF19262E)),
+        DualColor(Color(0xFFE4EAF2), Color(0xFF1B2430)),
+        DualColor(Color(0xFFE6E7F2), Color(0xFF1E2033)),
+        DualColor(Color(0xFFEBE5F2), Color(0xFF251E2E)),
+        DualColor(Color(0xFFEFE5EF), Color(0xFF2B1E2B)),
+        DualColor(Color(0xFFF2E4EC), Color(0xFF2E1C26)),
+        DualColor(Color(0xFFF4E4E9), Color(0xFF321B22)),
+        DualColor(Color(0xFFEDE6E0), Color(0xFF28201C)),
+        DualColor(Color(0xFFF1EAE1), Color(0xFF2A231B)),
+        DualColor(Color(0xFFE7E7E2), Color(0xFF22221D)),
+        DualColor(Color(0xFFE5E9EA), Color(0xFF1D2527)),
+        DualColor(Color(0xFFF0E6E4), Color(0xFF2B1F1D)),
+    ) to AppThemePreset.INK,
 )
 
 /**
@@ -289,11 +340,7 @@ class StyleSettingsRepository(
     /**
      * 持久化配色为空时的回落色板 = **当前主题预设**的课表配色。
      *
-     * 新装用户从未切换过主题 ⇒ 样式 proto 为空，此前一律回落 `ScheduleGridStyle.DEFAULT`
-     * （经典马卡龙 12 色），而 UI 主题默认是「通透」，于是出现「通透主题 + 马卡龙配色」的错配
-     * （真机截图里马卡龙深色档色值与页面逐一吻合，即此路径）。改为跟随当前主题预设后，新装即
-     * 与主题一致；用户仍可在「个性化配色」里逐色调整（切换主题时 [applyStylePreset] 会写入
-     * 该预设配色，故只有「从未切过主题」这一种情况会走到本回落）。
+     * 新装用户从未切换过主题 ⇒ 样式 proto 为空，回落当前主题预设色板，避免主题与配色错配。
      */
     private suspend fun currentPaletteFallback(): List<DualColor> =
         appSettingsRepository.getAppSettingsOnce().themePreset.gridStyle.courseColorMaps
@@ -302,8 +349,7 @@ class StyleSettingsRepository(
      * 一次性把「历史预设调色板」升级为当前预设调色板。
      *
      * 背景：用户选择主题时 [applyStylePreset] 会把整套样式（含 `course_color_maps`）快照进 DataStore，
-     * 而读取时 `toCompose()` 优先采用持久化值。于是**之后修改预设调色板对老用户完全无效**——
-     * 他们读到的始终是当初快照的旧配色（v3.35.5 重做书卷 20 色后仍显示旧色的根因即在此）。
+     * 而读取时 `toCompose()` 优先采用持久化值。于是修改预设调色板对老用户无效，必须在此平滑迁移。
      *
      * 策略：仅当持久化配色与某个「历史预设调色板」逐色完全一致时才替换为新配色；
      * 用户手动改过颜色（与任何历史预设都不完全一致）时原样保留，不覆盖用户的选择。

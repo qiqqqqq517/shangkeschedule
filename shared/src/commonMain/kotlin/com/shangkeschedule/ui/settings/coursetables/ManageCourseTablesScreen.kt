@@ -61,7 +61,6 @@ import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.claudeReadingSerif
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -564,11 +563,10 @@ private fun SemesterArchiveHeader(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(Res.string.semester_archive_eyebrow),
-            style = TextStyle(
-                fontFamily = claudeReadingSerif(),
+            style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 11.sp,
                 fontWeight = appType().titleWeight,
-                letterSpacing = 0.1.em,
+                letterSpacing = 0.08.em,
                 lineHeight = 14.sp
             ),
             color = colors.textSecondary

@@ -113,7 +113,7 @@ data class ScheduleGridStyle(
     }
 
     companion object {
-        // --- 默认常量（书卷 / CLAUDE 的旧基线，`DEFAULT` 与老数据回退都依赖它们）
+        // --- 默认常量（老数据回退基准，`DEFAULT` 依赖它们）
         const val DEFAULT_TIME_COLUMN_WIDTH = 40f
         const val DEFAULT_DAY_HEADER_HEIGHT = 45f
         const val DEFAULT_SECTION_HEIGHT = 70f
@@ -135,7 +135,7 @@ data class ScheduleGridStyle(
 
         // 柔和协调的马卡龙配色（浅色背景 + 深色模式深色背景）。
         // ⚠️ 保持原样：它是 `DEFAULT`、`toCompose()` 老数据回退、情侣课表默认色索引的共同基准，
-        //    任何改动都会波及既有用户的观感。通透（iOS）用的 Apple 系统色池见下方 APPLE_COLOR_MAPS。
+        //    任何改动都会波及既有用户的观感。冰川主题色池见下方 GLACIER_COLOR_MAPS。
         val DEFAULT_COLOR_MAPS = listOf(
             DualColor(light = Color(0xFFFFCDD2), dark = Color(0xFFD32F2F)), // 红
             DualColor(light = Color(0xFFF8BBD0), dark = Color(0xFFC2185B)), // 粉
@@ -180,47 +180,47 @@ data class ScheduleGridStyle(
             backgroundImagePath = null
         )
 
-        // --- 通透（IOS）主题专属课表样式（视觉重构定稿） ---
-        // 低饱和高对比课程色板（前 7 组严格对应定稿规格：雾蓝/苔绿/陶橘/梅紫/琥珀/珊瑚/青灰，
-        // 后 5 组为同饱和度延展色，保持 12 色索引兼容）；整块柔和填充 + 0.5dp 同色系细描边。
-        private val APPLE_COLOR_MAPS = listOf(
-            DualColor(light = Color(0xFFEBF1FA), dark = Color(0xFF1A2538)), // 0 雾蓝
-            DualColor(light = Color(0xFFEAF3EE), dark = Color(0xFF182921)), // 1 苔绿
-            DualColor(light = Color(0xFFFAF0E8), dark = Color(0xFF2E2017)), // 2 陶橘
-            DualColor(light = Color(0xFFF2EEF8), dark = Color(0xFF241D30)), // 3 梅紫
-            DualColor(light = Color(0xFFF9F3E1), dark = Color(0xFF2B2516)), // 4 琥珀
-            DualColor(light = Color(0xFFFAEEEE), dark = Color(0xFF2E1B1D)), // 5 珊瑚
-            DualColor(light = Color(0xFFE9F4F5), dark = Color(0xFF17292B)), // 6 青灰
-            DualColor(light = Color(0xFFEEF1FA), dark = Color(0xFF1C2236)), // 7 靛青
-            DualColor(light = Color(0xFFF9EEF3), dark = Color(0xFF2E1C25)), // 8 蔷薇
-            DualColor(light = Color(0xFFF1F4E8), dark = Color(0xFF21291A)), // 9 松橄
-            DualColor(light = Color(0xFFF6EFEA), dark = Color(0xFF2A211C)), // 10 栗褐
-            DualColor(light = Color(0xFFEEF1F5), dark = Color(0xFF1E242C)), // 11 岩灰
+        // --- 冰川（GLACIER）主题专属课表样式 ---
+        // 12 色冰川清透色板（浅色清透实底 / 深色深海暗底），
+        // 精确配对墨色见 CourseBlockColorUtil.PRESET_FILL_TEXT_MAP（WCAG AAA ≥ 7.5:1）。
+        private val GLACIER_COLOR_MAPS = listOf(
+            DualColor(light = Color(0xFFE8F1FE), dark = Color(0xFF16243B)), // 0 冰川雾蓝
+            DualColor(light = Color(0xFFE6F4EE), dark = Color(0xFF142A23)), // 1 清泉苔绿
+            DualColor(light = Color(0xFFFEF0E5), dark = Color(0xFF312015)), // 2 暖阳陶橘
+            DualColor(light = Color(0xFFF1ECFD), dark = Color(0xFF251D36)), // 3 暮光梅紫
+            DualColor(light = Color(0xFFFCF4DD), dark = Color(0xFF2E2614)), // 4 晴空琥珀
+            DualColor(light = Color(0xFFFCEBEC), dark = Color(0xFF321A1D)), // 5 海棠珊瑚
+            DualColor(light = Color(0xFFE4F5F7), dark = Color(0xFF13292D)), // 6 湖泊青灰
+            DualColor(light = Color(0xFFEAEFFE), dark = Color(0xFF1A213A)), // 7 远山靛青
+            DualColor(light = Color(0xFFFCECF4), dark = Color(0xFF311B26)), // 8 浅樱蔷薇
+            DualColor(light = Color(0xFFEFF5E3), dark = Color(0xFF202A16)), // 9 新芽松橄
+            DualColor(light = Color(0xFFF7EFE8), dark = Color(0xFF2B2018)), // 10 暖木栗褐
+            DualColor(light = Color(0xFFECF0F5), dark = Color(0xFF1C232D)), // 11 冷杉岩灰
         )
 
-        private const val IOS_BLOCK_CORNER_RADIUS = 7f       // 课程块圆角（定稿 7dp）
-        private const val IOS_SECTION_HEIGHT = 70f           // 节高
-        private const val IOS_BLOCK_OUTER_PADDING = 1.5f     // 块间距
-        private const val IOS_BLOCK_INNER_PADDING = 3f       // 块内边距
-        private const val IOS_FONT_SCALE = 1.1f              // 字号缩放
+        private const val GLACIER_BLOCK_CORNER_RADIUS = 8f   // 课程块圆角（8dp）
+        private const val GLACIER_SECTION_HEIGHT = 70f       // 节高
+        private const val GLACIER_BLOCK_OUTER_PADDING = 1.5f // 块间距
+        private const val GLACIER_BLOCK_INNER_PADDING = 3f   // 块内边距
+        private const val GLACIER_FONT_SCALE = 1.1f          // 字号缩放
 
         /**
-         * 通透主题专属课表样式：
+         * 冰川主题专属课表样式：
          * - 整块低饱和柔和填充 + 0.5dp 同色系细描边（无左侧竖条）
-         * - 7dp 圆角课程块
-         * - 12 色低饱和高对比色板
+         * - 8dp 圆角课程块
+         * - 12 色冰川清透色板
          * - 通栏细线网格、70dp 节高、文字左对齐
          */
-        val IOS = ScheduleGridStyle(
+        val GLACIER = ScheduleGridStyle(
             timeColumnWidthDp = 44f,
             dayHeaderHeightDp = 48f,
-            sectionHeightDp = IOS_SECTION_HEIGHT,
-            courseBlockCornerRadiusDp = IOS_BLOCK_CORNER_RADIUS,
-            courseBlockOuterPaddingDp = IOS_BLOCK_OUTER_PADDING,
-            courseBlockInnerPaddingDp = IOS_BLOCK_INNER_PADDING,
+            sectionHeightDp = GLACIER_SECTION_HEIGHT,
+            courseBlockCornerRadiusDp = GLACIER_BLOCK_CORNER_RADIUS,
+            courseBlockOuterPaddingDp = GLACIER_BLOCK_OUTER_PADDING,
+            courseBlockInnerPaddingDp = GLACIER_BLOCK_INNER_PADDING,
             courseBlockAlphaFloat = DEFAULT_BLOCK_ALPHA,
-            courseColorMaps = APPLE_COLOR_MAPS,
-            courseBlockFontScale = IOS_FONT_SCALE,
+            courseColorMaps = GLACIER_COLOR_MAPS,
+            courseBlockFontScale = GLACIER_FONT_SCALE,
             hideGridLines = false,
             hideSectionTime = false,
             hideDateUnderDay = false,
@@ -237,47 +237,47 @@ data class ScheduleGridStyle(
             backgroundImagePath = null
         )
 
-        // --- 柔绘（SOFT · 晨雾青苔）主题专属课表样式 ---
-        // 12 色晨雾莫兰迪色板（浅色奶油雾感实底 / 深色夜林暗苔实底），
-        // 配对墨色与左侧 4dp 柔色条由 CourseBlockColorUtil.PRESET_FILL_TEXT_MAP 统一给出（对比度 ≥ 7.3:1）。
-        private val SOFT_COLOR_MAPS = listOf(
-            DualColor(light = Color(0xFFDFEFE9), dark = Color(0xFF1E322B)), // 0 晨雾青苔
-            DualColor(light = Color(0xFFF5E6E1), dark = Color(0xFF33231F)), // 1 干花陶粉
-            DualColor(light = Color(0xFFE3EDF2), dark = Color(0xFF1E2D36)), // 2 雾海蓝灰
-            DualColor(light = Color(0xFFF5EFE0), dark = Color(0xFF2F291A)), // 3 燕麦麦金
-            DualColor(light = Color(0xFFEAE6F0), dark = Color(0xFF262230)), // 4 鼠尾紫灰
-            DualColor(light = Color(0xFFE8F0E2), dark = Color(0xFF222B1E)), // 5 嫩草鼠尾
-            DualColor(light = Color(0xFFF7EAE0), dark = Color(0xFF31241B)), // 6 暖杏奶陶
-            DualColor(light = Color(0xFFF4E5EB), dark = Color(0xFF312028)), // 7 浅玫茶花
-            DualColor(light = Color(0xFFE0F0EE), dark = Color(0xFF1A2D2B)), // 8 湖青薄荷
-            DualColor(light = Color(0xFFEFE7E1), dark = Color(0xFF2B221D)), // 9 栗木暖咖
-            DualColor(light = Color(0xFFE6ECDF), dark = Color(0xFF23281C)), // 10 苔榄绿
-            DualColor(light = Color(0xFFE4EBF2), dark = Color(0xFF1F2730)), // 11 石青云灰
+        // --- 松雾（MIST）主题专属课表样式 ---
+        // 12 色植物水彩色板（浅色奶油雾感实底 / 深色夜林暗苔实底），
+        // 配对墨色与左侧柔色条由 CourseBlockColorUtil.PRESET_FILL_TEXT_MAP 统一给出（WCAG AAA ≥ 7.3:1）。
+        private val MIST_COLOR_MAPS = listOf(
+            DualColor(light = Color(0xFFDDF0EA), dark = Color(0xFF162F29)), // 0 松雾青翠
+            DualColor(light = Color(0xFFF9E8E2), dark = Color(0xFF33211C)), // 1 干花陶粉
+            DualColor(light = Color(0xFFE2EFF7), dark = Color(0xFF182A36)), // 2 雾海蓝灰
+            DualColor(light = Color(0xFFF8F1DC), dark = Color(0xFF2E2717)), // 3 燕麦麦金
+            DualColor(light = Color(0xFFEDE8F6), dark = Color(0xFF251F33)), // 4 鼠尾紫灰
+            DualColor(light = Color(0xFFE7F2DF), dark = Color(0xFF1F2B1A)), // 5 嫩草鼠尾
+            DualColor(light = Color(0xFFFAECE0), dark = Color(0xFF312218)), // 6 暖杏奶陶
+            DualColor(light = Color(0xFFF8E7EE), dark = Color(0xFF311E27)), // 7 浅玫茶花
+            DualColor(light = Color(0xFFDFEFEF), dark = Color(0xFF162C2C)), // 8 湖青薄荷
+            DualColor(light = Color(0xFFF2EAE3), dark = Color(0xFF2B211B)), // 9 栗木暖咖
+            DualColor(light = Color(0xFFEAF0DE), dark = Color(0xFF222A19)), // 10 苔榄绿
+            DualColor(light = Color(0xFFE7EEF4), dark = Color(0xFF1C2630)), // 11 石青云灰
         )
 
-        private const val SOFT_BLOCK_CORNER_RADIUS = 18f    // 蓬松圆角：18dp 奶油雾卡
-        private const val SOFT_SECTION_HEIGHT = 72f         // 节高略高，留白更干净
-        private const val SOFT_BLOCK_OUTER_PADDING = 2f     // 块间距加大，避免晕染互相干扰
-        private const val SOFT_BLOCK_INNER_PADDING = 3f
-        private const val SOFT_FONT_SCALE = 1.08f
+        private const val MIST_BLOCK_CORNER_RADIUS = 12f    // 有机圆角：12dp 植物水彩卡
+        private const val MIST_SECTION_HEIGHT = 72f         // 节高略高，留白更干净
+        private const val MIST_BLOCK_OUTER_PADDING = 2f     // 块间距加大，避免晕染互相干扰
+        private const val MIST_BLOCK_INNER_PADDING = 3f
+        private const val MIST_FONT_SCALE = 1.08f
 
         /**
-         * 柔绘（SOFT）主题专属课表样式：
-         * - 低饱和同色晕染底（无左侧色条硬切，靠薄涂底色区分课程）
-         * - 16dp 虚化圆角、隐藏网格线、文字左对齐
-         * - 72dp 节高、块间距 2dp（晕染块之间留呼吸）
+         * 松雾（MIST）主题专属课表样式：
+         * - 植物水彩低饱和底色 + 左侧柔和色条
+         * - 12dp 有机圆角、可见淡墨网格线、文字左对齐
+         * - 72dp 节高、块间距 2dp
          */
-        val SOFT = ScheduleGridStyle(
+        val MIST = ScheduleGridStyle(
             timeColumnWidthDp = 44f,
             dayHeaderHeightDp = 48f,
-            sectionHeightDp = SOFT_SECTION_HEIGHT,
-            courseBlockCornerRadiusDp = SOFT_BLOCK_CORNER_RADIUS,
-            courseBlockOuterPaddingDp = SOFT_BLOCK_OUTER_PADDING,
-            courseBlockInnerPaddingDp = SOFT_BLOCK_INNER_PADDING,
+            sectionHeightDp = MIST_SECTION_HEIGHT,
+            courseBlockCornerRadiusDp = MIST_BLOCK_CORNER_RADIUS,
+            courseBlockOuterPaddingDp = MIST_BLOCK_OUTER_PADDING,
+            courseBlockInnerPaddingDp = MIST_BLOCK_INNER_PADDING,
             courseBlockAlphaFloat = DEFAULT_BLOCK_ALPHA,
-            courseColorMaps = SOFT_COLOR_MAPS,
-            courseBlockFontScale = SOFT_FONT_SCALE,
-            hideGridLines = true,
+            courseColorMaps = MIST_COLOR_MAPS,
+            courseBlockFontScale = MIST_FONT_SCALE,
+            hideGridLines = false,
             hideSectionTime = false,
             hideDateUnderDay = false,
             showStartTime = false,

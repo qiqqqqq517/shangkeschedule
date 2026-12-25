@@ -122,7 +122,7 @@ internal fun SectionDivider() {
 }
 
 // ==================== 通透主题「我的」页分组列表组件 ====================
-// 组件本体在 IosSettingsComponents.kt（与 SettingsScreen 分离，供其它页面复用）。
+// 组件本体在 AppSettingsComponents.kt（与 SettingsScreen 分离，供其它页面复用）。
 
 @Composable
 internal fun ColorPreviewDot(colorIndex: Int, colorMaps: List<DualColor>) {
@@ -278,8 +278,8 @@ internal fun SettingItem(
         )
     }
 ) {
-    // A1/P2：原先这里是 `val isClaudePreset = LocalThemePreset.current == AppThemePreset.CLAUDE`
-    // 加三处 `if (isClaudePreset)`（15sp / Medium / 48dp）。根因是 token 缺失而非"需要分支"：
+    // 字号 / 字重 / 行高统一由主题 token 提供。
+    //
     // `rowTitle` 描述的是**页面行标题**（书卷 18sp），设置行是另一个角色。补 `settingsRowTitle` /
     // `settingsRowTitleWeight` / `settingsRowMinHeight` 三个 token 后，分支自然消失（规范 R1/R2）。
     val titleColor = if (enabled) {

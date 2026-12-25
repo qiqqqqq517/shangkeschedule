@@ -93,7 +93,7 @@ import shangkeschedule.shared.generated.resources.title_study_progress
 
 // 页面节奏对齐全局 token（v2 规范 §2：pageHorizontal=16 / cardGap=12）
 // 注意：已迁移为主题化 token，各 Composable 内用 appSpacing().pageHorizontal / appSpacing().cardGap 读取，
-// 保证通透（iOS）主题下自动切换到 Apple HIG 更大留白值。
+// 按当前主题切换到对应留白值。
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,7 +104,7 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // v3.69.0（V3 去重）：页骨架差异（有无顶栏 / 宽屏是否居中）改由
-    // [appSettingsPage] 提供 —— 原先这里声明 isIos/isSoft/isClaude 三个身份布尔，
+    // [appSettingsPage] 提供 —— 由页面 token 统一提供。
     // 再在 7 处按身份分派；设置页组件族合一后，身份判断全部消失。
     val page = appSettingsPage()
 
@@ -162,8 +162,8 @@ fun SettingsScreen(
             ) {
                 // ===== 页头（批 2）+ 身份卡 + 数据驱动分组列表（v3.69.0 三份复制合一）=====
                 //
-                // 页头：三主题统一 —— 此前**只有通透**有吸顶大标题，书卷 / 柔绘
-                // 完全没有页面标题（A1 遗留缺陷，原 ClaudePageHeader / SoftPageHeader
+                // 页头：三主题统一 —— 此前**只有冰川**有吸顶大标题，墨卷 / 松雾
+                // 完全没有页面标题（A1 遗留缺陷，旧页头组件
                 // 从未被调用）。现在四主页面共用同一个 AppPageHeader。
                 item {
                     AppPageHeader(
@@ -196,8 +196,8 @@ fun SettingsScreen(
 
 //
 // v3.69.0（V3 去重）：[SettingsEntryTone] 已上移到 `ui/theme/SettingsTone.kt`。
-// 原先「语义角色 → 三套视觉枚举」的映射由本文件的 toClaudeTone/toSoftTone/toIosTone
-// 三张表承担，且柔绘、通透各有一处折叠（10 → 9 / 10 → 8）；上移后色表归主题层持有，
+// 原先「语义角色 → 三套视觉枚举」的映射由本文件的 旧映射函数
+// 三张表承担，且松雾、冰川各有一处折叠（10 → 9 / 10 → 8）；上移后色表归主题层持有，
 // 组件只认语义角色，三张表与三套视觉枚举一并删除。
 //
 
@@ -432,7 +432,7 @@ private fun buildSettingsSections(
 
 // ---- 三主题分组渲染器：同一份数据，一套组件 ----
 //
-// v3.69.0（V3 去重）：原 `claudeSettingsItems` / `softSettingsItems` / `iosSettingsItems`
+// v3.69.0（V3 去重）：原 旧分组组件
 // 三份包装各传一套组件与一张 tone 映射表；组件合一 + 色表归主题层后，三份包装退化为
 // 同一份 —— 下面的 [appSettingsItems] 是唯一入口，内部全部走统一的 App* 组件。
 

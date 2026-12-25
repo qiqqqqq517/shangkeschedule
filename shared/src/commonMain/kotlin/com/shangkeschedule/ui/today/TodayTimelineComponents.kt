@@ -75,8 +75,8 @@ import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.softFeatherRim
-import com.shangkeschedule.ui.theme.softShadow
+import com.shangkeschedule.ui.theme.mistFeatherRim
+import com.shangkeschedule.ui.theme.mistShadow
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.DrawableResource
@@ -531,7 +531,7 @@ internal fun TodayTimelineCard(
             )
             .then(
                 when (style.material) {
-                    TodayCardMaterial.SOFT -> Modifier.softShadow(shape = shape, elevation = 6.dp)
+                    TodayCardMaterial.SOFT -> Modifier.mistShadow(shape = shape, elevation = 6.dp)
                     else -> Modifier
                 }
             )
@@ -545,7 +545,7 @@ internal fun TodayTimelineCard(
             )
             .then(
                 when (style.material) {
-                    TodayCardMaterial.SOFT -> Modifier.softFeatherRim(shape)
+                    TodayCardMaterial.SOFT -> Modifier.mistFeatherRim(shape)
                     TodayCardMaterial.GLASS -> Modifier.border(
                         width = if (isCurrent) 1.dp else 0.5.dp,
                         color = if (isCurrent) colors.primary.copy(alpha = 0.36f) else colors.divider,
