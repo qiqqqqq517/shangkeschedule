@@ -44,7 +44,7 @@ qrcodeKotlin = "4.5.0"
 koin = "4.2.2"
 koin-plugin = "1.1.0"
 coil = "3.5.0"
-aboutLibraries = "15.0.4"
+aboutLibraries = "15.3.0"
 
 # 测试与代码质量
 junit = "4.13.2"
