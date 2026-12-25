@@ -89,7 +89,6 @@
     <ID>CyclomaticComplexMethod:TodayScheduleScreen.kt:@Composable private fun TodayThemeContent</ID>
     <ID>CyclomaticComplexMethod:TodaySecondarySections.kt:@Composable private fun TodayEventRow</ID>
     <ID>CyclomaticComplexMethod:TodayTimelineComponents.kt:@Composable internal fun TodayTimelineCard</ID>
-    <ID>CyclomaticComplexMethod:TodayTimelineComponents.kt:@Composable internal fun TodayTimelineItem</ID>
     <ID>CyclomaticComplexMethod:TweakScheduleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TweakScheduleScreen</ID>
     <ID>CyclomaticComplexMethod:TweakScheduleViewModel.kt:TweakScheduleViewModel$fun moveCourses</ID>
     <ID>CyclomaticComplexMethod:UniversalScheduleParser.kt:UniversalScheduleParser$private fun parseCsv: ParseResult</ID>
@@ -509,7 +508,6 @@
     <ID>MagicNumber:IosStyle.kt:0x266393F8</ID>
     <ID>MagicNumber:IosStyle.kt:0x52000000</ID>
     <ID>MagicNumber:IosStyle.kt:0xDB12161E</ID>
-    <ID>MagicNumber:IosStyle.kt:0xDBFFFFFF</ID>
     <ID>MagicNumber:IosStyle.kt:0xEB111827</ID>
     <ID>MagicNumber:IosStyle.kt:0xF21E2430</ID>
     <ID>MagicNumber:IosStyle.kt:0xFF0A0D13</ID>
@@ -762,7 +760,6 @@
     <ID>MagicNumber:SoftStyle.kt:0x3DE5B88E</ID>
     <ID>MagicNumber:SoftStyle.kt:0xEB19201C</ID>
     <ID>MagicNumber:SoftStyle.kt:0xEB26322D</ID>
-    <ID>MagicNumber:SoftStyle.kt:0xEBFAF8F2</ID>
     <ID>MagicNumber:SoftStyle.kt:0xF226312B</ID>
     <ID>MagicNumber:SoftStyle.kt:0xFF11251E</ID>
     <ID>MagicNumber:SoftStyle.kt:0xFF172730</ID>
@@ -827,8 +824,6 @@
     <ID>MagicNumber:TimeTextUtilsTest.kt:TimeTextUtilsTest$1439</ID>
     <ID>MagicNumber:TimeTextUtilsTest.kt:TimeTextUtilsTest$480</ID>
     <ID>MagicNumber:TimeTextUtilsTest.kt:TimeTextUtilsTest$485</ID>
-    <ID>MagicNumber:TodayNextCard.kt:0x14FFFFFF</ID>
-    <ID>MagicNumber:TodayNextCard.kt:0x2EFFFFFF</ID>
     <ID>MagicNumber:TodayScheduleScreen.kt:520</ID>
     <ID>MagicNumber:TodayScheduleScreen.kt:60_000</ID>
     <ID>MagicNumber:TodaySecondarySections.kt:0.5f</ID>
@@ -836,8 +831,6 @@
     <ID>MagicNumber:TodaySkin.kt:0xFF9E5648</ID>
     <ID>MagicNumber:TodaySkin.kt:0xFFDFA496</ID>
     <ID>MagicNumber:TodaySkin.kt:0xFFF5E6E1</ID>
-    <ID>MagicNumber:TodayTimelineComponents.kt:0xFF162033</ID>
-    <ID>MagicNumber:TodayTimelineComponents.kt:0xFFF8FAFF</ID>
     <ID>MagicNumber:TodayTimelineComponents.kt:45f</ID>
     <ID>MagicNumber:TodayTimelineComponents.kt:60</ID>
     <ID>MagicNumber:UniversalScheduleParser.kt:UniversalScheduleParser$3</ID>
