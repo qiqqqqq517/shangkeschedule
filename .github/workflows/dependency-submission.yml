@@ -31,7 +31,7 @@ jobs:
         # 刻意停在 v4：v6 起 gradle-actions-caching 已转为闭源商业组件
         # （https://blog.gradle.org/github-actions-for-gradle-v6），升级即接受
         # gradle.com/legal/terms-of-use。本步骤使用 cache-write-only，正属该组件。
-        uses: gradle/actions/dependency-submission@v4
+        uses: gradle/actions/dependency-submission@v6
         with:
           # 海外 runner 不走阿里云镜像，否则 502 会导致依赖解析失败
           additional-arguments: -PuseMirror=false
