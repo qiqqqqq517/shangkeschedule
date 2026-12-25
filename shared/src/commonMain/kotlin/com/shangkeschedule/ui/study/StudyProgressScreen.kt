@@ -30,6 +30,7 @@ import com.shangkeschedule.data.db.main.CurriculumCourse
 import com.shangkeschedule.data.model.StudyCategoryProgress
 import com.shangkeschedule.ui.components.AppAlertDialog
 import com.shangkeschedule.ui.components.AppDialogActions
+import com.shangkeschedule.ui.components.AppSectionHeader
 import com.shangkeschedule.ui.components.AppTopAppBar
 import com.shangkeschedule.ui.components.ToastManager
 import com.shangkeschedule.ui.settings.SectionCard
@@ -143,10 +144,8 @@ fun StudyProgressScreen(
                 )
             }
             item(key = "study-category-title") {
-                Text(
+                AppSectionHeader(
                     text = stringResource(Res.string.study_category_section),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = tokens.textPrimary,
                     modifier = Modifier.padding(top = appSpacing().sectionTitleGap)
                 )
             }
@@ -173,10 +172,8 @@ fun StudyProgressScreen(
 
             if (progress.hasAnyCurriculum) {
                 item(key = "study-pending-title") {
-                    Text(
+                    AppSectionHeader(
                         text = stringResource(Res.string.study_pending_section),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = tokens.textPrimary,
                         modifier = Modifier.padding(top = appSpacing().sectionTitleGap)
                     )
                 }
@@ -186,19 +183,19 @@ fun StudyProgressScreen(
             }
 
             item(key = "study-category-add") {
-                SettingItem(
-                    title = stringResource(Res.string.study_category_add),
-                    subtitle = stringResource(Res.string.study_category_add_hint),
-                    leadingIcon = vectorResource(Res.drawable.add_24px),
-                    onClick = { adding = true }
-                )
+                SectionCard {
+                    SettingItem(
+                        title = stringResource(Res.string.study_category_add),
+                        subtitle = stringResource(Res.string.study_category_add_hint),
+                        leadingIcon = vectorResource(Res.drawable.add_24px),
+                        onClick = { adding = true }
+                    )
+                }
             }
 
             item(key = "study-curriculum-title") {
-                Text(
+                AppSectionHeader(
                     text = stringResource(Res.string.study_curriculum_section),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = tokens.textPrimary,
                     modifier = Modifier.padding(top = appSpacing().sectionTitleGap)
                 )
             }

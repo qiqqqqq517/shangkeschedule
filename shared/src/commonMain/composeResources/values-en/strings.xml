@@ -1381,7 +1381,7 @@
     <string name="study_requirement_delete">Delete this requirement</string>
     <string name="study_requirement_removed">Requirement deleted</string>
     <string name="study_uncategorized">Uncategorized</string>
-    <string name="study_category_empty">No category data yet. Add grades on the Grades page, or add a category requirement above.</string>
+    <string name="study_category_empty">No category data yet. Add grades on the Grades page, or add a category requirement below.</string>
     <string name="study_footnote">Earned credits count only passed courses (retakes and ungraded courses excluded). For planning reference only - the school portal is authoritative.</string>
     <string name="title_empty_classroom">Free classrooms</string>
     <string name="empty_classroom_locate">Open classroom page</string>

@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,8 +79,6 @@ import shangkeschedule.shared.generated.resources.swap_horiz_24px
 import shangkeschedule.shared.generated.resources.menu_open_24px
 import shangkeschedule.shared.generated.resources.text_no_unique_courses_hint
 import shangkeschedule.shared.generated.resources.title_selected_items_count
-import com.shangkeschedule.ui.glass.glassBackdropSource
-import com.shangkeschedule.ui.glass.rememberGlassBackdrop
 
 /**
  * 一级页面：展示所有不重复的课程名称列表 (Master View)。
@@ -94,8 +93,6 @@ fun CourseNameListScreen(
 ) {
     val uniqueCourseNames by viewModel.uniqueCourseNames.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()
-    // 液态玻璃 FAB 背板采样：内容 glassBackdropSource，FAB 玻璃取样其背后的列表
-    val pageGlassBackdrop = rememberGlassBackdrop()
 
     var isSelectionMode by remember { mutableStateOf(false) }
     val selectedCourseNames = remember { mutableStateListOf<String>() }
@@ -221,13 +218,12 @@ fun CourseNameListScreen(
                         }
                     },
                     icon = vectorResource(Res.drawable.add_24px),
-                    contentDescription = stringResource(Res.string.action_add),
-                    glassBackdrop = pageGlassBackdrop
+                    contentDescription = stringResource(Res.string.action_add)
                 )
             }
         }
     ) { paddingValues ->
-        Column(modifier = Modifier.fillMaxSize().padding(paddingValues).glassBackdropSource(pageGlassBackdrop)) {
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             QuickActionsSection(
                 modifier = Modifier.fillMaxWidth(),
                 onNavigate = onNavigate
@@ -339,7 +335,7 @@ fun CourseNameCard(
             ) {
                 Text(
                     text = name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
                     color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else appColors().textPrimary,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,

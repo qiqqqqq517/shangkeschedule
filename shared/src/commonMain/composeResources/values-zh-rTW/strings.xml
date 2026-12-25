@@ -1382,7 +1382,7 @@
     <string name="study_requirement_delete">刪除這條要求</string>
     <string name="study_requirement_removed">已刪除該要求</string>
     <string name="study_uncategorized">未分類</string>
-    <string name="study_category_empty">暫無類別資料：先在「成績與績點」頁錄入成績，或直接在上方新增類別要求。</string>
+    <string name="study_category_empty">暫無類別資料：先在「成績與績點」頁錄入成績，或直接在下方新增類別要求。</string>
     <string name="study_footnote">已獲學分只統計及格課程（重修紀錄與未出分課程不計入），結果僅供規劃參考，最終以教務系統為準。</string>
     <string name="title_empty_classroom">空教室查詢</string>
     <string name="empty_classroom_locate">定位空教室頁</string>

@@ -68,8 +68,6 @@ import shangkeschedule.shared.generated.resources.label_weeks_format
 import shangkeschedule.shared.generated.resources.menu_open_24px
 import shangkeschedule.shared.generated.resources.title_selected_items_count
 import shangkeschedule.shared.generated.resources.week_days_full_names
-import com.shangkeschedule.ui.glass.glassBackdropSource
-import com.shangkeschedule.ui.glass.rememberGlassBackdrop
 
 /**
  * 二级页面：展示特定课程名称下的所有实例，使用两列网格 (Detail View)。
@@ -94,8 +92,6 @@ fun CourseInstanceListScreen(
     val isSelectionMode by viewModel.isSelectionMode.collectAsStateWithLifecycle()
     val selectedCourseIds by viewModel.selectedCourseIds.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    // 液态玻璃 FAB 背板采样：内容 glassBackdropSource，FAB 玻璃取样其背后的网格
-    val pageGlassBackdrop = rememberGlassBackdrop()
     // 批量删除二次确认（删除不可撤销）
     var pendingDeleteConfirm by remember { mutableStateOf(false) }
 
@@ -172,15 +168,14 @@ fun CourseInstanceListScreen(
                 AppFab(
                     onClick = onNavigateToAddNewCourse,
                     icon = vectorResource(Res.drawable.add_24px),
-                    contentDescription = stringResource(Res.string.action_add),
-                    glassBackdrop = pageGlassBackdrop
+                    contentDescription = stringResource(Res.string.action_add)
                 )
             }
         }
     ) { paddingValues ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize().padding(paddingValues).glassBackdropSource(pageGlassBackdrop),
+            modifier = Modifier.fillMaxSize().padding(paddingValues),
             contentPadding = PaddingValues(
                 start = appSpacing().pageHorizontal,
                 end = appSpacing().pageHorizontal,
