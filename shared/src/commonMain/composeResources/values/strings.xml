@@ -99,14 +99,14 @@
     <string name="section_more_adapter">教务适配</string>
     <string name="text_no_courses_today">今天没有课程</string>
     <string name="text_no_courses_this_week">本周没有课程</string>
-    <string name="title_vacation_until_start">假期中（距离开学还有%1$s天）</string>
+    <string name="title_vacation_until_start">假期中（距离开学还有 %1$s 天）</string>
     <string name="title_semester_not_set">请设置开学日期</string>
     <string name="date_format_year_month_day">%1$s年%2$s月%3$s日</string>
 
     <!-- 日程页 -->
     <string name="agenda_today_badge">今天</string>
     <string name="agenda_day_title_format">%1$d月%2$d日 %3$s</string>
-    <string name="agenda_lunar_format">农历%1$s</string>
+    <string name="agenda_lunar_format">农历 %1$s</string>
     <string name="agenda_count_format">%1$d 个日程</string>
     <string name="agenda_empty">这天还没有日程</string>
     <string name="agenda_group_morning">上午</string>
@@ -134,8 +134,8 @@
     <string name="agenda_create">创建日程</string>
     <string name="agenda_delete_title">删除日程</string>
     <string name="agenda_delete_message">确定要删除「%1$s」吗？</string>
-    <string name="agenda_duration_hours">%1$d小时</string>
-    <string name="agenda_duration_minutes">%1$d分钟</string>
+    <string name="agenda_duration_hours">%1$d 小时</string>
+    <string name="agenda_duration_minutes">%1$d 分钟</string>
     <string name="agenda_back_to_today">回到今天</string>
     <string name="agenda_teacher_prefix">教师：%1$s</string>
     <string name="a11y_agenda_add">新建日程</string>
@@ -183,7 +183,7 @@
     <string name="snackbar_course_move_failed">调课失败，请重试</string>
     <string name="label_section_range_suffix">节</string>
     <string name="title_select_time">选择上课时间</string>
-    <string name="text_weeks_selected">已选: %1$s</string>
+    <string name="text_weeks_selected">已选：%1$s</string>
     <string name="title_select_weeks">选择上课周次</string>
     <string name="title_select_color">选择课程颜色</string>
     <string name="label_custom_time">自定义时间</string>
@@ -196,7 +196,7 @@
 
     <!-- 课程相关 -->
     <string name="course_section_range">第%1$s-%2$s节</string>
-    <string name="course_teacher_prefix">老师: %1$s</string>
+    <string name="course_teacher_prefix">老师：%1$s</string>
     <string name="title_select_week">选择周次</string>
     <string name="title_current_week">第 %1$s 周</string>
     <string name="title_vacation">假期中</string>
@@ -389,7 +389,7 @@
     <string name="dialog_title_set_first_day_of_week">设置每周起始日</string>
     <string name="text_no_course_tables">暂无课表可选择</string>
     <string name="course_table_id_prefix">ID: %1$s</string>
-    <string name="course_table_created_at_prefix">创建于: %1$s</string>
+    <string name="course_table_created_at_prefix">创建于：%1$s</string>
     <string name="label_current">当前</string>
 
     <!-- 管理课表 -->
@@ -397,7 +397,7 @@
     <string name="dialog_title_add_table">添加新课表</string>
     <string name="a11y_add_new_table">添加新课表</string>
     <string name="label_table_name">课表名称</string>
-    <string name="toast_switch_table_success">已切换到课表: %1$s</string>
+    <string name="toast_switch_table_success">已切换到课表：%1$s</string>
     <string name="toast_add_table_success">课表 \'%1$s\' 已添加</string>
     <string name="dialog_title_edit_table">编辑课表名称</string>
     <string name="toast_edit_table_success">课表名称已更新</string>
@@ -414,7 +414,7 @@
     <string name="a11y_cancel_selection">取消多选</string>
     <string name="a11y_exit_selection_mode">退出选择模式</string>
     <string name="a11y_enter_selection_mode">进入选择模式</string>
-    <string name="label_weeks_format">周次: %1$s</string>
+    <string name="label_weeks_format">周次：%1$s</string>
 
     <!-- 时间段管理 -->
     <string name="title_time_slot_management">时间段管理</string>
@@ -465,7 +465,7 @@
     <string name="label_day">日</string>
     <string name="text_scheme_dates_unset">未设置</string>
     <string name="text_scheme_dates_range">%1$s ~ %2$s</string>
-    <string name="text_scheme_dates_range_cross_year">%1$s ~ 次年%2$s</string>
+    <string name="text_scheme_dates_range_cross_year">%1$s ~ 次年 %2$s</string>
     <string name="hint_scheme_dates_cross_year">跨年区间：结束日期在次年</string>
     <string name="a11y_edit_scheme_dates">编辑方案生效日期</string>
     <string name="action_clear_dates">清除日期</string>
@@ -475,9 +475,9 @@
     <string name="title_conversion">课表导入/导出</string>
     <string name="section_file_conversion">文件导入/导出</string>
     <string name="item_export_course_file">课程文件导出</string>
-    <string name="desc_export_json_with_config">导出携带时间段配置的json课程文件</string>
+    <string name="desc_export_json_with_config">导出携带时间段配置的 JSON 课程文件</string>
     <string name="item_export_ics_file">日历文件导出</string>
-    <string name="desc_export_ics_with_alarm">导出ics文件,点击生成指定提醒时间参数的文件</string>
+    <string name="desc_export_ics_with_alarm">导出 ICS 文件，点击生成含指定提醒时间的文件</string>
     <string name="section_school_import">教务导入</string>
     <string name="item_school_system_import">教务系统导入</string>
     <string name="desc_school_import_quick">从教务系统导入课程，方便快捷</string>
@@ -514,7 +514,7 @@
     <string name="item_official_website">上课官网</string>
     <string name="item_open_source_licenses">查看开源许可证</string>
     <string name="title_open_source_licenses">开源许可证</string>
-    <string name="label_version_prefix">版本: %1$s</string>
+    <string name="label_version_prefix">版本：%1$s</string>
     <string name="item_language_settings">语言设置</string>
     <string name="language_follow_system">跟随系统</string>
     <string name="item_start_screen_settings">启动页面设置</string>
@@ -556,7 +556,7 @@
     <string name="a11y_back_to_school_list">返回学校列表</string>
     <string name="text_no_detailed_description">无详细描述。</string>
     <string name="label_contributor_unknown">未知</string>
-    <string name="label_contributor_format">贡献者: %1$s</string>
+    <string name="label_contributor_format">贡献者：%1$s</string>
     <string name="text_no_adapter_for_category_school">该学校在「%1$s」类别下暂无适配器。</string>
     <string name="title_enter_url">输入网址</string>
     <string name="a11y_cancel_editing">取消编辑</string>
@@ -579,11 +579,11 @@
     <string name="toast_no_script_manual_import">该适配器没有脚本，请手动导入。</string>
     <string name="dialog_title_select_table_for_import">选择一个课表以导入课程</string>
     <string name="toast_executing_import_script">正在执行导入脚本...</string>
-    <string name="toast_import_script_not_found">导入脚本文件不存在: %1$s</string>
-    <string name="toast_load_import_script_failed">加载导入脚本失败: %1$s</string>
+    <string name="toast_import_script_not_found">导入脚本文件不存在：%1$s</string>
+    <string name="toast_load_import_script_failed">加载导入脚本失败：%1$s</string>
 
     <!-- 贡献者列表 -->
-    <string name="text_loading_failed">加载失败: %1$s</string>
+    <string name="text_loading_failed">加载失败：%1$s</string>
     <string name="action_retry">重试</string>
 
     <!-- 教务适配仓库 -->
@@ -660,13 +660,13 @@
     <string name="dialog_delete_confirm_msg">此操作不可撤销。受影响的课程记录将从选定的时间点中抹除，但课程的基础信息仍会保留。</string>
     <string name="quick_delete_filter_weeks_days_hint">设置重复周次与星期 (可选)</string>
     <string name="quick_delete_filter_date_range_hint">设置特定日期范围 (可选)</string>
-    <string name="quick_delete_label_days_prefix">星期: %1$s</string>
+    <string name="quick_delete_label_days_prefix">星期：%1$s</string>
     <string name="quick_delete_dialog_select_date_title">选择日期范围</string>
     <string name="quick_delete_success">课表清理成功</string>
     <string name="error_load_failed">初始化失败，请重试</string>
     <string name="error_schedule_load_failed">课表数据加载失败，请重试</string>
     <string name="error_agenda_load_failed">日程加载失败，请重试</string>
-    <string name="error_op_failed">操作失败: %1$s</string>
+    <string name="error_op_failed">操作失败：%1$s</string>
 
     <!-- 主题设置 -->
     <string name="theme_follow_system">跟随系统</string>
@@ -782,7 +782,7 @@
     <string name="section_service_config">服务配置</string>
     <string name="item_webdav_config">WebDAV 参数配置</string>
     <string name="desc_webdav_unconfigured">未配置网盘连接</string>
-    <string name="desc_webdav_connected">已连接: %1$s</string>
+    <string name="desc_webdav_connected">已连接：%1$s</string>
     <string name="item_webdav_auto_sync">WebDAV 自动同步</string>
     <string name="desc_webdav_auto_sync_unconfigured">配置 WebDAV 后可开启</string>
     <string name="desc_webdav_auto_sync_enabled">已开启，数据变更后自动上传云端备份</string>
@@ -797,13 +797,13 @@
     <string name="label_webdav_path">云端备份位置</string>
     <string name="desc_webdav_path_hint">实际数据将隔离保存在该目录下的 /Backup 文件夹中</string>
     <string name="toast_operation_success">操作成功完成</string>
-    <string name="toast_operation_failed">操作失败: %1$s</string>
+    <string name="toast_operation_failed">操作失败：%1$s</string>
     <string name="error_webdav_unconfigured">请先配置 WebDAV 服务</string>
     <string name="error_stream_open_failed">无法打开数据流</string>
     <string name="backup_err_connect_failed">连接失败，请检查配置或网络</string>
     <string name="backup_err_upload_failed">文件上传失败</string>
     <string name="backup_err_local_export_failed">本地导出失败</string>
-    <string name="backup_err_restore_failed_prefix">还原失败: %1$s</string>
+    <string name="backup_err_restore_failed_prefix">还原失败：%1$s</string>
     <string name="backup_target_webdav">WebDAV 云同步</string>
     <string name="backup_target_local_zip">本地 ZIP 文件</string>
 
@@ -836,7 +836,7 @@
     <string name="import_error_no_table">请先选择目标课表</string>
     <!-- 文本导入格式类别：类别名与说明（原硬编码在 TextImportFormat 枚举里） -->
         <string name="import_fmt_strict_json">本 App 导出 JSON</string>
-    <string name="import_text_any_desc">支持格式：WakeUp分享文本、JSON、ICS日历、CSV、HTML表格、纯文本（一行一课）</string>
+    <string name="import_text_any_desc">支持格式：WakeUp 分享文本、JSON、ICS 日历、CSV、HTML 表格、纯文本（一行一课）</string>
     <!-- v4.66.0（L1）：外部选中文本导入（Android 系统文本选择工具栏「上课」）带入后的提示 -->
     <string name="import_external_text_hint">已从选中文本带入内容，可直接点「解析预览」识别导入</string>
     <!-- v4.66.0（J1）：AI 识别导入（默认关闭；首次开启前明示数据外发） -->
@@ -897,8 +897,8 @@
     <string name="import_text_preview">解析预览</string>
     <string name="import_preview_count_fmt">预览（共 %1$d 门课程）</string>
     <string name="import_preview_meta_fmt">%1$s · %2$s · 周%3$d · %4$s-%5$s节 · %6$d周</string>
-    <string name="import_preview_credit_fmt">学分: %1$s</string>
-    <string name="import_preview_remark_fmt">备注: %1$s</string>
+    <string name="import_preview_credit_fmt">学分：%1$s</string>
+    <string name="import_preview_remark_fmt">备注：%1$s</string>
     <string name="import_preview_new_table_label">新课表名称</string>
     <string name="import_preview_action_import_new">导入为新课表</string>
     <string name="import_preview_action_save_as_new">另存为新课表</string>
@@ -923,7 +923,7 @@
     <string name="wb_adapter_network_error">无法连接教务系统，请检查网络：确认已连接校园网或学校 VPN，并关闭代理、加速器后重试。</string>
     <string name="wb_adapter_no_entry">未找到导入入口：请确认已打开课表页面后重试，或改用文本导入。</string>
     <string name="wb_native_dialog_title">提示</string>
-    <string name="wb_import_failed_fmt">课程导入失败: %1$s</string>
+    <string name="wb_import_failed_fmt">课程导入失败：%1$s</string>
     <string name="wb_config_import_no_table">配置导入失败：未选择目标课表。</string>
     <string name="item_auto_sync_adapter">自动同步教务系统</string>
     <string name="sync_status_syncing">正在同步…</string>
@@ -932,19 +932,19 @@
     <string name="sync_status_disabled">远程同步未启用</string>
     <string name="sync_status_failed">同步失败，已回退到内置适配</string>
     <string name="adapter_remote_update_failed">适配更新失败：文件校验未通过，本次更新已丢弃。</string>
-    <string name="wb_config_import_failed_fmt">课表配置导入失败: %1$s</string>
-    <string name="wb_preset_import_failed_fmt">预设时间段导入失败: %1$s</string>
+    <string name="wb_config_import_failed_fmt">课表配置导入失败：%1$s</string>
+    <string name="wb_preset_import_failed_fmt">预设时间段导入失败：%1$s</string>
     <string name="wb_show_alert_queue_full">无法显示弹窗：事件队列已满</string>
     <string name="wb_show_prompt_queue_full">无法显示输入框：事件队列已满</string>
     <string name="wb_show_list_queue_full">无法显示列表：事件队列已满</string>
     <string name="wb_list_invalid">单选列表数据错误，无法显示。</string>
-    <string name="wb_list_json_invalid_fmt">选项列表 JSON 无效: %1$s</string>
+    <string name="wb_list_json_invalid_fmt">选项列表 JSON 无效：%1$s</string>
     <string name="tivm_error_empty_input">请输入或粘贴课表内容</string>
     <string name="tivm_error_empty_file">文件内容为空</string>
     <string name="tivm_error_no_courses">未识别到任何课程，已取消导入，原课表保持不变</string>
     <string name="tivm_error_not_utf8">文件不是 UTF-8 编码</string>
     <string name="tivm_json_parse_failed">JSON 解析失败：未找到有效课程</string>
-    <string name="tivm_import_failed_fmt">导入失败: %1$s</string>
+    <string name="tivm_import_failed_fmt">导入失败：%1$s</string>
     <string name="tivm_error_parse_first">请先解析并预览</string>
     <string name="tivm_error_table_name_empty">请输入课表名称</string>
     <string name="tivm_error_old_xls">旧版 .xls 为二进制格式，请在 Office/WPS 中另存为 .xlsx 后再导入</string>
@@ -1040,7 +1040,7 @@
     <string name="a11y_new_semester">新建学期</string>
     <string name="text_no_semesters_hint">暂无学期，使用下方方式新建第一个学期</string>
     <string name="semester_copy_name_format">%1$s（副本）</string>
-    <string name="semester_copy_name_format_indexed">%1$s（副本%2$s）</string>
+    <string name="semester_copy_name_format_indexed">%1$s（副本 %2$s）</string>
     <string name="toast_copy_semester_success">已复制为新学期：%1$s</string>
     <string name="toast_copy_semester_failed">复制失败，请重试</string>
     <!-- 时间段管理页（新设计） -->
@@ -1121,7 +1121,7 @@
     <string name="toast_couple_delete_failed">删除失败：至少需要保留一张课表</string>
     <string name="semester_status_upcoming">未开始</string>
     <string name="semester_status_ongoing">进行中</string>
-    <string name="toast_set_current_semester">已设为当前学期: %1$s</string>
+    <string name="toast_set_current_semester">已设为当前学期：%1$s</string>
     <string name="couple_need_create_first">请先创建情侣课表</string>
     <string name="toast_couple_create_failed">创建失败，请重试</string>
     <string name="timeslot_editing_vs_active_hint">自动切换开启：今日实际生效「%1$s」，你正在编辑「%2$s」，保存后不会立即改变今日课表</string>
@@ -1430,7 +1430,7 @@
     <string name="study_curriculum_paste">粘贴导入培养方案</string>
     <string name="study_curriculum_paste_hint">粘贴教务的培养方案 / 学业情况页文本，自动解析课程与各类别应修学分</string>
     <string name="study_curriculum_paste_title">粘贴导入培养方案</string>
-    <string name="study_curriculum_paste_placeholder">例如：高等数学A 必修 5.0 或 通识教育课程平台 要求学分:47.0</string>
+    <string name="study_curriculum_paste_placeholder">例如：高等数学 A 必修 5.0 或 通识教育课程平台 要求学分：47.0</string>
     <string name="study_curriculum_paste_parse">解析</string>
     <string name="study_curriculum_paste_result">解析结果（类别要求 %1$d 条 / 课程 %2$d 门）</string>
     <string name="study_curriculum_paste_empty">没有解析出内容，请确认粘贴的是培养方案或学业情况页文本</string>
@@ -1572,27 +1572,27 @@
     <string name="parser_err_empty_content">内容为空</string>
     <string name="parser_err_unrecognized_format">无法识别内容格式</string>
     <string name="parser_err_excel_empty">Excel 内容为空</string>
-    <string name="parser_err_wakeup_no_json">无法找到JSON数据</string>
+    <string name="parser_err_wakeup_no_json">无法找到 JSON 数据</string>
     <string name="parser_err_wakeup_text_failed">WakeUp文本解析失败</string>
-    <string name="parser_err_json_no_courses">JSON中未找到有效课程</string>
-    <string name="parser_err_json_failed">JSON解析失败</string>
-    <string name="parser_err_ics_no_events">ICS中未找到有效课程事件</string>
-    <string name="parser_err_ics_failed">ICS解析失败</string>
-    <string name="parser_err_csv_empty">CSV内容为空</string>
-    <string name="parser_err_csv_no_courses">CSV中未找到有效课程</string>
-    <string name="parser_err_csv_failed">CSV解析失败</string>
-    <string name="parser_err_html_no_rows">未找到HTML表格行</string>
-    <string name="parser_err_html_no_courses">HTML表格中未找到有效课程</string>
-    <string name="parser_err_html_failed">HTML解析失败</string>
+    <string name="parser_err_json_no_courses">JSON 中未找到有效课程</string>
+    <string name="parser_err_json_failed">JSON 解析失败</string>
+    <string name="parser_err_ics_no_events">ICS 中未找到有效课程事件</string>
+    <string name="parser_err_ics_failed">ICS 解析失败</string>
+    <string name="parser_err_csv_empty">CSV 内容为空</string>
+    <string name="parser_err_csv_no_courses">CSV 中未找到有效课程</string>
+    <string name="parser_err_csv_failed">CSV 解析失败</string>
+    <string name="parser_err_html_no_rows">未找到 HTML 表格行</string>
+    <string name="parser_err_html_no_courses">HTML 表格中未找到有效课程</string>
+    <string name="parser_err_html_failed">HTML 解析失败</string>
     <string name="parser_err_text_empty">文本内容为空</string>
     <string name="parser_err_text_format_unknown">无法识别文本格式。请确保每行包含：课程名 教师 教室 星期 节次 周次</string>
     <string name="parser_err_text_failed">文本解析失败</string>
     <string name="parser_err_grid_not_timetable">未识别为网格课表</string>
     <string name="parser_err_grid_no_courses">网格课表中未识别到课程</string>
     <string name="parser_err_excel_no_courses">Excel 中未识别到课程（请确认是课表文件）</string>
-    <string name="parser_fmt_ics_calendar">ICS日历</string>
+    <string name="parser_fmt_ics_calendar">ICS 日历</string>
     <string name="parser_fmt_csv">CSV</string>
-    <string name="parser_fmt_html_table">HTML表格</string>
+    <string name="parser_fmt_html_table">HTML 表格</string>
     <string name="parser_fmt_plain_text">纯文本</string>
     <string name="parser_fmt_excel_grid">Excel 网格课表</string>
     <string name="parser_fmt_excel_list">Excel 列表课表</string>

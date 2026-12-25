@@ -359,10 +359,11 @@ internal fun TodayTimelineItem(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = 1.dp, y = 18.dp)
+                    .offset(x = 1.dp)
+                    .padding(top = 18.dp, bottom = if (isLast) 14.dp else 0.dp)
                     .width(2.dp)
                     .fillMaxHeight()
-                    .background(if (isLast) colors.divider.copy(alpha = 0.4f) else colors.divider)
+                    .background(if (isLast) colors.divider.copy(alpha = 0.5f) else colors.divider)
             )
             TodayTimelineNodeDot(
                 isCurrent = isCurrent,

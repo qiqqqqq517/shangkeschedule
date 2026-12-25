@@ -75,8 +75,10 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val GRID_LINE_ALPHA_WALLPAPER = 0.18f
-private const val GRID_LINE_ALPHA_LIGHT = 0.65f
-private const val GRID_LINE_ALPHA_DARK = 0.45f
+private const val GRID_LINE_ALPHA_LIGHT = 1.0f
+private const val GRID_LINE_ALPHA_DARK = 0.72f
+private const val GRID_LINE_STROKE_PX_LIGHT = 1.5f
+private const val GRID_LINE_STROKE_PX_DEFAULT = 1f
 private const val NOW_LINE_FAINT_ALPHA = 0.28f
 private const val NOW_LINE_STROKE_DP = 1.5f
 private const val NOW_LINE_FAINT_STROKE_DP = 0.8f
@@ -143,7 +145,11 @@ fun ScheduleGrid(
         ) {
             currentTimeFlow().collect { value = it }
         }
-        val strokeWidthPx = 1f
+        val strokeWidthPx = if (style.backgroundImagePath.isEmpty() && !isDark) {
+            GRID_LINE_STROKE_PX_LIGHT
+        } else {
+            GRID_LINE_STROKE_PX_DEFAULT
+        }
 
         val singleSchedulables = remember(viewState.mergedCourses, viewState.firstDayOfWeek, viewState.showWeekends) {
             calculateSingleSchedulables(viewState.mergedCourses, viewState.firstDayOfWeek, viewState.showWeekends)

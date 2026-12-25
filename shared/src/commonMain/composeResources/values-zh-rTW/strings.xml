@@ -99,14 +99,14 @@
     <string name="section_more_adapter">教務適配</string>
     <string name="text_no_courses_today">今天沒有課程</string>
     <string name="text_no_courses_this_week">本週沒有課程</string>
-    <string name="title_vacation_until_start">假期中（距離開學還有%1$s天）</string>
+    <string name="title_vacation_until_start">假期中（距離開學還有 %1$s 天）</string>
     <string name="title_semester_not_set">請設定開學日期</string>
     <string name="date_format_year_month_day">%1$s年%2$s月%3$s日</string>
 
     <!-- 行程頁 -->
     <string name="agenda_today_badge">今天</string>
     <string name="agenda_day_title_format">%1$d月%2$d日 %3$s</string>
-    <string name="agenda_lunar_format">農曆%1$s</string>
+    <string name="agenda_lunar_format">農曆 %1$s</string>
     <string name="agenda_count_format">%1$d 個行程</string>
     <string name="agenda_empty">這天還沒有行程</string>
     <string name="agenda_group_morning">上午</string>
@@ -134,8 +134,8 @@
     <string name="agenda_create">建立行程</string>
     <string name="agenda_delete_title">刪除行程</string>
     <string name="agenda_delete_message">確定要刪除「%1$s」嗎？</string>
-    <string name="agenda_duration_hours">%1$d小時</string>
-    <string name="agenda_duration_minutes">%1$d分鐘</string>
+    <string name="agenda_duration_hours">%1$d 小時</string>
+    <string name="agenda_duration_minutes">%1$d 分鐘</string>
     <string name="agenda_back_to_today">回到今天</string>
     <string name="agenda_teacher_prefix">教師：%1$s</string>
     <string name="a11y_agenda_add">新增行程</string>
@@ -183,7 +183,7 @@
     <string name="snackbar_course_move_failed">調課失敗，請重試</string>
     <string name="label_section_range_suffix">節</string>
     <string name="title_select_time">選擇上課時間</string>
-    <string name="text_weeks_selected">已選: %1$s</string>
+    <string name="text_weeks_selected">已選：%1$s</string>
     <string name="title_select_weeks">選擇上課週次</string>
     <string name="title_select_color">選擇課程顏色</string>
     <string name="label_custom_time">自訂時間</string>
@@ -196,7 +196,7 @@
     <string name="label_assessment_method">考核方式</string>
     <string name="label_is_lab">實驗課</string>
     <string name="course_section_range">第%1$s-%2$s節</string>
-    <string name="course_teacher_prefix">老師: %1$s</string>
+    <string name="course_teacher_prefix">老師：%1$s</string>
     <string name="title_select_week">選擇週次</string>
     <string name="title_current_week">第 %1$s 週</string>
     <string name="title_vacation">假期中</string>
@@ -389,7 +389,7 @@
     <string name="dialog_title_set_first_day_of_week">設定每週起始日</string>
     <string name="text_no_course_tables">目前沒有課表可選擇</string>
     <string name="course_table_id_prefix">ID: %1$s</string>
-    <string name="course_table_created_at_prefix">建立於: %1$s</string>
+    <string name="course_table_created_at_prefix">建立於：%1$s</string>
     <string name="label_current">目前</string>
     
     <!-- 管理課表 -->
@@ -397,7 +397,7 @@
     <string name="dialog_title_add_table">新增課表</string>
     <string name="a11y_add_new_table">新增課表</string>
     <string name="label_table_name">課表名稱</string>
-    <string name="toast_switch_table_success">已切換到課表: %1$s</string>
+    <string name="toast_switch_table_success">已切換到課表：%1$s</string>
     <string name="toast_add_table_success">課表 \'%1$s\' 已新增</string>
     <string name="dialog_title_edit_table">編輯課表名稱</string>
     <string name="toast_edit_table_success">課表名稱已更新</string>
@@ -414,7 +414,7 @@
     <string name="a11y_cancel_selection">取消多選</string>
     <string name="a11y_exit_selection_mode">退出選擇模式</string>
     <string name="a11y_enter_selection_mode">進入選擇模式</string>
-    <string name="label_weeks_format">週次: %1$s</string>
+    <string name="label_weeks_format">週次：%1$s</string>
 
     <!-- 時間段管理 -->
     <string name="title_time_slot_management">時間段管理</string>
@@ -467,7 +467,7 @@
     <string name="label_day">日</string>
     <string name="text_scheme_dates_unset">未設定</string>
     <string name="text_scheme_dates_range">%1$s ~ %2$s</string>
-    <string name="text_scheme_dates_range_cross_year">%1$s ~ 次年%2$s</string>
+    <string name="text_scheme_dates_range_cross_year">%1$s ~ 次年 %2$s</string>
     <string name="hint_scheme_dates_cross_year">跨年區間：結束日期在次年</string>
     <string name="a11y_edit_scheme_dates">編輯方案生效日期</string>
     <string name="action_clear_dates">清除日期</string>
@@ -475,9 +475,9 @@
     <string name="title_conversion">課表匯入/匯出</string>
     <string name="section_file_conversion">檔案匯入/匯出</string>
     <string name="item_export_course_file">課程檔案匯出</string>
-    <string name="desc_export_json_with_config">匯出包含時間段設定的json課程檔案</string>
+    <string name="desc_export_json_with_config">匯出包含時間段設定的 JSON 課程檔案</string>
     <string name="item_export_ics_file">行事曆檔案匯出</string>
-    <string name="desc_export_ics_with_alarm">匯出ics檔案，點選產生指定提醒時間參數的檔案</string>
+    <string name="desc_export_ics_with_alarm">匯出 ICS 檔案，點選產生含指定提醒時間的檔案</string>
     <string name="section_school_import">教務匯入</string>
     <string name="item_school_system_import">教務系統匯入</string>
     <string name="desc_school_import_quick">從教務系統匯入課程，方便快捷</string>
@@ -510,7 +510,7 @@
     <string name="item_official_website">上課官網</string>
     <string name="item_open_source_licenses">檢視開放原始碼授權</string>
     <string name="title_open_source_licenses">開放原始碼授權</string>
-    <string name="label_version_prefix">版本: %1$s</string>
+    <string name="label_version_prefix">版本：%1$s</string>
     <string name="item_language_settings">語言設定</string>
     <string name="language_follow_system">跟隨系統</string>
 
@@ -554,7 +554,7 @@
     <string name="a11y_back_to_school_list">返回學校清單</string>
     <string name="text_no_detailed_description">無詳細說明。</string>
     <string name="label_contributor_unknown">未知</string>
-    <string name="label_contributor_format">貢獻者: %1$s</string>
+    <string name="label_contributor_format">貢獻者：%1$s</string>
     <string name="text_no_adapter_for_category_school">該學校在「%1$s」類別下暫無適配器。</string>
     <string name="title_enter_url">輸入網址</string>
     <string name="a11y_cancel_editing">取消編輯</string>
@@ -577,11 +577,11 @@
     <string name="toast_no_script_manual_import">該適配器沒有指令碼，請手動匯入。</string>
     <string name="dialog_title_select_table_for_import">選擇一個課表以匯入課程</string>
     <string name="toast_executing_import_script">正在執行匯入指令碼...</string>
-    <string name="toast_import_script_not_found">匯入指令碼檔案不存在: %1$s</string>
-    <string name="toast_load_import_script_failed">載入匯入指令碼失敗: %1$s</string>
+    <string name="toast_import_script_not_found">匯入指令碼檔案不存在：%1$s</string>
+    <string name="toast_load_import_script_failed">載入匯入指令碼失敗：%1$s</string>
 
     <!-- 貢獻者清單 -->
-    <string name="text_loading_failed">載入失敗: %1$s</string>
+    <string name="text_loading_failed">載入失敗：%1$s</string>
     <string name="action_retry">重試</string>
     
     <!-- 教務適配倉庫 -->
@@ -657,13 +657,13 @@
     <string name="dialog_delete_confirm_msg">此操作不可撤銷。受影響的課程記錄將從選定的時間點中抹除，但課程的基礎資訊仍會保留。</string>
     <string name="quick_delete_filter_weeks_days_hint">設置重複周次與星期 (可選)</string>
     <string name="quick_delete_filter_date_range_hint">設置特定日期範圍 (可選)</string>
-    <string name="quick_delete_label_days_prefix">星期: %1$s</string>
+    <string name="quick_delete_label_days_prefix">星期：%1$s</string>
     <string name="quick_delete_dialog_select_date_title">選擇日期範圍</string>
     <string name="quick_delete_success">課表清理成功</string>
     <string name="error_load_failed">初始化失敗，請重試</string>
     <string name="error_schedule_load_failed">課表資料載入失敗，請重試</string>
     <string name="error_agenda_load_failed">日程載入失敗，請重試</string>
-    <string name="error_op_failed">操作失敗: %1$s</string>
+    <string name="error_op_failed">操作失敗：%1$s</string>
     <string name="theme_follow_system">跟隨系統</string>
     <string name="theme_light">淺色模式</string>
     <string name="theme_dark">深色模式</string>
@@ -781,7 +781,7 @@
     <string name="section_service_config">服務設定</string>
     <string name="item_webdav_config">WebDAV 參數設定</string>
     <string name="desc_webdav_unconfigured">未設定網盤連線</string>
-    <string name="desc_webdav_connected">已連線: %1$s</string>
+    <string name="desc_webdav_connected">已連線：%1$s</string>
     <string name="item_webdav_auto_sync">WebDAV 自動同步</string>
     <string name="desc_webdav_auto_sync_unconfigured">設定 WebDAV 後可開啟</string>
     <string name="desc_webdav_auto_sync_enabled">已開啟，資料變更後自動上傳雲端備份</string>
@@ -796,13 +796,13 @@
     <string name="label_webdav_path">雲端備份位置</string>
     <string name="desc_webdav_path_hint">實際數據將隔離儲存在該目錄下的 /Backup 資料夾中</string>
     <string name="toast_operation_success">操作成功完成</string>
-    <string name="toast_operation_failed">操作失敗: %1$s</string>
+    <string name="toast_operation_failed">操作失敗：%1$s</string>
     <string name="error_webdav_unconfigured">請先設定 WebDAV 服務</string>
     <string name="error_stream_open_failed">無法開啟數據流</string>
     <string name="backup_err_connect_failed">連線失敗，請檢查設定或網路</string>
     <string name="backup_err_upload_failed">檔案上傳失敗</string>
     <string name="backup_err_local_export_failed">本地匯出失敗</string>
-    <string name="backup_err_restore_failed_prefix">還原失敗: %1$s</string>
+    <string name="backup_err_restore_failed_prefix">還原失敗：%1$s</string>
     <string name="backup_target_webdav">WebDAV 雲端同步</string>
     <string name="backup_target_local_zip">本地 ZIP 檔案</string>
 
@@ -836,7 +836,7 @@
     <string name="import_error_no_table">請先選擇目標課表</string>
     <!-- 文字匯入格式類別：類別名與說明（原硬編碼在 TextImportFormat 列舉裡） -->
         <string name="import_fmt_strict_json">本 App 匯出 JSON</string>
-    <string name="import_text_any_desc">支援格式：WakeUp分享文字、JSON、ICS日曆、CSV、HTML表格、純文字（一行一課）</string>
+    <string name="import_text_any_desc">支援格式：WakeUp 分享文字、JSON、ICS 日曆、CSV、HTML 表格、純文字（一行一課）</string>
     <!-- v4.66.0（L1）：外部選取文字匯入（Android 系統文字選取工具列「上課」）帶入後的提示 -->
     <string name="import_external_text_hint">已從選取文字帶入內容，可直接點「解析預覽」識別匯入</string>
     <!-- v4.66.0（J1）：AI 辨識匯入（預設關閉；首次開啟前明示資料外傳） -->
@@ -897,8 +897,8 @@
     <string name="import_text_preview">解析預覽</string>
     <string name="import_preview_count_fmt">預覽（共 %1$d 門課程）</string>
     <string name="import_preview_meta_fmt">%1$s · %2$s · 週%3$d · %4$s-%5$s節 · %6$d週</string>
-    <string name="import_preview_credit_fmt">學分: %1$s</string>
-    <string name="import_preview_remark_fmt">備註: %1$s</string>
+    <string name="import_preview_credit_fmt">學分：%1$s</string>
+    <string name="import_preview_remark_fmt">備註：%1$s</string>
     <string name="import_preview_new_table_label">新課表名稱</string>
     <string name="import_preview_action_import_new">匯入為新課表</string>
     <string name="import_preview_action_save_as_new">另存為新課表</string>
@@ -923,7 +923,7 @@
     <string name="wb_adapter_network_error">無法連線教務系統，請檢查網路：確認已連線校園網路或學校 VPN，並關閉代理、加速器後重試。</string>
     <string name="wb_adapter_no_entry">找不到匯入入口：請確認已開啟課表頁面後重試，或改用文字匯入。</string>
     <string name="wb_native_dialog_title">提示</string>
-    <string name="wb_import_failed_fmt">課程匯入失敗: %1$s</string>
+    <string name="wb_import_failed_fmt">課程匯入失敗：%1$s</string>
     <string name="wb_config_import_no_table">設定匯入失敗：未選擇目標課表。</string>
     <string name="item_auto_sync_adapter">自動同步教務系統</string>
     <string name="sync_status_syncing">正在同步…</string>
@@ -932,19 +932,19 @@
     <string name="sync_status_disabled">遠端同步未啟用</string>
     <string name="sync_status_failed">同步失敗，已回退到內建適配</string>
     <string name="adapter_remote_update_failed">適配更新失敗：檔案校驗未通過，本次更新已丟棄。</string>
-    <string name="wb_config_import_failed_fmt">課表設定匯入失敗: %1$s</string>
-    <string name="wb_preset_import_failed_fmt">預設時間段匯入失敗: %1$s</string>
+    <string name="wb_config_import_failed_fmt">課表設定匯入失敗：%1$s</string>
+    <string name="wb_preset_import_failed_fmt">預設時間段匯入失敗：%1$s</string>
     <string name="wb_show_alert_queue_full">無法顯示彈窗：事件佇列已滿</string>
     <string name="wb_show_prompt_queue_full">無法顯示輸入框：事件佇列已滿</string>
     <string name="wb_show_list_queue_full">無法顯示清單：事件佇列已滿</string>
     <string name="wb_list_invalid">單選清單資料錯誤，無法顯示。</string>
-    <string name="wb_list_json_invalid_fmt">選項清單 JSON 無效: %1$s</string>
+    <string name="wb_list_json_invalid_fmt">選項清單 JSON 無效：%1$s</string>
     <string name="tivm_error_empty_input">請輸入或貼上課表內容</string>
     <string name="tivm_error_empty_file">檔案內容為空</string>
     <string name="tivm_error_no_courses">未辨識到任何課程，已取消匯入，原課表維持不變</string>
     <string name="tivm_error_not_utf8">檔案不是 UTF-8 編碼</string>
     <string name="tivm_json_parse_failed">JSON 解析失敗：未找到有效課程</string>
-    <string name="tivm_import_failed_fmt">匯入失敗: %1$s</string>
+    <string name="tivm_import_failed_fmt">匯入失敗：%1$s</string>
     <string name="tivm_error_parse_first">請先解析並預覽</string>
     <string name="tivm_error_table_name_empty">請輸入課表名稱</string>
     <string name="tivm_error_old_xls">舊版 .xls 為二進位格式，請在 Office/WPS 中另存為 .xlsx 後再匯入</string>
@@ -1040,7 +1040,7 @@
     <string name="a11y_new_semester">新建學期</string>
     <string name="text_no_semesters_hint">暫無學期，使用下方方式新增第一個學期</string>
     <string name="semester_copy_name_format">%1$s（副本）</string>
-    <string name="semester_copy_name_format_indexed">%1$s（副本%2$s）</string>
+    <string name="semester_copy_name_format_indexed">%1$s（副本 %2$s）</string>
     <string name="toast_copy_semester_success">已複製為新學期：%1$s</string>
     <string name="toast_copy_semester_failed">複製失敗，請重試</string>
     <!-- 時間段管理頁（新設計） -->
@@ -1121,7 +1121,7 @@
     <string name="toast_couple_delete_failed">刪除失敗：至少需要保留一張課表</string>
     <string name="semester_status_upcoming">未開始</string>
     <string name="semester_status_ongoing">進行中</string>
-    <string name="toast_set_current_semester">已設為當前學期: %1$s</string>
+    <string name="toast_set_current_semester">已設為當前學期：%1$s</string>
     <string name="couple_need_create_first">請先建立情侶課表</string>
     <string name="toast_couple_create_failed">建立失敗，請重試</string>
     <string name="timeslot_editing_vs_active_hint">自動切換開啟：今日實際生效「%1$s」，你正在編輯「%2$s」，儲存後不會立即改變今日課表</string>
@@ -1427,7 +1427,7 @@
     <string name="study_curriculum_paste">貼上匯入培養方案</string>
     <string name="study_curriculum_paste_hint">貼上教務的培養方案／學業情況頁文字，自動解析課程與各類別應修學分</string>
     <string name="study_curriculum_paste_title">貼上匯入培養方案</string>
-    <string name="study_curriculum_paste_placeholder">例如：高等數學A 必修 5.0，或 通識教育課程平台 要求學分:47.0</string>
+    <string name="study_curriculum_paste_placeholder">例如：高等數學 A 必修 5.0，或 通識教育課程平台 要求學分：47.0</string>
     <string name="study_curriculum_paste_parse">解析</string>
     <string name="study_curriculum_paste_result">解析結果（類別要求 %1$d 條／課程 %2$d 門）</string>
     <string name="study_curriculum_paste_empty">沒有解析出內容，請確認貼上的是培養方案或學業情況頁文字</string>

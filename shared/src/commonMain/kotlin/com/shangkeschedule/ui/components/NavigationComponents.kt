@@ -101,9 +101,9 @@ import shangkeschedule.shared.generated.resources.view_agenda_filled_24px
 import shangkeschedule.shared.generated.resources.view_week_24px
 import shangkeschedule.shared.generated.resources.view_week_filled_24px
 
-private const val NAV_SCRIM_EXTRA_HEIGHT_DP = 44f
-private const val NAV_SCRIM_MID_STOP = 0.55f
-private const val NAV_SCRIM_MID_ALPHA = 0.72f
+private const val NAV_SCRIM_EXTRA_HEIGHT_DP = 56f
+private const val NAV_SCRIM_MID_STOP = 0.45f
+private const val NAV_SCRIM_MID_ALPHA = 0.88f
 
 private data class NavItemData(
     val label: String,

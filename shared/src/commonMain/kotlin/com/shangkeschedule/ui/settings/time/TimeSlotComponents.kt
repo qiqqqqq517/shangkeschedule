@@ -51,7 +51,6 @@ import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
 import com.shangkeschedule.ui.theme.appType
-import com.shangkeschedule.ui.theme.claudeDisplaySerif
 import com.shangkeschedule.ui.theme.iosGlassRim
 import com.shangkeschedule.ui.theme.softSurface
 import org.jetbrains.compose.resources.stringResource
@@ -308,14 +307,24 @@ private fun DurationNumberField(
             onValueChange = onValueChange,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            textStyle = TextStyle(
-                fontFamily = claudeDisplaySerif(),
+            textStyle = MaterialTheme.typography.headlineSmall.copy(
                 fontSize = 22.sp,
                 fontWeight = appType().titleWeight,
                 lineHeight = 26.sp,
+                fontFeatureSettings = appType().timeFeature,
                 color = if (isFocused) colors.primary else colors.textPrimary
             ),
-            modifier = Modifier.fillMaxWidth().onFocusChanged { isFocused = it.isFocused }
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(appShapes().chipSmall)
+                .background(colors.inputBg)
+                .border(
+                    width = if (isFocused) 1.dp else 0.5.dp,
+                    color = if (isFocused) colors.primary else colors.divider,
+                    shape = appShapes().chipSmall
+                )
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .onFocusChanged { isFocused = it.isFocused }
         )
     }
 }
