@@ -156,9 +156,10 @@ internal fun levelRepresentativeScore(levelText: String?): Double? {
 }
 
 private fun isNumericScoreToken(token: String): Boolean {
-    val value = token.toDoubleOrNull() ?: return false
-    if (value !in MIN_INT_PASTE_SCORE..MAX_PERCENT_SCORE) return false
-    return !token.contains('.') || value >= MIN_DECIMAL_PASTE_SCORE
+    val value = token.toDoubleOrNull()
+    return value != null &&
+        value in MIN_INT_PASTE_SCORE..MAX_PERCENT_SCORE &&
+        (!token.contains('.') || value >= MIN_DECIMAL_PASTE_SCORE)
 }
 
 private fun findScoreTokenIndex(tokens: List<String>): Int {
@@ -172,14 +173,11 @@ private fun findScoreTokenIndex(tokens: List<String>): Int {
 }
 
 private fun parseSingleGradeLine(rawLine: String): ParsedGrade? {
-    val line = rawLine.replace('\u3000', ' ').replace('|', ' ').trim()
-    if (line.isEmpty()) return null
-    val tokens = line.split(PASTE_TOKEN_SEPARATOR).filter { it.isNotBlank() }
-    if (tokens.size < 2) return null
-
-    val scoreIndex = findScoreTokenIndex(tokens)
+    val tokens = rawLine.replace('\u3000', ' ').replace('|', ' ').trim()
+        .split(PASTE_TOKEN_SEPARATOR)
+        .filter { it.isNotBlank() }
+    val scoreIndex = if (tokens.size >= 2) findScoreTokenIndex(tokens) else -1
     if (scoreIndex <= 0) return null
-    val scoreText = tokens[scoreIndex]
 
     var credit: Double? = null
     var nameEnd = scoreIndex
@@ -198,16 +196,15 @@ private fun parseSingleGradeLine(rawLine: String): ParsedGrade? {
     val tailCategory = nameParts.lastOrNull()?.takeIf { CourseCategoryLexicon.matches(it) }
     val category = tailCategory
         ?: CourseCategoryLexicon.firstMatch(tokens.subList(nameEnd, scoreIndex))
-    val finalNameParts = if (tailCategory != null) nameParts.dropLast(1) else nameParts
-
-    val name = finalNameParts.joinToString(" ").trim()
-    if (name.isEmpty()) return null
-    return ParsedGrade(
-        courseName = name,
-        credit = credit,
-        scoreText = scoreText,
-        category = category?.trim()?.ifBlank { null }
-    )
+    val name = (if (tailCategory != null) nameParts.dropLast(1) else nameParts).joinToString(" ").trim()
+    return name.takeIf { it.isNotEmpty() }?.let {
+        ParsedGrade(
+            courseName = it,
+            credit = credit,
+            scoreText = tokens[scoreIndex],
+            category = category?.trim()?.ifBlank { null }
+        )
+    }
 }
 
 /**

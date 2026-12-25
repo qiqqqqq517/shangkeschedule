@@ -182,7 +182,8 @@ private fun MorningWeeklyDialog(uiState: NotificationSettingsUiState, viewModel:
     val suggestedTimes = uiState.morningAlarmWeekdaySuggestions
 
     fun save(mode: MorningAlarmMode) {
-        if (saving || !checked || (mode == MorningAlarmMode.HYBRID_WEEKLY && !valid)) return
+        val blockedByWeekly = mode == MorningAlarmMode.HYBRID_WEEKLY && !valid
+        if (saving || !checked || blockedByWeekly) return
         saving = true
         scope.launch {
             if (mode == MorningAlarmMode.HYBRID_WEEKLY) {

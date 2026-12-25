@@ -286,9 +286,7 @@ class BackupViewModel(
                     tempFiles.add(metaPath)
 
                     val corruptedMsg = getString(Res.string.backup_err_corrupted)
-                    if (!client.downloadFile("$fixedBackupDir/meta.json", metaPath)) {
-                        throw IllegalStateException(corruptedMsg)
-                    }
+                    check(client.downloadFile("$fixedBackupDir/meta.json", metaPath)) { corruptedMsg }
 
                     // 读取并解析元数据
                     val metaText = FileSystem.SYSTEM.read(metaPath) { readUtf8() }
@@ -311,14 +309,12 @@ class BackupViewModel(
                             payloadMap[module.key] = bytes
                         } else {
                             // 新快照要求模块完整，不能恢复跨模块引用不一致的半份数据。
-                            if (meta.snapshotId != null) throw IllegalStateException(corruptedMsg)
+                            check(meta.snapshotId == null) { corruptedMsg }
                             skippedModuleKeys.add(module.key)
                         }
                     }
 
-                    if (payloadMap.isEmpty()) {
-                        throw IllegalStateException(corruptedMsg)
-                    }
+                    check(payloadMap.isNotEmpty()) { corruptedMsg }
 
                     val availableModules = meta.modules.filter { payloadMap.containsKey(it.key) }
                     val safeMeta = meta.copy(modules = availableModules)
@@ -337,7 +333,7 @@ class BackupViewModel(
                     tempFiles.forEach { path ->
                         try {
                             FileSystem.SYSTEM.delete(path)
-                        } catch (cleanupError: Exception) {
+                        } catch (cleanupError: IOException) {
                             AppLog.w(TAG, "删除临时备份文件失败: ${path.name}", cleanupError)
                         }
                     }

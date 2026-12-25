@@ -10,6 +10,8 @@ private fun ensureIosKoinStarted() {
     }
 }
 
+// Compose Multiplatform iOS 官方约定入口函数名（Swift 侧调用 MainViewControllerKt.MainViewController()）
+@Suppress("FunctionNaming")
 fun MainViewController() = run {
     ensureIosKoinStarted()
     ComposeUIViewController { App() }

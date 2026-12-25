@@ -247,9 +247,9 @@ class TweakScheduleViewModel(
 
                 val currentFrom = courseTableRepository.getCoursesForDay(state.selectedCourseTable.id, fromWeek, fromDay).first()
                 val currentTo = courseTableRepository.getCoursesForDay(state.selectedCourseTable.id, toWeek, toDay).first()
-                if ((expectedFromCount != null && currentFrom.size != expectedFromCount) ||
-                    (expectedToCount != null && currentTo.size != expectedToCount)
-                ) {
+                val fromChanged = expectedFromCount != null && currentFrom.size != expectedFromCount
+                val toChanged = expectedToCount != null && currentTo.size != expectedToCount
+                if (fromChanged || toChanged) {
                     refreshUiState()
                     _uiState.update {
                         it.copy(
@@ -268,9 +268,9 @@ class TweakScheduleViewModel(
                     }
                     return@launch
                 }
-                if (state.tweakMode == CourseTableRepository.TweakMode.OVERWRITE &&
-                    currentFrom.isEmpty() && currentTo.isNotEmpty() && !allowClearTarget
-                ) {
+                val wouldClearTarget = state.tweakMode == CourseTableRepository.TweakMode.OVERWRITE &&
+                    currentFrom.isEmpty() && currentTo.isNotEmpty()
+                if (wouldClearTarget && !allowClearTarget) {
                     _uiState.update {
                         it.copy(
                             isLoading = false,

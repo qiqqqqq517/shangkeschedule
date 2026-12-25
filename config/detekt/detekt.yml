@@ -29,9 +29,10 @@ complexity:
 naming:
   FunctionNaming:
     active: true
-    # @Composable 返回 Unit 的组件使用 PascalCase
+    # @Composable 返回 Unit 的组件使用 PascalCase；@Test 允许中文描述性测试函数名
     ignoreAnnotated:
       - 'Composable'
+      - 'Test'
   TopLevelPropertyNaming:
     active: true
     constantPattern: '[A-Z][A-Za-z0-9_]*'

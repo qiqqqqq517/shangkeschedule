@@ -75,26 +75,19 @@ class ApiConfigRepository(
         val encryptedPassword = preferences[ApiKeys.WebDav.ENCRYPTED_PASSWORD]
         val ivString = preferences[ApiKeys.WebDav.CRYPTO_IV]
 
-        if (!baseUrl.isNullOrBlank() && !username.isNullOrBlank() &&
-            !encryptedPassword.isNullOrBlank() && !ivString.isNullOrBlank()
-        ) {
-            val decryptedPassword = secureCrypto.decrypt(encryptedPassword, ivString)
-
-            if (decryptedPassword != null) {
-                WebDavConfig(
-                    baseUrl = baseUrl,
-                    username = username,
-                    password = decryptedPassword,
-                    rootPath = rootPath,
-                    // 旧配置缺少该键时默认为 false：不静默放行明文 HTTP，须用户改用 HTTPS 或显式确认风险
-                    allowInsecureHttp = preferences[ApiKeys.WebDav.ALLOW_INSECURE_HTTP] ?: false
-                )
-            } else {
-                null
-            }
-        } else {
-            null
-        }
+        val hasCompleteConfig = listOf(baseUrl, username, encryptedPassword, ivString)
+            .all { !it.isNullOrBlank() }
+        if (!hasCompleteConfig) return@map null
+        val decryptedPassword = secureCrypto.decrypt(encryptedPassword!!, ivString!!)
+            ?: return@map null
+        WebDavConfig(
+            baseUrl = baseUrl!!,
+            username = username!!,
+            password = decryptedPassword,
+            rootPath = rootPath,
+            // 旧配置缺少该键时默认为 false：不静默放行明文 HTTP，须用户改用 HTTPS 或显式确认风险
+            allowInsecureHttp = preferences[ApiKeys.WebDav.ALLOW_INSECURE_HTTP] ?: false
+        )
     }
 
     /** WebDAV 自动同步总开关。默认关闭，断开 WebDAV 时一并清除。 */

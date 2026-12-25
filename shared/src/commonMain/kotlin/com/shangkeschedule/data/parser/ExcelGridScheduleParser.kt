@@ -200,7 +200,8 @@ internal object ExcelGridScheduleParser {
     private fun parseGridCellLine(line: String, day: Int, fallbackSections: Pair<Int, Int>?): ImportCourseJsonModel? {
         val text = line.trim()
         if (text.isBlank()) return null
-        if (!text.contains('◇') && text.length <= 8 && text.contains('节') && !text.contains(RE_DIGIT_DASH_DIGIT)) return null
+        val looksLikeSectionLabel = !text.contains('◇') && text.length <= 8 && text.contains('节')
+        if (looksLikeSectionLabel && !text.contains(RE_DIGIT_DASH_DIGIT)) return null
 
         return if (text.contains('◇')) parseDiamondCourse(text, day, fallbackSections)
         else parseLooseCourse(text, day, fallbackSections)

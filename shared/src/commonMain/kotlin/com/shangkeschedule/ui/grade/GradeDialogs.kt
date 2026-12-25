@@ -216,9 +216,9 @@ internal fun GradeEditDialog(
             AppDialogActions(
                 confirmText = stringResource(Res.string.grade_save),
                 onConfirm = {
-                    if (courseName.isBlank() || (initial == null && semester.isBlank()) ||
-                        isCreditInvalid || isScoreInvalid
-                    ) {
+                    val isSemesterMissing = initial == null && semester.isBlank()
+                    val hasInvalidInput = isCreditInvalid || isScoreInvalid
+                    if (courseName.isBlank() || isSemesterMissing || hasInvalidInput) {
                         validateAttempted = true
                     } else {
                         onSave(

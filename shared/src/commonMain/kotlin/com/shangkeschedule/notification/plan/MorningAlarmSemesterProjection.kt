@@ -36,19 +36,9 @@ object MorningAlarmSemesterProjection {
             ?: return Result.incomplete()
         if (table.courseTableId.isBlank() || table.firstDayOfWeek !in 1..7 || table.semesterTotalWeeks !in 1..60) return Result.incomplete()
         if (skippedDates.any { runCatching { LocalDate.parse(it) }.isFailure }) return Result.incomplete()
-        if (schemes.any { it.courseTableId != table.courseTableId } || slotsByScheme.any { (scheme, slots) ->
-                slots.any { it.courseTableId != table.courseTableId || it.schemeId != scheme } ||
-                    slots.map { it.number }.distinct().size != slots.size
-            }) return Result.incomplete()
-        if (table.autoSwitchScheme && schemes.any {
-                (it.startMonthDay == null) != (it.endMonthDay == null) ||
-                    (it.startMonthDay != null && TimeSlotScheme.parseMonthDay(it.startMonthDay) < 0) ||
-                    (it.endMonthDay != null && TimeSlotScheme.parseMonthDay(it.endMonthDay) < 0)
-            }) return Result.incomplete()
-        if (courses.any { entry ->
-                entry.course.courseTableId != table.courseTableId || entry.course.day !in 1..7 || entry.weeks.isEmpty() ||
-                    entry.weeks.any { it.courseId != entry.course.id || it.weekNumber !in 1..table.semesterTotalWeeks }
-            }) return Result.incomplete()
+        if (!hasValidSchemesAndSlots(table, schemes, slotsByScheme)) return Result.incomplete()
+        if (table.autoSwitchScheme && !hasValidSchemeDateRanges(schemes)) return Result.incomplete()
+        if (!hasValidCourses(table, courses)) return Result.incomplete()
 
         val weekOffset = (start.dayOfWeek.isoDayNumber - table.firstDayOfWeek + 7) % 7
         val first = start.minus(weekOffset, DateTimeUnit.DAY)
@@ -85,4 +75,35 @@ object MorningAlarmSemesterProjection {
         ))
         }.getOrElse { Result.incomplete() }
     }
+
+    private fun hasValidSchemesAndSlots(
+        table: CourseTableConfig,
+        schemes: List<TimeSlotScheme>,
+        slotsByScheme: Map<String, List<TimeSlot>>
+    ): Boolean {
+        if (schemes.any { it.courseTableId != table.courseTableId }) return false
+        return slotsByScheme.all { (scheme, slots) ->
+            val ownersMatch = slots.all { it.courseTableId == table.courseTableId && it.schemeId == scheme }
+            val numbersUnique = slots.map { it.number }.distinct().size == slots.size
+            ownersMatch && numbersUnique
+        }
+    }
+
+    private fun hasValidSchemeDateRanges(schemes: List<TimeSlotScheme>): Boolean = schemes.all { scheme ->
+        val start = scheme.startMonthDay
+        val end = scheme.endMonthDay
+        val bothOrNeither = (start == null) == (end == null)
+        val startValid = start == null || TimeSlotScheme.parseMonthDay(start) >= 0
+        val endValid = end == null || TimeSlotScheme.parseMonthDay(end) >= 0
+        bothOrNeither && startValid && endValid
+    }
+
+    private fun hasValidCourses(table: CourseTableConfig, courses: List<CourseWithWeeks>): Boolean =
+        courses.all { entry ->
+            val courseValid = entry.course.courseTableId == table.courseTableId && entry.course.day in 1..7
+            val weeksValid = entry.weeks.isNotEmpty() && entry.weeks.all {
+                it.courseId == entry.course.id && it.weekNumber in 1..table.semesterTotalWeeks
+            }
+            courseValid && weeksValid
+        }
 }

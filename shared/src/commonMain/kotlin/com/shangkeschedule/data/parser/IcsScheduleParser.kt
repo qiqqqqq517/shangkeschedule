@@ -134,29 +134,38 @@ internal object IcsScheduleParser {
         var i = 0
         while (i < lines.size) {
             if (lines[i].trim() == "BEGIN:VEVENT") {
-                val event = mutableMapOf<String, String>()
-                i++
-                while (i < lines.size && lines[i].trim() != "END:VEVENT") {
-                    if (lines[i].trim() == "BEGIN:VALARM") {
-                        i++
-                        while (i < lines.size && lines[i].trim() != "END:VALARM") i++
-                        if (i >= lines.size) break
-                        i++
-                        continue
-                    }
-                    val colonIdx = lines[i].indexOf(':')
-                    if (colonIdx > 0) {
-                        val key = lines[i].substring(0, colonIdx).substringBefore(';').trim()
-                        val value = lines[i].substring(colonIdx + 1).trim()
-                        event[key] = value
-                    }
-                    i++
-                }
+                val (event, nextIndex) = readSingleVEvent(lines, i + 1)
                 events.add(event)
+                i = nextIndex
             }
             i++
         }
         return events
+    }
+
+    private fun readSingleVEvent(lines: List<String>, startIndex: Int): Pair<Map<String, String>, Int> {
+        val event = mutableMapOf<String, String>()
+        var i = startIndex
+        while (i < lines.size && lines[i].trim() != "END:VEVENT") {
+            if (lines[i].trim() == "BEGIN:VALARM") {
+                i = skipVAlarmBlock(lines, i + 1)
+                continue
+            }
+            val colonIdx = lines[i].indexOf(':')
+            if (colonIdx > 0) {
+                val key = lines[i].substring(0, colonIdx).substringBefore(';').trim()
+                val value = lines[i].substring(colonIdx + 1).trim()
+                event[key] = value
+            }
+            i++
+        }
+        return event to i
+    }
+
+    private fun skipVAlarmBlock(lines: List<String>, startIndex: Int): Int {
+        var i = startIndex
+        while (i < lines.size && lines[i].trim() != "END:VALARM") i++
+        return if (i < lines.size) i + 1 else lines.size
     }
 
     /**

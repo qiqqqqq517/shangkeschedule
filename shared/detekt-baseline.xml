@@ -2,25 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:ApiConfigRepository.kt:ApiConfigRepository$!baseUrl.isNullOrBlank() &amp;&amp; !username.isNullOrBlank() &amp;&amp; !encryptedPassword.isNullOrBlank() &amp;&amp; !ivString.isNullOrBlank()</ID>
-    <ID>ComplexCondition:CourseTableRepository.kt:CourseTableRepository$mode == TweakMode.OVERWRITE &amp;&amp; sourceList.isEmpty() &amp;&amp; targetList.isNotEmpty() &amp;&amp; !allowClearTarget</ID>
-    <ID>ComplexCondition:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$!text.contains('◇') &amp;&amp; text.length &lt;= 8 &amp;&amp; text.contains('节') &amp;&amp; !text.contains(RE_DIGIT_DASH_DIGIT)</ID>
-    <ID>ComplexCondition:ExcelScheduleParser.kt:ExcelScheduleParser$c1 &lt; 0 || c2 &lt; 0 || c1 &gt; c2 || r1 &gt; r2</ID>
-    <ID>ComplexCondition:GradeDialogs.kt:courseName.isBlank() || (initial == null &amp;&amp; semester.isBlank()) || isCreditInvalid || isScoreInvalid</ID>
-    <ID>ComplexCondition:GradeRepository.kt:GradeRepository$text.startsWith("不及格") || text.startsWith("不合格") || text.startsWith("未通过") || text.startsWith("失败") || text.startsWith("不通过") || text == "F" || text.startsWith("F ")</ID>
-    <ID>ComplexCondition:GradeRepository.kt:text.startsWith("不及格") || text.startsWith("不合格") || text.startsWith("未通过") || text.startsWith("失败") || text.startsWith("F")</ID>
-    <ID>ComplexCondition:GradeRepository.kt:value != null &amp;&amp; value in 1.0..100.0 &amp;&amp; (!token.contains('.') || value &gt;= 50.0)</ID>
-    <ID>ComplexCondition:ImportPreviewComponents.kt:day == null || day !in 1..7 || !sectionsValid || weeks == null || nameText.isBlank()</ID>
-    <ID>ComplexCondition:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$courses.any { entry -&gt; entry.course.courseTableId != table.courseTableId || entry.course.day !in 1..7 || entry.weeks.isEmpty() || entry.weeks.any { it.courseId != entry.course.id || it.weekNumber !in 1..table.semesterTotalWeeks } }</ID>
-    <ID>ComplexCondition:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$schemes.any { it.courseTableId != table.courseTableId } || slotsByScheme.any { (scheme, slots) -&gt; slots.any { it.courseTableId != table.courseTableId || it.schemeId != scheme } || slots.map { it.number }.distinct().size != slots.size }</ID>
-    <ID>ComplexCondition:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$table.autoSwitchScheme &amp;&amp; schemes.any { (it.startMonthDay == null) != (it.endMonthDay == null) || (it.startMonthDay != null &amp;&amp; TimeSlotScheme.parseMonthDay(it.startMonthDay) &lt; 0) || (it.endMonthDay != null &amp;&amp; TimeSlotScheme.parseMonthDay(it.endMonthDay) &lt; 0) }</ID>
-    <ID>ComplexCondition:MorningAlarmSemesterRepository.kt:MorningAlarmSemesterRepository.Companion$first != second || first.tableId.isBlank() || first.config?.courseTableId != first.tableId || first.leadMinutes != leadMinutes</ID>
-    <ID>ComplexCondition:NotificationDialogs.kt:saving || !checked || (mode == MorningAlarmMode.HYBRID_WEEKLY &amp;&amp; !valid)</ID>
-    <ID>ComplexCondition:TweakScheduleViewModel.kt:TweakScheduleViewModel$(expectedFromCount != null &amp;&amp; currentFrom.size != expectedFromCount) || (expectedToCount != null &amp;&amp; currentTo.size != expectedToCount)</ID>
-    <ID>ComplexCondition:TweakScheduleViewModel.kt:TweakScheduleViewModel$state.tweakMode == CourseTableRepository.TweakMode.OVERWRITE &amp;&amp; currentFrom.isEmpty() &amp;&amp; currentTo.isNotEmpty() &amp;&amp; !allowClearTarget</ID>
-    <ID>ComplexCondition:WebDavClient.kt:host == "localhost" || host == "127.0.0.1" || host == "::1" || host.endsWith(".local")</ID>
-    <ID>ComplexCondition:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$i + 2 &lt; rawBytes.size &amp;&amp; rawBytes[i] == 0xEF.toByte() &amp;&amp; rawBytes[i + 1] == 0xBB.toByte() &amp;&amp; rawBytes[i + 2] == 0xBF.toByte()</ID>
-    <ID>ComplexCondition:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$origin != null &amp;&amp; originHost != null &amp;&amp; targetHost != null &amp;&amp; isSameSite(originHost, targetHost)</ID>
     <ID>CyclomaticComplexMethod:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$private suspend fun runSync: AdapterSyncResult</ID>
     <ID>CyclomaticComplexMethod:AddEditCourseScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun AddEditCourseScreen</ID>
     <ID>CyclomaticComplexMethod:AddEditCourseViewModel.kt:AddEditCourseViewModel$fun onSave</ID>
@@ -59,17 +40,13 @@
     <ID>CyclomaticComplexMethod:EditableCourseDetailSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun EditableCourseDetailContent</ID>
     <ID>CyclomaticComplexMethod:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$fun parseExcelAsList: ParseResult</ID>
     <ID>CyclomaticComplexMethod:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$fun parseGridTimetable: ParseResult</ID>
-    <ID>CyclomaticComplexMethod:ExcelScheduleParser.kt:ExcelScheduleParser$private fun parseSheetXml: List&lt;List&lt;String&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:FeedbackScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FeedbackScreen</ID>
     <ID>CyclomaticComplexMethod:FileManager.android.kt:@Composable actual fun rememberFileManager: FileManager</ID>
     <ID>CyclomaticComplexMethod:GeneralSettingsCard.kt:@Composable fun GeneralSettingsCard</ID>
     <ID>CyclomaticComplexMethod:GradeDialogs.kt:@Composable internal fun GradeEditDialog</ID>
-    <ID>CyclomaticComplexMethod:GradeRepository.kt:GradeRepository$private fun isCreditEarned: Boolean</ID>
     <ID>CyclomaticComplexMethod:GradeRepository.kt:GradeRepository$suspend fun importGrades</ID>
-    <ID>CyclomaticComplexMethod:GradeRepository.kt:internal fun gpaPointFromLevel: Double?</ID>
-    <ID>CyclomaticComplexMethod:GradeRepository.kt:internal fun gpaPointFromPercent: Double</ID>
-    <ID>CyclomaticComplexMethod:GradeRepository.kt:internal fun isValidGradeScoreText: Boolean</ID>
-    <ID>CyclomaticComplexMethod:GradeRepository.kt:internal fun parsePastedGradeText: List&lt;ParsedGrade&gt;</ID>
+    <ID>CyclomaticComplexMethod:GradeScoreParser.kt:private fun mapStandardLevelPoint: Double?</ID>
+    <ID>CyclomaticComplexMethod:GradeScoreParser.kt:private fun parseSingleGradeLine: ParsedGrade?</ID>
     <ID>CyclomaticComplexMethod:GradeScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun GradeScreen</ID>
     <ID>CyclomaticComplexMethod:IcsExportTool.kt:IcsExportTool$inline fun processCourseInstances</ID>
     <ID>CyclomaticComplexMethod:IcsScheduleParser.kt:IcsScheduleParser$fun parseIcs: ParseResult</ID>
@@ -130,202 +107,6 @@
     <ID>CyclomaticComplexMethod:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel$fun updateCourseTimeByGesture</ID>
     <ID>CyclomaticComplexMethod:WidgetDataSynchronizer.kt:WidgetDataSynchronizer$private suspend fun performSyncUnlocked: Boolean</ID>
     <ID>CyclomaticComplexMethod:WidgetTroubleshootScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun WidgetTroubleshootScreen</ID>
-    <ID>FunctionNaming:AdapterErrorTextTest.kt:AdapterErrorTextTest$@Test fun `Chromium 原生网络错误被识别`</ID>
-    <ID>FunctionNaming:AdapterErrorTextTest.kt:AdapterErrorTextTest$@Test fun `脚本自己的中文提示不被吞掉`</ID>
-    <ID>FunctionNaming:AdapterErrorTextTest.kt:AdapterErrorTextTest$@Test fun `非网络类英文与空消息保持原文`</ID>
-    <ID>FunctionNaming:AdapterScanWatchdogTest.kt:AdapterScanWatchdogTest$@Test fun `三语文案齐备（缺一档会在该语言下崩或回落错误文案）`</ID>
-    <ID>FunctionNaming:AdapterScanWatchdogTest.kt:AdapterScanWatchdogTest$@Test fun `扫描看门狗由 beginAdapterScan 启动（而不是只挂在课表导入上）`</ID>
-    <ID>FunctionNaming:AdapterScanWatchdogTest.kt:AdapterScanWatchdogTest$@Test fun `投递成功与钩子报错两条路径都会取消看门狗`</ID>
-    <ID>FunctionNaming:AdapterScanWatchdogTest.kt:AdapterScanWatchdogTest$@Test fun `超时后必须退出运行态（否则按钮永久禁用）`</ID>
-    <ID>FunctionNaming:AdapterScanWatchdogTest.kt:AdapterScanWatchdogTest$@Test fun `超时时长有明确常量且在合理区间`</ID>
-    <ID>FunctionNaming:AdapterScanWatchdogTest.kt:AdapterScanWatchdogTest$@Test fun `超时走独立回调而不是复用失败回调`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@OptIn(ExperimentalEncodingApi::class) @Test fun `data url 带类型前缀且能解回原字节`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `三项齐全才算配置完成`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `内容为空串或全空白时仍返回原值`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `后缀骗人也没关系`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `响应结构取不到文本时返回 null`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `地址为空时归一化仍为空`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `地址写成 http 时保持不变`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `地址去掉首尾空白与结尾斜杠`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `地址没写协议时补 https`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `带图但没写文字时用默认指令`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `带图请求的 content 是 text 加 image_url 的数组`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `按魔数识别常见图片类型`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `提取服务端错误说明`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `文字里的引号与换行不会破坏 JSON`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `模型名会去掉首尾空白`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `端点由基地址拼出且已写全时不重复拼`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `纯文字请求的 content 是字符串`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `解析 parts 数组形态的 content`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `解析只取原始文本不清洗`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `解析标准响应`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `配置对象能回显归一化地址`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `错误说明按上限截断`</ID>
-    <ID>FunctionNaming:AiImportClientTest.kt:AiImportClientTest$@Test fun `非图片或过短内容认不出来`</ID>
-    <ID>FunctionNaming:AiPromptPlainTextContractTest.kt:AiPromptPlainTextContractTest$@Test fun `AI 输出带代码围栏与解释行时照常解析`</ID>
-    <ID>FunctionNaming:AiPromptPlainTextContractTest.kt:AiPromptPlainTextContractTest$@Test fun `单周与单双周写法都能解析`</ID>
-    <ID>FunctionNaming:AiPromptPlainTextContractTest.kt:AiPromptPlainTextContractTest$@Test fun `提示词包含解析器认得的令牌与字段顺序`</ID>
-    <ID>FunctionNaming:AiPromptPlainTextContractTest.kt:AiPromptPlainTextContractTest$@Test fun `提示词示例行可被原样解析`</ID>
-    <ID>FunctionNaming:AiPromptPlainTextContractTest.kt:AiPromptPlainTextContractTest$@Test fun `繁体「週一」不会被静默丢弃`</ID>
-    <ID>FunctionNaming:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$@Test fun `account registration failure cannot move or create a calendar`</ID>
-    <ID>FunctionNaming:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$@Test fun `failed migration never creates a duplicate calendar`</ID>
-    <ID>FunctionNaming:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$@Test fun `fresh install registers the account before creating its calendar`</ID>
-    <ID>FunctionNaming:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$@Test fun `legacy calendar keeps its id and moves to the application account`</ID>
-    <ID>FunctionNaming:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$@Test fun `partially migrated calendars are preserved and the oldest id stays the sync target`</ID>
-    <ID>FunctionNaming:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$@Test fun `repeated sync reuses the migrated calendar without another migration`</ID>
-    <ID>FunctionNaming:CalendarIdentityMigrationTest.kt:CalendarIdentityMigrationTest$@Test fun `unrelated account types are never migrated or selected`</ID>
-    <ID>FunctionNaming:CategoryCreditAlignmentTest.kt:CategoryCreditAlignmentTest$@Test fun knownCategory_isKeptAsIs</ID>
-    <ID>FunctionNaming:CategoryCreditAlignmentTest.kt:CategoryCreditAlignmentTest$@Test fun shortGradeCategory_isAlignedToSchoolLongName</ID>
-    <ID>FunctionNaming:CategoryCreditAlignmentTest.kt:CategoryCreditAlignmentTest$@Test fun unknownCourse_fallsBackToRawCategory</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun compute_merges_both_tables_and_sorts_by_day</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun compute_returns_empty_when_window_too_small</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun compute_skips_days_without_busy_data_and_respects_custom_min_duration</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun formatMinutes_pads_to_hh_mm</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun freeBlocksForDay_clips_busy_ranges_outside_window</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun freeBlocksForDay_returns_gaps_at_least_thirty_minutes</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun freeBlocksForDay_returns_nothing_for_inverted_window</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun freeBlocksForDay_returns_whole_window_when_no_busy</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun freeBlocksForDay_skips_short_gaps</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun mergeRanges_drops_empty_ranges</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun mergeRanges_joins_overlapping_and_touching_ranges</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun mergeRanges_keeps_disjoint_ranges_separate_and_sorted</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun parseToMinutes_reads_zero_padded_and_loose_forms</ID>
-    <ID>FunctionNaming:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest$@Test fun parseToMinutes_rejects_garbage</ID>
-    <ID>FunctionNaming:DatabaseMigrationChainTest.kt:DatabaseMigrationChainTest$@Test fun `对外发布过的 schema 区间迁移链连续无缺口`</ID>
-    <ID>FunctionNaming:DatabaseMigrationChainTest.kt:DatabaseMigrationChainTest$@Test fun `迁移对象无重复且均为单步`</ID>
-    <ID>FunctionNaming:DatabaseMigrationChainTest.kt:DatabaseMigrationChainTest$@Test fun `迁移链终点等于已导出 schema 的最高版本`</ID>
-    <ID>FunctionNaming:EmptyWeeksImportTest.kt:EmptyWeeksImportTest$@Test fun `受影响的两个脚本改为丢弃并计数提示`</ID>
-    <ID>FunctionNaming:EmptyWeeksImportTest.kt:EmptyWeeksImportTest$@Test fun `落库侧必须自己守住空周次而不是依赖脚本自觉`</ID>
-    <ID>FunctionNaming:EmptyWeeksImportTest.kt:EmptyWeeksImportTest$@Test fun `课表显示判据确实以周次为准（钉住本缺陷的前提）`</ID>
-    <ID>FunctionNaming:EmptyWeeksImportTest.kt:EmptyWeeksImportTest$@Test fun `适配脚本不得再用空操作把空周次放行落库`</ID>
-    <ID>FunctionNaming:ExcelMergedCellTest.kt:ExcelMergedCellTest$@Test fun `合并区域内已有值的格子不被覆盖`</ID>
-    <ID>FunctionNaming:ExcelMergedCellTest.kt:ExcelMergedCellTest$@Test fun `合并区域内的空格回填左上格的值`</ID>
-    <ID>FunctionNaming:ExcelMergedCellTest.kt:ExcelMergedCellTest$@Test fun `无合并声明时行为不变（阴性对照）`</ID>
-    <ID>FunctionNaming:GpaScaleLinearTest.kt:GpaScaleLinearTest$@Test fun `制式在两条持久化路径上都能往返`</ID>
-    <ID>FunctionNaming:GpaScaleLinearTest.kt:GpaScaleLinearTest$@Test fun `十个样本的加权平均绩点与学校一致`</ID>
-    <ID>FunctionNaming:GpaScaleLinearTest.kt:GpaScaleLinearTest$@Test fun `没有实测依据的等级不猜数`</ID>
-    <ID>FunctionNaming:GpaScaleLinearTest.kt:GpaScaleLinearTest$@Test fun `线性制下等级制走同一条曲线`</ID>
-    <ID>FunctionNaming:GpaScaleLinearTest.kt:GpaScaleLinearTest$@Test fun `线性制边界与上限`</ID>
-    <ID>FunctionNaming:GpaScaleLinearTest.kt:GpaScaleLinearTest$@Test fun `线性制逐门复现学校给出的十个绩点`</ID>
-    <ID>FunctionNaming:GpaScaleLinearTest.kt:GpaScaleLinearTest$@Test fun `阶梯制与线性制曲线交叉（不是单调高低）`</ID>
-    <ID>FunctionNaming:GpaScaleLinearTest.kt:GpaScaleLinearTest$@Test fun `阶梯制的等级换算保持原样`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `制表符分隔与表头行`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `只有应修门数时用已出分门数近似`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `平台行只作前缀叶子行才产出要求`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `待修课程明细字段完整`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `性质在学分与成绩之间时同样能识别`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `性质词整词匹配不误伤课程名`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `总览应修门数优先取教务口径并合计未修门数`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `成绩行按课程名-性质-学分-成绩切分`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `既无应修门数也无清单时门数派生量为零`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `有清单时已修与未修按清单算`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `汇总行与表头行被跳过`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `没有任何门数信息时总览不伪造口径`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `没有性质列时不臆造类别`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `等级制成绩也能作为成绩列被认出`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `类别要求的应修门数默认未设置`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `要求学分为零的行不产出要求`</ID>
-    <ID>FunctionNaming:GradeStudyParsingTest.kt:GradeStudyParsingTest$@Test fun `课程行剥离序号-性质-学分后得到课程名`</ID>
-    <ID>FunctionNaming:ImportCourseConfigSchemeTest.kt:ImportCourseConfigSchemeTest$@Test fun v2备份_显式带来的作息方案应当被采纳</ID>
-    <ID>FunctionNaming:ImportCourseConfigSchemeTest.kt:ImportCourseConfigSchemeTest$@Test fun v2备份_显式开启的自动切换应当被采纳</ID>
-    <ID>FunctionNaming:ImportCourseConfigSchemeTest.kt:ImportCourseConfigSchemeTest$@Test fun 判别力自证_实现不得恒真</ID>
-    <ID>FunctionNaming:ImportCourseConfigSchemeTest.kt:ImportCourseConfigSchemeTest$@Test fun 教务导入_不得把作息方案重置为default</ID>
-    <ID>FunctionNaming:ImportCourseConfigSchemeTest.kt:ImportCourseConfigSchemeTest$@Test fun 教务导入_不得改动用户已开启的自动切换</ID>
-    <ID>FunctionNaming:ImportCourseConfigSchemeTest.kt:ImportCourseConfigSchemeTest$@Test fun 无既有配置时回落到默认作息</ID>
-    <ID>FunctionNaming:ImportCourseConfigSchemeTest.kt:ImportCourseConfigSchemeTest$@Test fun 空白作息ID视为未指定并保留用户设置</ID>
-    <ID>FunctionNaming:ImportIdleWatchdogTest.kt:ImportIdleWatchdogTest$@Test fun `收到桥接消息必须重新计时而不是永久取消看门狗`</ID>
-    <ID>FunctionNaming:ImportIdleWatchdogTest.kt:ImportIdleWatchdogTest$@Test fun `空闲超时必须能重新武装且只在运行态生效`</ID>
-    <ID>FunctionNaming:ImportIdleWatchdogTest.kt:ImportIdleWatchdogTest$@Test fun `超时时长常量仍为 idle 语义且取值合理`</ID>
-    <ID>FunctionNaming:ImportIdleWatchdogTest.kt:ImportIdleWatchdogTest$@Test fun `超时点不得覆盖已出的结果`</ID>
-    <ID>FunctionNaming:LocalSecretsMigrationTest.kt:LocalSecretsMigrationTest$@Test fun `只挑出 AI 密钥与考证凭据`</ID>
-    <ID>FunctionNaming:LocalSecretsMigrationTest.kt:LocalSecretsMigrationTest$@Test fun `名字相近但不是密钥的键一个都不动`</ID>
-    <ID>FunctionNaming:LocalSecretsMigrationTest.kt:LocalSecretsMigrationTest$@Test fun `空值也算命中要删的旧键`</ID>
-    <ID>FunctionNaming:MainViewController.kt:fun MainViewController</ID>
-    <ID>FunctionNaming:PercentFormatStringTest.kt:PercentFormatStringTest$@Test fun `三个 locale 按 Compose 插值规则渲染后恰好只有一个字面百分号`</ID>
-    <ID>FunctionNaming:PercentFormatStringTest.kt:PercentFormatStringTest$@Test fun `三语占位符编号一致且都只有一个位置参数`</ID>
-    <ID>FunctionNaming:PercentFormatStringTest.kt:PercentFormatStringTest$@Test fun `写成两个百分号时必须渲染出两个——保证本测试不是恒绿`</ID>
-    <ID>FunctionNaming:RestoreModuleOrderTest.kt:RestoreModuleOrderTest$@Test fun 判别力自证_声明顺序不等于恢复顺序且契约仍成立</ID>
-    <ID>FunctionNaming:RestoreModuleOrderTest.kt:RestoreModuleOrderTest$@Test fun 课表必须排在应用设置之前</ID>
-    <ID>FunctionNaming:RestoreModuleOrderTest.kt:RestoreModuleOrderTest$@Test fun 课表必须排在课堂笔记之前</ID>
-    <ID>FunctionNaming:RestoreModuleOrderTest.kt:RestoreModuleOrderTest$@Test fun 顺序覆盖全部备份模块</ID>
-    <ID>FunctionNaming:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$@Test fun `分类胶囊只有教务系统与通用工具两个口径`</ID>
-    <ID>FunctionNaming:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$@Test fun `教务系统口径同时覆盖本科专科与研究生`</ID>
-    <ID>FunctionNaming:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$@Test fun `教务系统沿用原本科存储键且清理时带上旧研究生键`</ID>
-    <ID>FunctionNaming:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$@Test fun `教务系统的最近访问优先本科槽位并回退旧研究生槽位`</ID>
-    <ID>FunctionNaming:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$@Test fun `旧版导航参数 2 与 3 都回退到教务系统`</ID>
-    <ID>FunctionNaming:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$@Test fun `通用工具口径不含任何教务类别`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `不同校名不合并`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `合并后两边的适配器都保留在教务系统口径下`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `同名学校合并为一行而不是两行`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `最近访问能按合并前的研究生记录 id 找回该行`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `校名首尾空白视为同一所`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `每条适配器带自己那条记录的资源目录而不是统一用主记录目录`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `空输入返回空列表`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `跨记录同一适配器 id 去重避免二级页出现两张同样卡片`</ID>
-    <ID>FunctionNaming:SchoolListEntryTest.kt:SchoolListEntryTest$@Test fun `通用工具口径只取通用工具适配器`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `thumb 圆心随比例单调右移`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `thumb 直径等于轨道高度`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `两端都不留多余空轨道`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `任意比例下 thumb 始终完整落在轨道内`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `已选段右端的圆角与 thumb 右半圆完全重合`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `已选段右端至少覆盖到 thumb 圆心`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `已选段始终不超出轨道右端`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `最右端 thumb 右缘贴齐轨道右端且不溢出`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `最左端 thumb 左缘贴齐轨道左端且不溢出`</ID>
-    <ID>FunctionNaming:SliderTrackGeometryTest.kt:SliderTrackGeometryTest$@Test fun `越界比例被夹到有效区间`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `三语文案齐备`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `只点击真正带 onclick 的元素（外层 li 的 onclick 常为空）`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `存在「定位学业情况页」脚本（此前学业是唯一没有定位钩子的入口）`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `定位失败时如实提示，不静默失败也不假装成功`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `定位脚本会展开隐藏的下拉祖先（正方菜单默认折叠）`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `实测页面文案样本（南通大学 2026-10-08）`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `已在目标页时直接读，不再点菜单（实测曾把自己点走）`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `读取前先导航，等页面加载完再调钩子`</ID>
-    <ID>FunctionNaming:StudyNavigationTest.kt:StudyNavigationTest$@Test fun `页面加载完成回调在三处契约里齐备（漏一处会在该平台编译或运行失败）`</ID>
-    <ID>FunctionNaming:StyleVersionGateTest.kt:StyleVersionGateTest$@Test fun v1_已知版本原样通过</ID>
-    <ID>FunctionNaming:StyleVersionGateTest.kt:StyleVersionGateTest$@Test fun 判别力自证_实现不得恒真放行</ID>
-    <ID>FunctionNaming:StyleVersionGateTest.kt:StyleVersionGateTest$@Test fun 未来新增的未知版本必须拒绝而不是原样放行</ID>
-    <ID>FunctionNaming:StyleVersionGateTest.kt:StyleVersionGateTest$@Test fun 负版本必须拒绝</ID>
-    <ID>FunctionNaming:StyleVersionGateTest.kt:StyleVersionGateTest$@Test fun 零版本必须拒绝</ID>
-    <ID>FunctionNaming:StyleVersionGateTest.kt:StyleVersionGateTest$@Test fun 高于当前版本必须拒绝</ID>
-    <ID>FunctionNaming:UniversalScheduleParserOddEvenTest.kt:UniversalScheduleParserOddEvenTest$@Test fun `CSV 全角括号与波浪号同样生效`</ID>
-    <ID>FunctionNaming:UniversalScheduleParserOddEvenTest.kt:UniversalScheduleParserOddEvenTest$@Test fun `CSV 单周 1-16(单) 只保留奇数周`</ID>
-    <ID>FunctionNaming:UniversalScheduleParserOddEvenTest.kt:UniversalScheduleParserOddEvenTest$@Test fun `CSV 双周 2-16(双) 只保留偶数周`</ID>
-    <ID>FunctionNaming:UniversalScheduleParserOddEvenTest.kt:UniversalScheduleParserOddEvenTest$@Test fun `CSV 无单双标记时保持全周`</ID>
-    <ID>FunctionNaming:UniversalScheduleParserOddEvenTest.kt:UniversalScheduleParserOddEvenTest$@Test fun `网格 ◇ 单元格单双周过滤保持一致`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `version_json 的版本号必须真实存在且不得指向未来`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `仓库里的 version_json 字段完整且指向夸克网盘`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `已是最新时不要求下载地址`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `未知字段被忽略且缺省字段有默认值`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `清单缺失按解析失败处理`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `确认有新版且字段齐全时给出更新清单`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `确认有新版但没有下载地址按信息不完整处理`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `缺少版本号或版本名按信息不完整处理`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `解析完整清单`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `远端等于或低于本地都是已是最新`</ID>
-    <ID>FunctionNaming:UpdateCheckLogicTest.kt:UpdateCheckLogicTest$@Test fun `非 JSON 内容解析失败`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `中灰图落在阈值下方给白字`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `亮度未知时回退到主题色`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `亮度计算结果始终落在 0 到 1`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `浅色壁纸返回黑色文字`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `深色壁纸返回白色文字`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `纯白图平均亮度为 1`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `纯黑图平均亮度为 0`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `绿色比红色亮符合 Rec601 权重`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `越界亮度被夹到有效区间`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `阈值处按大于判定`</ID>
-    <ID>FunctionNaming:WallpaperTextColorTest.kt:WallpaperTextColorTest$@Test fun `零样本返回 null`</ID>
-    <ID>FunctionNaming:WebHostRulesTest.kt:WebHostRulesTest$@Test fun hostOfUrl_无法解析时返回null而非空串</ID>
-    <ID>FunctionNaming:WebHostRulesTest.kt:WebHostRulesTest$@Test fun hostOfUrl_解析正常并剥掉userinfo与端口</ID>
-    <ID>FunctionNaming:WebHostRulesTest.kt:WebHostRulesTest$@Test fun isSameSiteHost_不得因实现细节变化而恒真</ID>
-    <ID>FunctionNaming:WebHostRulesTest.kt:WebHostRulesTest$@Test fun isSameSiteHost_同一可注册域的子域视为同站</ID>
-    <ID>FunctionNaming:WebHostRulesTest.kt:WebHostRulesTest$@Test fun registrableDomainOf_两段公共后缀必须取末三段</ID>
-    <ID>FunctionNaming:WebHostRulesTest.kt:WebHostRulesTest$@Test fun 回退后仍保留与门禁无关的两项既有修复</ID>
-    <ID>FunctionNaming:WebHostRulesTest.kt:WebHostRulesTest$@Test fun 桥接来源门禁已整体回退且不留死代码</ID>
-    <ID>FunctionNaming:WidgetPinStringsTest.kt:WidgetPinStringsTest$@Test fun `added_count 的占位符排在最后`</ID>
-    <ID>FunctionNaming:WidgetPinStringsTest.kt:WidgetPinStringsTest$@Test fun `三个 locale 的 key 集合完全一致`</ID>
-    <ID>FunctionNaming:WidgetPinStringsTest.kt:WidgetPinStringsTest$@Test fun `占位符编号在三语之间一致`</ID>
-    <ID>FunctionNaming:WidgetPinStringsTest.kt:WidgetPinStringsTest$@Test fun `新增的 5 个 key 在三语里都存在且非空`</ID>
     <ID>LongMethod:AddEditCourseScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun AddEditCourseScreen</ID>
     <ID>LongMethod:AddEditCourseViewModel.kt:AddEditCourseViewModel$private fun loadData</ID>
     <ID>LongMethod:AgendaCalendarPanel.kt:@Composable internal fun AgendaDatePanel</ID>
@@ -395,8 +176,7 @@
     <ID>LoopWithTooManyJumpStatements:BackupRepository.kt:BackupRepository$for</ID>
     <ID>LoopWithTooManyJumpStatements:CalendarAccountManager.android.kt:CalendarAccountManager$for</ID>
     <ID>LoopWithTooManyJumpStatements:ExcelScheduleParser.kt:ExcelScheduleParser$for</ID>
-    <ID>LoopWithTooManyJumpStatements:GradeRepository.kt:for</ID>
-    <ID>LoopWithTooManyJumpStatements:IcsScheduleParser.kt:IcsScheduleParser$while</ID>
+    <ID>LoopWithTooManyJumpStatements:GradeScoreParser.kt:for</ID>
     <ID>LoopWithTooManyJumpStatements:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$for</ID>
     <ID>LoopWithTooManyJumpStatements:ReminderEngine.kt:ReminderEngine$for</ID>
     <ID>LoopWithTooManyJumpStatements:ReminderPlan.kt:ReminderPlan$for</ID>
@@ -497,8 +277,8 @@
     <ID>MagicNumber:AppMotion.kt:300</ID>
     <ID>MagicNumber:AppSettingsComponents.kt:0xFF3A2A22</ID>
     <ID>MagicNumber:AppSettingsComponents.kt:0xFFF4E0D5</ID>
-    <ID>MagicNumber:AppSettingsRepository.kt:AppSettingsRepository$180</ID>
-    <ID>MagicNumber:AppSettingsRepository.kt:AppSettingsRepository$45</ID>
+    <ID>MagicNumber:AppSettingsPreferenceWriters.kt:AppSettingsPreferenceWriters$180</ID>
+    <ID>MagicNumber:AppSettingsPreferenceWriters.kt:AppSettingsPreferenceWriters$45</ID>
     <ID>MagicNumber:AuditPlatformRegressionTest.kt:AuditPlatformRegressionTest$3L</ID>
     <ID>MagicNumber:AutoModePlanTest.kt:AutoModePlanTest$2026</ID>
     <ID>MagicNumber:AutoModePlanTest.kt:AutoModePlanTest$28</ID>
@@ -632,7 +412,6 @@
     <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$30</ID>
     <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$4</ID>
     <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$5</ID>
-    <ID>MagicNumber:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$8</ID>
     <ID>MagicNumber:ExcelMergedCellTest.kt:ExcelMergedCellTest$3</ID>
     <ID>MagicNumber:ExcelScheduleParser.kt:ExcelScheduleParser$16</ID>
     <ID>MagicNumber:ExcelScheduleParser.kt:ExcelScheduleParser$26</ID>
@@ -673,31 +452,14 @@
     <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$85.90</ID>
     <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$95.0</ID>
     <ID>MagicNumber:GpaScaleLinearTest.kt:GpaScaleLinearTest$99.0</ID>
-    <ID>MagicNumber:GradeRepository.kt:1.5</ID>
-    <ID>MagicNumber:GradeRepository.kt:2.3</ID>
-    <ID>MagicNumber:GradeRepository.kt:2.7</ID>
-    <ID>MagicNumber:GradeRepository.kt:3.0</ID>
-    <ID>MagicNumber:GradeRepository.kt:3.3</ID>
-    <ID>MagicNumber:GradeRepository.kt:3.7</ID>
-    <ID>MagicNumber:GradeRepository.kt:30.0</ID>
-    <ID>MagicNumber:GradeRepository.kt:4.0</ID>
-    <ID>MagicNumber:GradeRepository.kt:5.0</ID>
-    <ID>MagicNumber:GradeRepository.kt:50.0</ID>
-    <ID>MagicNumber:GradeRepository.kt:60</ID>
-    <ID>MagicNumber:GradeRepository.kt:64</ID>
-    <ID>MagicNumber:GradeRepository.kt:68</ID>
-    <ID>MagicNumber:GradeRepository.kt:70</ID>
-    <ID>MagicNumber:GradeRepository.kt:72</ID>
-    <ID>MagicNumber:GradeRepository.kt:75</ID>
-    <ID>MagicNumber:GradeRepository.kt:78</ID>
-    <ID>MagicNumber:GradeRepository.kt:80</ID>
-    <ID>MagicNumber:GradeRepository.kt:82</ID>
-    <ID>MagicNumber:GradeRepository.kt:85</ID>
-    <ID>MagicNumber:GradeRepository.kt:85.0</ID>
-    <ID>MagicNumber:GradeRepository.kt:90</ID>
-    <ID>MagicNumber:GradeRepository.kt:95.0</ID>
     <ID>MagicNumber:GradeRepository.kt:GradeRepository$100</ID>
     <ID>MagicNumber:GradeRowComponents.kt:10</ID>
+    <ID>MagicNumber:GradeScoreParser.kt:1.5</ID>
+    <ID>MagicNumber:GradeScoreParser.kt:2.7</ID>
+    <ID>MagicNumber:GradeScoreParser.kt:3.0</ID>
+    <ID>MagicNumber:GradeScoreParser.kt:3.7</ID>
+    <ID>MagicNumber:GradeScoreParser.kt:4.0</ID>
+    <ID>MagicNumber:GradeScoreParser.kt:5.0</ID>
     <ID>MagicNumber:GradeScreen.kt:0.5f</ID>
     <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$10</ID>
     <ID>MagicNumber:GradeStudyParsingTest.kt:GradeStudyParsingTest$12</ID>
@@ -908,7 +670,7 @@
     <ID>MagicNumber:ScheduleGridComponents.kt:700f</ID>
     <ID>MagicNumber:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$3</ID>
     <ID>MagicNumber:SchoolCategoryTabTest.kt:SchoolCategoryTabTest$99</ID>
-    <ID>MagicNumber:SettingsScreen.kt:4</ID>
+    <ID>MagicNumber:SettingsCardComponents.kt:4</ID>
     <ID>MagicNumber:SettingsTone.kt:0xFF1D2E27</ID>
     <ID>MagicNumber:SettingsTone.kt:0xFF1F2D22</ID>
     <ID>MagicNumber:SettingsTone.kt:0xFF2149B0</ID>
@@ -1109,6 +871,7 @@
     <ID>MagicNumber:WebDavClient.kt:WebDavClient$404</ID>
     <ID>MagicNumber:WebHostRules.kt:3</ID>
     <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$200</ID>
+    <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$3</ID>
     <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0x80</ID>
     <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0x8F</ID>
     <ID>MagicNumber:WebViewRequestInterceptor.kt:WebViewRequestInterceptor.Companion$0x90</ID>
@@ -1167,6 +930,7 @@
     <ID>MatchingDeclarationName:PlatformServices.jvm.kt:JvmAppStorage : AppStorage</ID>
     <ID>MatchingDeclarationName:PlatformServices.kt:AppStorage</ID>
     <ID>MatchingDeclarationName:QrCode.kt:QrCodeMatrix</ID>
+    <ID>MatchingDeclarationName:Theme.kt:ThemeAppearanceConfig</ID>
     <ID>MatchingDeclarationName:WebViewScanPayloads.kt:ScannedGrade</ID>
     <ID>MatchingDeclarationName:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge : KoinComponent</ID>
     <ID>MatchingDeclarationName:WidgetTroubleshoot.ios.kt:WidgetTroubleshootBridge</ID>
@@ -1290,12 +1054,10 @@
     <ID>MaxLineLength:DeepAuditFixesRegressionTest.kt:DeepAuditFixesRegressionTest$val state = withTimeout(5000) { vm.uiState.first { it.isLoaded &amp;&amp; it.selectedDate == date &amp;&amp; it.entries.size == 2 } }</ID>
     <ID>MaxLineLength:EmptyWeeksImportTest.kt:EmptyWeeksImportTest$val repo = read("shared/src/commonMain/kotlin/com/shangkeschedule/data/repository/CourseConversionRepository.kt")</ID>
     <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$dayIdx = header.indexOfFirst { it.contains("星期") || it.contains("礼拜") || it.contains("周几") || it.contains("day") }</ID>
-    <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$if (!text.contains('◇') &amp;&amp; text.length &lt;= 8 &amp;&amp; text.contains('节') &amp;&amp; !text.contains(RE_DIGIT_DASH_DIGIT)) return null</ID>
     <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$positionIdx = header.indexOfFirst { it.contains("教室") || it.contains("地点") || it.contains("位置") || it.contains("场地") || it.contains("location") || it.contains("room") }</ID>
     <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$return ParseResult.Success(CourseTableImportModel(courses = uniqueCourses), "Excel 网格课表", ParseFormatCode.EXCEL_GRID)</ID>
     <ID>MaxLineLength:ExcelGridScheduleParser.kt:ExcelGridScheduleParser$row.any { it.contains("课程") || it.lowercase().contains("name") || it.contains("教师") || it.lowercase().contains("teacher") }</ID>
     <ID>MaxLineLength:ExcelScheduleParser.kt:ExcelScheduleParser$private val RE_SHEET_DATA = Regex("""&lt;sheetData(?:\s[^&gt;]*)?&gt;(.*?)&lt;/sheetData&gt;""", setOf(RegexOption.DOT_MATCHES_ALL))</ID>
-    <ID>MaxLineLength:ExcelScheduleParser.kt:ExcelScheduleParser$val rowIndex = rowMatch.groupValues[0].let { r -&gt; RE_ROW_INDEX.find(r)?.groupValues?.get(1)?.toIntOrNull() } ?: autoRow</ID>
     <ID>MaxLineLength:GeneralSettingsCard.kt:val expired = plannedAt != null &amp;&amp; plannedAt &lt;= Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())</ID>
     <ID>MaxLineLength:GlassBlurScreen.kt:HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = appColors().divider, thickness = 0.5.dp)</ID>
     <ID>MaxLineLength:GradeRowComponents.kt:Text(text = creditText, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)</ID>
@@ -1309,7 +1071,6 @@
     <ID>MaxLineLength:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$assertEquals(mapOf(DayOfWeek.TUESDAY to LocalTime(8, 15)), MorningAlarmHybridPlan.suggestTimes(listOf(mondayA, mondayB, tuesday)))</ID>
     <ID>MaxLineLength:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$val plan = MorningAlarmPlan.plan(listOf(course), skippedDates = setOf("2026-09-28"), today = LocalDate(2026, 9, 28), days = 1)</ID>
     <ID>MaxLineLength:MorningAlarmHybridPlanTest.kt:MorningAlarmHybridPlanTest$val result = MorningAlarmHybridPlan.partition(listOf(mondayCourse), mapOf(DayOfWeek.SUNDAY to LocalTime(23, 35)))</ID>
-    <ID>MaxLineLength:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$entry.course.courseTableId != table.courseTableId || entry.course.day !in 1..7 || entry.weeks.isEmpty()</ID>
     <ID>MaxLineLength:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$if (table.courseTableId.isBlank() || table.firstDayOfWeek !in 1..7 || table.semesterTotalWeeks !in 1..60) return Result.incomplete()</ID>
     <ID>MaxLineLength:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$val startText = if (course.isCustomTime) course.customStartTime else slots[course.startSection]?.startTime</ID>
     <ID>MaxLineLength:MorningAlarmSemesterProjectionTest.kt:MorningAlarmSemesterProjectionTest$assertEquals(listOf("2026-09-07", "2026-09-08", "2026-09-21", "2026-09-22"), result.alarms.map { it.courseDate.toString() })</ID>
@@ -1436,9 +1197,9 @@
     <ID>MaxLineLength:TimeSlotRepository.kt:TimeSlotRepository$fun</ID>
     <ID>MaxLineLength:TimeSlotViewModel.kt:TimeSlotViewModel$fun</ID>
     <ID>MaxLineLength:TodayScheduleScreen.kt:data = eventCardData(slot.event, state.today, now, stringResource(Res.string.next_card_label_agenda))</ID>
-    <ID>MaxLineLength:TodayScheduleViewModel.kt:TodayScheduleViewModel$createSuccessState(courses, tomorrowCourses, snapshot, today, todos, events, settings.nextCardMode, upcomingEvents)</ID>
+    <ID>MaxLineLength:TodayScheduleViewModel.kt:TodayScheduleViewModel$createSuccessState(courses, tomorrowCourses, snapshot, today, todos, events, settingsKey.nextCardMode, upcomingEvents)</ID>
     <ID>MaxLineLength:TodayScheduleViewModel.kt:TodayScheduleViewModel$if</ID>
-    <ID>MaxLineLength:TodayScheduleViewModel.kt:TodayScheduleViewModel$mergedDayCoursesFlow(settings, tableId, snapshot.tomorrowWeekIndex, tomorrowDayOfWeek, tomorrowDate)</ID>
+    <ID>MaxLineLength:TodayScheduleViewModel.kt:TodayScheduleViewModel$mergedDayCoursesFlow(settingsKey, tableId, snapshot.tomorrowWeekIndex, tomorrowDayOfWeek, tomorrowDate)</ID>
     <ID>MaxLineLength:TweakScheduleScreen.kt:CourseDisplayCard(modifier = Modifier.weight(1f), title = titleTweakFromCourse, courses = uiState.fromCourses)</ID>
     <ID>MaxLineLength:TweakScheduleScreen.kt:CourseDisplayCard(modifier = Modifier.weight(1f), title = titleTweakToCourse, courses = uiState.toCourses)</ID>
     <ID>MaxLineLength:TweakScheduleScreen.kt:DateButton(label = labelTweakFromDate, date = uiState.fromDate, onClick = { showFromDatePicker = true })</ID>
@@ -1470,7 +1231,6 @@
     <ID>MaxLineLength:WebViewBars.kt:val switchTextId = if (isDesktopMode) Res.string.action_switch_to_phone_mode else Res.string.action_switch_to_desktop_mode</ID>
     <ID>MaxLineLength:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$AppLog.i("WebViewInterceptor", "ENC-CHECK declared=$encoding validUtf8=$validUtf8 -&gt; ${if (validUtf8) "UTF-8" else "keep"}")</ID>
     <ID>MaxLineLength:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$AppLog.i("WebViewInterceptor", "MAIN $url CT=$contentTypeHeader enc=$encoding mime=$mimeType len=${rawBytes.size} first8=$preview")</ID>
-    <ID>MaxLineLength:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$if</ID>
     <ID>MaxLineLength:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$val charsetParam = parsedHeader[0].params.find { it.name.equals("charset", ignoreCase = true) }</ID>
     <ID>MaxLineLength:WeeklyAlarmConfirmationStore.kt:WeeklyAlarmConfirmationStore$Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)</ID>
     <ID>MaxLineLength:WeeklyAlarmConfirmationStore.kt:WeeklyAlarmConfirmationStore$fun clear: Boolean</ID>
@@ -1487,8 +1247,6 @@
     <ID>MaxLineLength:WiringRegressionTest.kt:WiringRegressionTest$private val settings = AppSettingsRepository(memory, WiringMemoryStore(emptyPreferences()), db.courseTableDao(), db.courseTableConfigDao())</ID>
     <ID>MaxLineLength:WiringRegressionTest.kt:WiringRegressionTest$private val slots = TimeSlotRepository(db, db.timeSlotDao(), db.timeSlotSchemeDao(), db.courseTableConfigDao(), db.courseDao())</ID>
     <ID>MaxLineLength:WiringRegressionTest.kt:WiringRegressionTest$private val tables = CourseTableRepository(db, db.courseTableDao(), db.courseDao(), db.courseWeekDao(), slots, settings)</ID>
-    <ID>NestedBlockDepth:ExcelScheduleParser.kt:ExcelScheduleParser$private fun parseSheetXml: List&lt;List&lt;String&gt;&gt;</ID>
-    <ID>NestedBlockDepth:IcsScheduleParser.kt:IcsScheduleParser$private fun parseIcsEvents: List&lt;Map&lt;String, String&gt;&gt;</ID>
     <ID>ReturnCount:AdapterErrorText.kt:internal fun isNativeNetworkErrorText: Boolean</ID>
     <ID>ReturnCount:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$internal fun isSafeRelativePath: Boolean</ID>
     <ID>ReturnCount:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$internal fun resolveLocalPath: Path?</ID>
@@ -1527,9 +1285,9 @@
     <ID>ReturnCount:GlassInteractions.kt:private suspend inline fun AwaitPointerEventScope.awaitDragOrUp: PointerInputChange?</ID>
     <ID>ReturnCount:GlassInteractions.kt:private suspend inline fun AwaitPointerEventScope.drag: PointerInputChange?</ID>
     <ID>ReturnCount:GradeRepository.kt:GradeRepository$private fun isCreditEarned: Boolean</ID>
-    <ID>ReturnCount:GradeRepository.kt:internal fun gpaPointFromLevel: Double?</ID>
-    <ID>ReturnCount:GradeRepository.kt:internal fun isValidGradeScoreText: Boolean</ID>
-    <ID>ReturnCount:GradeRepository.kt:internal fun parseGradePercentScore: Double?</ID>
+    <ID>ReturnCount:GradeScoreParser.kt:internal fun gpaPointFromLevel: Double?</ID>
+    <ID>ReturnCount:GradeScoreParser.kt:internal fun isValidGradeScoreText: Boolean</ID>
+    <ID>ReturnCount:GradeScoreParser.kt:internal fun parseGradePercentScore: Double?</ID>
     <ID>ReturnCount:HolidayRange.kt:HolidayRange$fun expand: List&lt;String&gt;?</ID>
     <ID>ReturnCount:IcsScheduleParser.kt:IcsScheduleParser$fun parseIcs: ParseResult</ID>
     <ID>ReturnCount:IcsScheduleParser.kt:IcsScheduleParser$private fun parseIcsWeeksAndDates: Pair&lt;List&lt;Int&gt;, List&lt;String&gt;&gt;</ID>
@@ -1601,26 +1359,17 @@
     <ID>StringShouldBeRawString:StudyNavigationTest.kt:StudyNavigationTest$"共\\s*[（(]?\\s*(\\d+)"</ID>
     <ID>StringShouldBeRawString:WebView.android.kt:"\\\"action\\\"\\s*:\\s*\\\"([^\\\"]{0,64})\\\""</ID>
     <ID>StringShouldBeRawString:WidgetPinStringsTest.kt:WidgetPinStringsTest$"&lt;string name=\"([^\"]+)\"[^&gt;]*&gt;(.*?)&lt;/string&gt;"</ID>
-    <ID>ThrowsCount:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$private suspend fun fetchBytes: ByteArray</ID>
-    <ID>ThrowsCount:BackupViewModel.kt:BackupViewModel$fun restoreFromWebDav</ID>
-    <ID>ThrowsCount:CourseConversionRepository.kt:CourseConversionRepository$private fun validateCourseConfigOrThrow</ID>
-    <ID>ThrowsCount:CourseConversionRepository.kt:CourseConversionRepository$private fun validateCustomCourseTimeOrThrow</ID>
-    <ID>ThrowsCount:CourseConversionRepository.kt:CourseConversionRepository$private fun validateTimeSlotsOrThrow</ID>
-    <ID>ThrowsCount:ExcelScheduleParser.kt:ExcelScheduleParser$fun extractGrid: List&lt;List&lt;String&gt;&gt;</ID>
     <ID>TooGenericExceptionCaught:AdapterRemoteUpdater.kt:AdapterRemoteUpdater$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AiImportClient.kt:AiImportClient$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:ApiDateImporter.kt:ApiDateImporter$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:AppSettingsRepository.kt:AppSettingsRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AppSettingsViewModel.kt:SettingsViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$rollbackError: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupRepository.kt:BackupRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BackupViewModel.kt:BackupViewModel$cleanupError: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupViewModel.kt:BackupViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CalendarAccountManager.android.kt:CalendarAccountManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CoroutineUtils.kt:e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:CourseNoteRepository.kt:CourseNoteRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CourseTableConversionViewModel.kt:CourseTableConversionViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:FileManager.android.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:IcsScheduleParser.kt:IcsScheduleParser$e: Exception</ID>
@@ -1640,7 +1389,6 @@
     <ID>TooGenericExceptionCaught:WebDavClient.kt:WebDavClient$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WidgetRepository.kt:WidgetRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$fallback: Throwable</ID>
     <ID>TooGenericExceptionCaught:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$t: Throwable</ID>
     <ID>TooManyFunctions:AddEditCourseViewModel.kt:AddEditCourseViewModel : ViewModel</ID>
@@ -1649,6 +1397,7 @@
     <ID>TooManyFunctions:AiImportViewModel.kt:AiImportViewModel : ViewModel</ID>
     <ID>TooManyFunctions:AppBasicComponents.kt:com.shangkeschedule.ui.components.AppBasicComponents.kt</ID>
     <ID>TooManyFunctions:AppComponentTokens.kt:com.shangkeschedule.ui.theme.AppComponentTokens.kt</ID>
+    <ID>TooManyFunctions:AppSettingsPreferenceWriters.kt:AppSettingsPreferenceWriters</ID>
     <ID>TooManyFunctions:AppSettingsRepository.kt:AppSettingsRepository</ID>
     <ID>TooManyFunctions:AppSettingsViewModel.kt:SettingsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:BackupRepository.kt:BackupRepository</ID>
@@ -1660,17 +1409,19 @@
     <ID>TooManyFunctions:CourseNoteRepository.kt:CourseNoteRepository</ID>
     <ID>TooManyFunctions:CourseTableRepository.kt:CourseTableRepository</ID>
     <ID>TooManyFunctions:DatabaseModule.kt:DatabaseModule</ID>
+    <ID>TooManyFunctions:ExcelScheduleParser.kt:ExcelScheduleParser</ID>
     <ID>TooManyFunctions:GlassPlatform.android.kt:com.shangkeschedule.ui.glass.GlassPlatform.android.kt</ID>
     <ID>TooManyFunctions:GradeDao.kt:GradeDao</ID>
     <ID>TooManyFunctions:GradeRepository.kt:GradeRepository</ID>
+    <ID>TooManyFunctions:GradeScoreParser.kt:com.shangkeschedule.data.repository.GradeScoreParser.kt</ID>
     <ID>TooManyFunctions:GradeStudyParsingTest.kt:GradeStudyParsingTest</ID>
+    <ID>TooManyFunctions:IcsScheduleParser.kt:IcsScheduleParser</ID>
     <ID>TooManyFunctions:ManageCourseTablesViewModel.kt:ManageCourseTablesViewModel : ViewModel</ID>
     <ID>TooManyFunctions:NotificationEngineTest.kt:NotificationEngineTest</ID>
     <ID>TooManyFunctions:NotificationSettingsViewModel.kt:NotificationSettingsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:ReminderPlanTest.kt:ReminderPlanTest</ID>
     <ID>TooManyFunctions:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine</ID>
     <ID>TooManyFunctions:ScheduleGrid.kt:com.shangkeschedule.ui.schedule.components.ScheduleGrid.kt</ID>
-    <ID>TooManyFunctions:SettingsScreen.kt:com.shangkeschedule.ui.settings.SettingsScreen.kt</ID>
     <ID>TooManyFunctions:SoftStyle.kt:com.shangkeschedule.ui.theme.SoftStyle.kt</ID>
     <ID>TooManyFunctions:StyleComponents.kt:com.shangkeschedule.ui.components.StyleComponents.kt</ID>
     <ID>TooManyFunctions:StyleSettingsRepository.kt:StyleSettingsRepository</ID>
@@ -1685,8 +1436,7 @@
     <ID>TooManyFunctions:WebBridgeHandler.kt:WebBridgeHandler</ID>
     <ID>TooManyFunctions:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel : ViewModel</ID>
     <ID>TooManyFunctions:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest</ID>
-    <ID>VariableNaming:AppSettingsRepository.kt:AppSettingsRepository$/** * 课表配置模板 * 当 DataStore 选中的课表在数据库中尚未初始化配置时，以此模板为基础进行创建。 */ private val COURSE_CONFIG_TEMPLATE = CourseTableConfig( courseTableId = "", showWeekends = false, semesterStartDate = null, semesterTotalWeeks = 20, defaultClassDuration = 45, defaultBreakDuration = 10, firstDayOfWeek = DayOfWeek.MONDAY.isoDayNumber )</ID>
-    <ID>VariableNaming:AppSettingsRepository.kt:AppSettingsRepository$private val DATE_FORMATTER = LocalDate.Format { year() char('-') monthNumber() char('-') day() }</ID>
+    <ID>VariableNaming:AppSettingsRepository.kt:AppSettingsRepository$private val COURSE_CONFIG_TEMPLATE = CourseTableConfig( courseTableId = "", showWeekends = false, semesterStartDate = null, semesterTotalWeeks = 20, defaultClassDuration = 45, defaultBreakDuration = 10, firstDayOfWeek = DayOfWeek.MONDAY.isoDayNumber )</ID>
     <ID>VariableNaming:SchoolRepository.kt:SchoolRepository$// 定义需要在一级菜单中显示的教务类别。 // 由分类口径（SchoolCategoryTab）反推，避免「口径清单」和「类别清单」两处各写一份而对不上。 private val RELEVANT_MENU_CATEGORIES: Set&lt;AdapterCategory&gt; = SchoolCategoryTab.entries.flatMapTo(mutableSetOf()) { it.categories }</ID>
     <ID>VariableNaming:WidgetRefreshEngineTest.kt:WidgetRefreshEngineTest$/** 四节课固定落在 [date] 当天（供只关心单日行为的测试用）。 */ private val MANY_COURSES = listOf( course("a", "08:00", "09:40"), course("b", "10:00", "11:40"), course("c", "14:00", "15:40"), course("d", "16:00", "17:40") )</ID>
   </CurrentIssues>

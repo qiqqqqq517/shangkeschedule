@@ -550,7 +550,9 @@ class WebViewRequestInterceptor {
                         ?.value
                     val originHost = origin?.let { hostOf(it) }
                     val targetHost = hostOf(url)
-                    if (origin != null && originHost != null && targetHost != null && isSameSite(originHost, targetHost)) {
+                    val isSameSiteOrigin = origin != null && originHost != null && targetHost != null &&
+                        isSameSite(originHost, targetHost)
+                    if (isSameSiteOrigin) {
                         responseHeadersMap["Access-Control-Allow-Origin"] = origin
                         responseHeadersMap["Access-Control-Allow-Credentials"] = "true"
                         val varyKey = responseHeadersMap.keys.firstOrNull { it.equals("Vary", ignoreCase = true) }
@@ -571,14 +573,10 @@ class WebViewRequestInterceptor {
                 // 部分学校（如湖北职院 casp）服务端会输出双重 BOM（EF BB BF EF BB BF），
                 // 国产 ROM WebView 遇双 BOM 时编码检测会回退到系统默认 GBK，把 UTF-8 中文解成乱码。
                 val servedBytes = if (mimeType.startsWith("text/html", ignoreCase = true)) {
-                    var i = 0
-                    while (i + 2 < rawBytes.size &&
-                        rawBytes[i] == 0xEF.toByte() &&
-                        rawBytes[i + 1] == 0xBB.toByte() &&
-                        rawBytes[i + 2] == 0xBF.toByte()
-                    ) i += 3
-                    if (i > 0) rawBytes.copyOfRange(i, rawBytes.size) else rawBytes
-                } else rawBytes
+                    stripLeadingUtf8Bom(rawBytes)
+                } else {
+                    rawBytes
+                }
                 if (isMainFrame) {
                     val after = servedBytes.take(16).joinToString(" ") { "%02x".format(it) }
                     // R1-017：原文前200字符采样日志已删（可能含学号/姓名），仅保留长度+hex诊断
@@ -623,6 +621,20 @@ class WebViewRequestInterceptor {
                 }
             }
         }
+    }
+
+    /** 剥离 HTML 响应开头可能重复出现的 UTF-8 BOM（EF BB BF）。 */
+    private fun stripLeadingUtf8Bom(rawBytes: ByteArray): ByteArray {
+        var i = 0
+        while (isUtf8BomAt(rawBytes, i)) i += 3
+        return if (i > 0) rawBytes.copyOfRange(i, rawBytes.size) else rawBytes
+    }
+
+    private fun isUtf8BomAt(bytes: ByteArray, index: Int): Boolean {
+        if (index + 2 >= bytes.size) return false
+        return bytes[index] == 0xEF.toByte() &&
+            bytes[index + 1] == 0xBB.toByte() &&
+            bytes[index + 2] == 0xBF.toByte()
     }
 }
 

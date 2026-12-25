@@ -52,8 +52,9 @@ class MorningAlarmSemesterRepository(
 
     companion object {
         fun projectStable(first: Snapshot, second: Snapshot, today: LocalDate, leadMinutes: Int): MorningAlarmSemesterProjection.Result {
-            if (first != second || first.tableId.isBlank() || first.config?.courseTableId != first.tableId ||
-                first.leadMinutes != leadMinutes) return MorningAlarmSemesterProjection.Result.incomplete()
+            val isUnchanged = first == second && first.tableId.isNotBlank()
+            val matchesContext = first.config?.courseTableId == first.tableId && first.leadMinutes == leadMinutes
+            if (!isUnchanged || !matchesContext) return MorningAlarmSemesterProjection.Result.incomplete()
             return MorningAlarmSemesterProjection.project(first.config, first.courses, first.schemes, first.slots,
                 first.skippedDates, today, leadMinutes)
         }

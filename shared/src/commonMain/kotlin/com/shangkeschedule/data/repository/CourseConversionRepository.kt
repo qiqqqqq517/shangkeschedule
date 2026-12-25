@@ -118,23 +118,18 @@ class CourseConversionRepository(
             var lastEndTimeInMinutes = -1
 
             sortedSlots.forEachIndexed { index, slot ->
-                if (slot.number !in 1..24 || (index > 0 && slot.number <= sortedSlots[index - 1].number)) {
-                    throw IllegalArgumentException("时间段编号非法或重复")
+                require(slot.number in 1..24 && (index == 0 || slot.number > sortedSlots[index - 1].number)) {
+                    "时间段编号非法或重复"
                 }
-
-                if (!timeRegex.matches(slot.startTime) || !timeRegex.matches(slot.endTime)) {
-                    throw IllegalArgumentException("时间格式错误")
+                require(timeRegex.matches(slot.startTime) && timeRegex.matches(slot.endTime)) {
+                    "时间格式错误"
                 }
 
                 val startMinutes = parseToMinutes(slot.startTime)
                 val endMinutes = parseToMinutes(slot.endTime)
-
-                if (startMinutes >= endMinutes) {
-                    throw IllegalArgumentException("开始时间必须早于结束时间")
-                }
-
-                if (lastEndTimeInMinutes != -1 && startMinutes < lastEndTimeInMinutes) {
-                    throw IllegalArgumentException("时间段配置存在重叠")
+                require(startMinutes < endMinutes) { "开始时间必须早于结束时间" }
+                require(lastEndTimeInMinutes == -1 || startMinutes >= lastEndTimeInMinutes) {
+                    "时间段配置存在重叠"
                 }
 
                 lastEndTimeInMinutes = endMinutes
@@ -148,20 +143,12 @@ class CourseConversionRepository(
         val startTime = course.customStartTime
         val endTime = course.customEndTime
 
-        if (startTime.isNullOrBlank() || endTime.isNullOrBlank()) {
-            throw IllegalArgumentException("自定义时间不能为空")
-        }
-
-        if (!timeRegex.matches(startTime) || !timeRegex.matches(endTime)) {
-            throw IllegalArgumentException("自定义时间格式错误")
-        }
+        require(!startTime.isNullOrBlank() && !endTime.isNullOrBlank()) { "自定义时间不能为空" }
+        require(timeRegex.matches(startTime) && timeRegex.matches(endTime)) { "自定义时间格式错误" }
 
         val startMinutes = parseToMinutes(startTime)
         val endMinutes = parseToMinutes(endTime)
-
-        if (startMinutes >= endMinutes) {
-            throw IllegalArgumentException("自定义开始时间必须早于结束时间")
-        }
+        require(startMinutes < endMinutes) { "自定义开始时间必须早于结束时间" }
     }
 
     private fun getOrAssignColorByName(
@@ -190,22 +177,14 @@ class CourseConversionRepository(
         config.semesterStartDate?.let { startDate ->
             try {
                 LocalDate.parse(startDate)
-            } catch (_: Exception) {
+            } catch (_: IllegalArgumentException) {
                 throw IllegalArgumentException("学期开始日期格式错误，应为 yyyy-MM-dd")
             }
         }
-        if (config.semesterTotalWeeks !in 1..100) {
-            throw IllegalArgumentException("学期总周数必须在 1 到 100 之间")
-        }
-        if (config.defaultClassDuration !in 1..240) {
-            throw IllegalArgumentException("默认上课时长必须在 1 到 240 分钟之间")
-        }
-        if (config.defaultBreakDuration !in 0..180) {
-            throw IllegalArgumentException("默认休息时长必须在 0 到 180 分钟之间")
-        }
-        if (config.firstDayOfWeek !in 1..7) {
-            throw IllegalArgumentException("每周起始日必须在 1 到 7 之间")
-        }
+        require(config.semesterTotalWeeks in 1..100) { "学期总周数必须在 1 到 100 之间" }
+        require(config.defaultClassDuration in 1..240) { "默认上课时长必须在 1 到 240 分钟之间" }
+        require(config.defaultBreakDuration in 0..180) { "默认休息时长必须在 0 到 180 分钟之间" }
+        require(config.firstDayOfWeek in 1..7) { "每周起始日必须在 1 到 7 之间" }
     }
 
     /**

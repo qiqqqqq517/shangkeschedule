@@ -556,7 +556,9 @@ class CourseTableRepository(
 
             if (expectedFromCount != null && sourceList.size != expectedFromCount) return@withWriteTransaction
             if (expectedToCount != null && targetList.size != expectedToCount) return@withWriteTransaction
-            if (mode == TweakMode.OVERWRITE && sourceList.isEmpty() && targetList.isNotEmpty() && !allowClearTarget) {
+            val wouldClearNonEmptyTarget = mode == TweakMode.OVERWRITE &&
+                sourceList.isEmpty() && targetList.isNotEmpty()
+            if (wouldClearNonEmptyTarget && !allowClearTarget) {
                 return@withWriteTransaction
             }
             if (sourceList.isEmpty() && targetList.isEmpty()) return@withWriteTransaction

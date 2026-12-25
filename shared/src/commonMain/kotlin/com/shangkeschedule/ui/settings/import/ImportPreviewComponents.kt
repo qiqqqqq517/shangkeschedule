@@ -308,9 +308,9 @@ private fun ImportEntryEditDialog(
                     val weeks = parseWeeksText(weeksText)
                     val sectionsValid = (start == null && end == null) ||
                         (start != null && end != null && start in 1..30 && end >= start)
-                    if (day == null || day !in 1..7 || !sectionsValid || weeks == null ||
-                        nameText.isBlank()
-                    ) {
+                    val dayValid = day != null && day in 1..7
+                    val requiredPresent = weeks != null && nameText.isNotBlank()
+                    if (!dayValid || !sectionsValid || !requiredPresent) {
                         showInvalid = true
                     } else {
                         onConfirm(

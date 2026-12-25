@@ -75,9 +75,9 @@ object ExcelScheduleParser {
      * @param cacheDir 用于临时落盘的缓存目录（okio Path）
      */
     fun extractGrid(bytes: ByteArray, cacheDir: Path): List<List<String>> {
-        if (bytes.isEmpty()) throw IllegalArgumentException("文件内容为空")
-        if (!isZipBytes(bytes)) {
-            throw IllegalArgumentException("不是有效的 .xlsx 文件（旧版 .xls 为二进制格式，请先另存为 .xlsx）")
+        require(bytes.isNotEmpty()) { "文件内容为空" }
+        require(isZipBytes(bytes)) {
+            "不是有效的 .xlsx 文件（旧版 .xls 为二进制格式，请先另存为 .xlsx）"
         }
 
         val fs = FileSystem.SYSTEM
@@ -97,7 +97,7 @@ object ExcelScheduleParser {
                 val sheetEntry = entries
                     .filter { RE_SHEET_PATH.containsMatchIn(it.toString()) }
                     .minByOrNull { RE_SHEET_NUM.find(it.toString())?.groupValues?.get(1)?.toIntOrNull() ?: 999 }
-                    ?: throw IllegalArgumentException("xlsx 中未找到工作表")
+                requireNotNull(sheetEntry) { "xlsx 中未找到工作表" }
 
                 return parseSheetXml(zipFs.read(sheetEntry) { readUtf8Capped(MAX_XML_BYTES) }, sharedStrings)
             } finally {
@@ -163,93 +163,94 @@ object ExcelScheduleParser {
     // ========== sheetN.xml ==========
 
     private fun parseSheetXml(xml: String, sharedStrings: List<String>): List<List<String>> {
-        // 提取 <sheetData> 主体（防止 <sheetData/> 自闭合空表）
-        val sheetData = RE_SHEET_DATA
-            .find(xml)?.groupValues?.get(1)
-            ?: ""
-
+        val sheetData = RE_SHEET_DATA.find(xml)?.groupValues?.get(1) ?: ""
         val grid = mutableListOf<MutableList<String>>()
         var autoRow = 0
 
-        val rowRegex = RE_ROW
-
-        for (rowMatch in rowRegex.findAll(sheetData)) {
+        for (rowMatch in RE_ROW.findAll(sheetData)) {
             autoRow++
             val rowXml = rowMatch.groupValues[1]
-            val rowIndex = rowMatch.groupValues[0].let { r -> RE_ROW_INDEX.find(r)?.groupValues?.get(1)?.toIntOrNull() } ?: autoRow
+            val rowIndex = RE_ROW_INDEX.find(rowMatch.groupValues[0])
+                ?.groupValues?.get(1)?.toIntOrNull() ?: autoRow
             if (rowIndex !in 1..MAX_SHEET_ROWS) continue
 
-            val cells = mutableMapOf<Int, String>()
-            var autoCol = 0
-
-            val cellRegex = RE_CELL
-            for (cellMatch in cellRegex.findAll(rowXml)) {
-                autoCol++
-                val attrs = cellMatch.groupValues[1]
-                val inner = cellMatch.groupValues[3]
-
-                val ref = RE_CELL_REF.find(attrs)
-                val refCol = ref?.groupValues?.get(1)?.let { columnLettersToIndex(it) }
-                //FIX:显式列引用非法时不能退回 autoCol，否则会静默错位；仅无 r 属性时才按顺序推断
-                if (ref != null && (refCol == null || refCol !in 0 until MAX_SHEET_COLS)) continue
-                val colIndex = refCol ?: (autoCol - 1)
-                if (colIndex !in 0 until MAX_SHEET_COLS) continue
-
-                val type = RE_CELL_TYPE.find(attrs)?.groupValues?.get(1)
-                val value = when (type) {
-                    "s" -> inner.let { i -> RE_V.find(i)?.groupValues?.get(1) }
-                        ?.trim()?.toIntOrNull()?.let { idx -> sharedStrings.getOrNull(idx) } ?: ""
-                    "inlineStr" -> RE_T
-                        .findAll(inner).joinToString("") { it.groupValues[1] }
-                    "str", "e" -> RE_V
-                        .find(inner)?.groupValues?.get(1) ?: ""
-                    else -> RE_V
-                        .find(inner)?.groupValues?.get(1) ?: ""
-                }
-
-                cells[colIndex] = normalizeValue(unescapeXml(value))
-            }
-
+            val cells = parseRowCells(rowXml, sharedStrings)
             ensureRowCapacity(grid, rowIndex)
             if (cells.isNotEmpty()) {
                 val width = cells.keys.max() + 1
-                val rowList = mutableListOf<String>()
-                for (c in 0 until width) rowList.add(cells[c] ?: "")
-                grid[rowIndex - 1] = rowList
+                grid[rowIndex - 1] = MutableList(width) { c -> cells[c] ?: "" }
             }
         }
 
-        // N14（2026-10-08 修复）：回填**合并单元格**。
-        // xlsx 里合并区域（`<mergeCells>`）只有**左上格**带值，其余格在 XML 中根本不出现 ⇒
-        // 课表里常见的「课程名纵向合并覆盖多行（同一门课多个课次）」会变成
-        // 第一行有课名、其余行课名为空，解析器据此丢课或把课次错配到别的课程上。
-        // 这里按四类课表解析器的通用约定「合并区域各格取左上格值」回填，且**只填空格**，
-        // 不覆盖任何本来就有值的单元格（避免破坏稀疏数据或已正确解析的格子）。
-        val mergeMatches = RE_MERGE_CELL.findAll(xml).toList()
-        if (mergeMatches.isNotEmpty()) {
-            for (m in mergeMatches) {
-                val c1 = columnLettersToIndex(m.groupValues[1])
-                val r1 = m.groupValues[2].toIntOrNull() ?: continue
-                val c2 = columnLettersToIndex(m.groupValues[3])
-                val r2 = m.groupValues[4].toIntOrNull() ?: continue
-                if (c1 < 0 || c2 < 0 || c1 > c2 || r1 > r2) continue
-                if (r2 > MAX_SHEET_ROWS || c2 >= MAX_SHEET_COLS) continue
-                val anchor = grid.getOrNull(r1 - 1)?.getOrNull(c1)
-                if (anchor.isNullOrEmpty()) continue
-                for (r in r1..r2) {
-                    ensureRowCapacity(grid, r)
-                    val rowList = grid[r - 1]
-                    while (rowList.size <= c2) rowList.add("")
-                    for (c in c1..c2) {
-                        // 只填空格：合并区域内若某格已有值（异常文件），保留原值
-                        if (rowList[c].isEmpty()) rowList[c] = anchor
-                    }
-                }
-            }
-        }
-
-        // 行间空行补齐为空行（保持网格对齐）
+        // N14：按「合并区域各格取左上格值」回填空格，不覆盖已有值
+        applyMergeCells(xml, grid)
         return grid.map { row -> row.toList() }
+    }
+
+    private fun parseRowCells(rowXml: String, sharedStrings: List<String>): Map<Int, String> {
+        val cells = mutableMapOf<Int, String>()
+        var autoCol = 0
+        for (cellMatch in RE_CELL.findAll(rowXml)) {
+            autoCol++
+            val attrs = cellMatch.groupValues[1]
+            val inner = cellMatch.groupValues[3]
+            val ref = RE_CELL_REF.find(attrs)
+            val refCol = ref?.groupValues?.get(1)?.let { columnLettersToIndex(it) }
+            // 显式列引用非法时不能退回 autoCol，避免静默错位
+            if (ref != null && (refCol == null || refCol !in 0 until MAX_SHEET_COLS)) continue
+            val colIndex = refCol ?: (autoCol - 1)
+            if (colIndex !in 0 until MAX_SHEET_COLS) continue
+
+            val type = RE_CELL_TYPE.find(attrs)?.groupValues?.get(1)
+            val value = resolveCellValue(type, inner, sharedStrings)
+            cells[colIndex] = normalizeValue(unescapeXml(value))
+        }
+        return cells
+    }
+
+    private fun resolveCellValue(type: String?, inner: String, sharedStrings: List<String>): String =
+        when (type) {
+            "s" -> RE_V.find(inner)?.groupValues?.get(1)
+                ?.trim()?.toIntOrNull()?.let { sharedStrings.getOrNull(it) } ?: ""
+            "inlineStr" -> RE_T.findAll(inner).joinToString("") { it.groupValues[1] }
+            else -> RE_V.find(inner)?.groupValues?.get(1) ?: ""
+        }
+
+    private fun isValidMergeBounds(c1: Int, r1: Int, c2: Int, r2: Int): Boolean {
+        val ordered = c1 >= 0 && c2 >= 0 && c1 <= c2 && r1 <= r2
+        val inLimits = r2 <= MAX_SHEET_ROWS && c2 < MAX_SHEET_COLS
+        return ordered && inLimits
+    }
+
+    private fun applyMergeCells(xml: String, grid: MutableList<MutableList<String>>) {
+        for (m in RE_MERGE_CELL.findAll(xml)) {
+            val c1 = columnLettersToIndex(m.groupValues[1])
+            val r1 = m.groupValues[2].toIntOrNull() ?: continue
+            val c2 = columnLettersToIndex(m.groupValues[3])
+            val r2 = m.groupValues[4].toIntOrNull() ?: continue
+            if (!isValidMergeBounds(c1, r1, c2, r2)) continue
+            val anchor = grid.getOrNull(r1 - 1)?.getOrNull(c1)
+            if (anchor.isNullOrEmpty()) continue
+            fillMergedRegion(grid, r1, r2, c1, c2, anchor)
+        }
+    }
+
+    private fun fillMergedRegion(
+        grid: MutableList<MutableList<String>>,
+        r1: Int,
+        r2: Int,
+        c1: Int,
+        c2: Int,
+        anchor: String
+    ) {
+        for (r in r1..r2) {
+            ensureRowCapacity(grid, r)
+            val rowList = grid[r - 1]
+            while (rowList.size <= c2) rowList.add("")
+            for (c in c1..c2) {
+                if (rowList[c].isEmpty()) rowList[c] = anchor
+            }
+        }
     }
 
     private fun ensureRowCapacity(grid: MutableList<MutableList<String>>, rowIndex: Int) {

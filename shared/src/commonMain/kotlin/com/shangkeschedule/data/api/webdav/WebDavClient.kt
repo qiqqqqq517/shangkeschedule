@@ -43,18 +43,21 @@ fun validateWebDavUrl(rawUrl: String, allowInsecureHttp: Boolean = false): WebDa
 
 private fun isPrivateOrLoopbackHost(rawHost: String): Boolean {
     val host = rawHost.trim('[', ']').lowercase()
-    if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host.endsWith(".local")) return true
+    if (isLoopbackHost(host)) return true
     val parts = host.split('.')
-    if (parts.size == 4) {
-        val nums = parts.map { it.toIntOrNull() ?: return false }
-        if (nums.all { it in 0..255 }) {
-            val a = nums[0]
-            val b = nums[1]
-            return a == 10 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || a == 127
-        }
-    }
-    return false
+    if (parts.size != 4) return false
+    val nums = parts.map { it.toIntOrNull() ?: return false }
+    if (!nums.all { it in 0..255 }) return false
+    return isPrivateIpv4(nums[0], nums[1])
 }
+
+private fun isLoopbackHost(host: String): Boolean =
+    host in LOOPBACK_HOSTS || host.endsWith(".local")
+
+private fun isPrivateIpv4(first: Int, second: Int): Boolean =
+    first == 10 || first == 127 || (first == 172 && second in 16..31) || (first == 192 && second == 168)
+
+private val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "::1")
 
 /** WebDAV 目录项（来自 PROPFIND Depth: 1）。 */
 data class WebDavRemoteEntry(

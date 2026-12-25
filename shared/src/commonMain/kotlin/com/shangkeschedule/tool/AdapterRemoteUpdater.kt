@@ -305,13 +305,13 @@ class AdapterRemoteUpdater(
             header(SECRET_HEADER, appSecret)
             header("Accept", "application/octet-stream")
         }
-        if (response.status != HttpStatusCode.OK) {
-            throw IllegalStateException("unexpected status ${response.status.value}")
+        check(response.status == HttpStatusCode.OK) {
+            "unexpected status ${response.status.value}"
         }
         // 先看声明长度快速拒绝，再在读取时逐块计数兜底（分块传输不带 Content-Length）
         val declaredLength = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
-        if (declaredLength != null && declaredLength > MAX_ADAPTER_BYTES) {
-            throw IllegalStateException("declared size $declaredLength exceeds limit")
+        check(declaredLength == null || declaredLength <= MAX_ADAPTER_BYTES) {
+            "declared size $declaredLength exceeds limit"
         }
         val channel = response.bodyAsChannel()
         val buffer = Buffer()
@@ -322,8 +322,8 @@ class AdapterRemoteUpdater(
             if (read < 0) break
             if (read > 0) {
                 total += read
-                if (total > MAX_ADAPTER_BYTES) {
-                    throw IllegalStateException("response exceeds $MAX_ADAPTER_BYTES bytes")
+                check(total <= MAX_ADAPTER_BYTES) {
+                    "response exceeds $MAX_ADAPTER_BYTES bytes"
                 }
                 buffer.write(chunk, 0, read)
             }
