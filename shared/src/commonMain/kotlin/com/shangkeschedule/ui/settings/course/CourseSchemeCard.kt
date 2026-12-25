@@ -32,6 +32,7 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import shangkeschedule.shared.generated.resources.Res
+import shangkeschedule.shared.generated.resources.a11y_delete_scheme
 import shangkeschedule.shared.generated.resources.delete_24px
 import shangkeschedule.shared.generated.resources.label_custom_time
 import shangkeschedule.shared.generated.resources.label_day_of_week
@@ -104,7 +105,11 @@ fun CourseSchemeCard(
                     if (showRemoveButton) {
                         Spacer(modifier = Modifier.width(4.dp))
                         IconButton(onClick = onRemoveClick) {
-                            Icon(vectorResource(Res.drawable.delete_24px), null, tint = appColors().danger)
+                            Icon(
+                                vectorResource(Res.drawable.delete_24px),
+                                contentDescription = stringResource(Res.string.a11y_delete_scheme),
+                                tint = appColors().danger
+                            )
                         }
                     }
                 }

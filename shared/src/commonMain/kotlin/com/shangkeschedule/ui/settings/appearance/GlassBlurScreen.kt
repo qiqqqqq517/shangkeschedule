@@ -381,7 +381,7 @@ private fun GlassRefractionPresetRow(
                 onClick = { onSelect(preset) },
                 shape = appShapes().capsule,
                 color = if (selected) selectedColor.copy(alpha = 0.12f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                else appColors().inputBg,
                 border = if (selected) BorderStroke(1.dp, selectedColor.copy(alpha = 0.35f)) else null
             ) {
                 Text(
@@ -602,7 +602,7 @@ private fun GlassPresetRow(currentDp: Float, onSelect: (Float) -> Unit) {
                 onClick = { onSelect(dpValue) },
                 shape = appShapes().capsule,
                 color = if (selected) selectedColor.copy(alpha = 0.12f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                else appColors().inputBg,
                 border = if (selected) BorderStroke(1.dp, selectedColor.copy(alpha = 0.35f)) else null
             ) {
                 Text(

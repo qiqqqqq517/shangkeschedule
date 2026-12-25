@@ -175,7 +175,7 @@ fun CourseShareScreen(
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        trackColor = appColors().inputBg
                     )
                 }
             }

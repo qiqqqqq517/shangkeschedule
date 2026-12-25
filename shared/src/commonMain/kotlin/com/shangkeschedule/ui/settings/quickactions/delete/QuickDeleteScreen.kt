@@ -71,6 +71,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
 import shangkeschedule.shared.generated.resources.action_cancel
+import shangkeschedule.shared.generated.resources.action_clear_dates
 import shangkeschedule.shared.generated.resources.action_confirm
 import shangkeschedule.shared.generated.resources.action_deselect_all
 import shangkeschedule.shared.generated.resources.action_select_all
@@ -325,7 +326,11 @@ private fun WeeksDaysFilterCard(
             )
             if (selectedWeeks.isNotEmpty() || selectedDays.isNotEmpty()) {
                 IconButton(onClick = onClear) {
-                    Icon(vectorResource(Res.drawable.close_24px), null, modifier = Modifier.size(16.dp))
+                    Icon(
+                        vectorResource(Res.drawable.close_24px),
+                        contentDescription = stringResource(Res.string.action_deselect_all),
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }
@@ -393,7 +398,11 @@ private fun DateRangeFilterCard(
             )
             if (startDate != null) {
                 IconButton(onClick = onClear) {
-                    Icon(vectorResource(Res.drawable.close_24px), null, modifier = Modifier.size(16.dp))
+                    Icon(
+                        vectorResource(Res.drawable.close_24px),
+                        contentDescription = stringResource(Res.string.action_clear_dates),
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }

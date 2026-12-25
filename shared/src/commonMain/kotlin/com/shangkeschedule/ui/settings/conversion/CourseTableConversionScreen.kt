@@ -2,6 +2,8 @@ package com.shangkeschedule.ui.settings.conversion
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shangkeschedule.ui.components.AppTopAppBar
+import com.shangkeschedule.ui.theme.AccentTone
+import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
 
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_back
 import shangkeschedule.shared.generated.resources.arrow_back_24px
+import shangkeschedule.shared.generated.resources.calendar_today_24px
+import shangkeschedule.shared.generated.resources.cloud_24px
 import shangkeschedule.shared.generated.resources.desc_ai_import
 import shangkeschedule.shared.generated.resources.desc_backup_restore
 import shangkeschedule.shared.generated.resources.desc_course_share
@@ -53,16 +57,21 @@ import shangkeschedule.shared.generated.resources.desc_export_ics_with_alarm
 import shangkeschedule.shared.generated.resources.desc_export_json_with_config
 import shangkeschedule.shared.generated.resources.desc_school_import_quick
 import shangkeschedule.shared.generated.resources.desc_sync_to_system_calendar
+import shangkeschedule.shared.generated.resources.download_24px
 import shangkeschedule.shared.generated.resources.item_backup_restore
 import shangkeschedule.shared.generated.resources.item_export_course_file
 import shangkeschedule.shared.generated.resources.item_export_ics_file
 import shangkeschedule.shared.generated.resources.item_school_system_import
 import shangkeschedule.shared.generated.resources.item_sync_to_system_calendar
+import shangkeschedule.shared.generated.resources.link_24px
+import shangkeschedule.shared.generated.resources.school_24px
 import shangkeschedule.shared.generated.resources.section_file_conversion
 import shangkeschedule.shared.generated.resources.section_school_import
 import shangkeschedule.shared.generated.resources.section_share
 import shangkeschedule.shared.generated.resources.section_sync
 import shangkeschedule.shared.generated.resources.snackbar_file_save_canceled
+import shangkeschedule.shared.generated.resources.star_24px
+import shangkeschedule.shared.generated.resources.sync_alt_24px
 import shangkeschedule.shared.generated.resources.title_ai_import
 import shangkeschedule.shared.generated.resources.title_conversion
 import shangkeschedule.shared.generated.resources.title_course_share
@@ -153,7 +162,7 @@ fun CourseTableConversionScreen(
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        trackColor = appColors().inputBg
                     )
                 }
             }
@@ -163,8 +172,8 @@ fun CourseTableConversionScreen(
         Column(
             modifier = Modifier
                 .padding(paddingValues)
-                .padding(horizontal = appSpacing().pageHorizontal)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = appSpacing().pageHorizontal),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(appSpacing().pageTop))
@@ -177,18 +186,23 @@ fun CourseTableConversionScreen(
                     title = stringResource(Res.string.import_entry_title),
                     subtitle = stringResource(Res.string.conversion_import_entry_desc),
                     leadingIcon = vectorResource(Res.drawable.upload_24px),
+                    accent = AccentTone.PRIMARY,
                     onClick = { onNavigate(Destination.ImportEntry(ImportSource.AUTO)) }
                 )
                 SectionDivider()
                 SettingItem(
                     title = stringResource(Res.string.item_export_course_file),
                     subtitle = stringResource(Res.string.desc_export_json_with_config),
+                    leadingIcon = vectorResource(Res.drawable.download_24px),
+                    accent = AccentTone.INFO,
                     onClick = { viewModel.onExportClick() }
                 )
                 SectionDivider()
                 SettingItem(
                     title = stringResource(Res.string.item_export_ics_file),
                     subtitle = stringResource(Res.string.desc_export_ics_with_alarm),
+                    leadingIcon = vectorResource(Res.drawable.calendar_today_24px),
+                    accent = AccentTone.SUCCESS,
                     onClick = { viewModel.onExportIcsClick() }
                 )
             }
@@ -200,6 +214,8 @@ fun CourseTableConversionScreen(
                 SettingItem(
                     title = stringResource(Res.string.item_school_system_import),
                     subtitle = stringResource(Res.string.desc_school_import_quick),
+                    leadingIcon = vectorResource(Res.drawable.school_24px),
+                    accent = AccentTone.PRIMARY,
                     onClick = { onNavigate(Destination.SchoolSelectionListScreen()) }
                 )
                 // AI 识别导入：提示词法（默认）+ 接口法同页，识别结果同样进统一导入页预览。
@@ -207,6 +223,8 @@ fun CourseTableConversionScreen(
                 SettingItem(
                     title = stringResource(Res.string.title_ai_import),
                     subtitle = stringResource(Res.string.desc_ai_import),
+                    leadingIcon = vectorResource(Res.drawable.star_24px),
+                    accent = AccentTone.AMBER,
                     onClick = { onNavigate(Destination.AiImport) }
                 )
             }
@@ -218,12 +236,16 @@ fun CourseTableConversionScreen(
                 SettingItem(
                     title = stringResource(Res.string.item_sync_to_system_calendar),
                     subtitle = stringResource(Res.string.desc_sync_to_system_calendar),
+                    leadingIcon = vectorResource(Res.drawable.sync_alt_24px),
+                    accent = AccentTone.INFO,
                     onClick = requestCalendarSync
                 )
                 SectionDivider()
                 SettingItem(
                     title = stringResource(Res.string.item_backup_restore),
                     subtitle = stringResource(Res.string.desc_backup_restore),
+                    leadingIcon = vectorResource(Res.drawable.cloud_24px),
+                    accent = AccentTone.SUCCESS,
                     onClick = { onNavigate(Destination.BackupAndRestore) }
                 )
             }
@@ -239,6 +261,8 @@ fun CourseTableConversionScreen(
                 SettingItem(
                     title = stringResource(Res.string.title_course_share),
                     subtitle = stringResource(Res.string.desc_course_share),
+                    leadingIcon = vectorResource(Res.drawable.link_24px),
+                    accent = AccentTone.FAVORITE,
                     onClick = { onNavigate(Destination.CourseShare) }
                 )
             }

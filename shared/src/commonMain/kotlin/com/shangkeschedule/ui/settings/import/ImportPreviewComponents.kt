@@ -368,7 +368,7 @@ internal fun ImportDestinationForm(
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (mode == ImportDestinationMode.NEW_TABLE) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant,
+                    else appColors().inputBg,
                     contentColor = if (mode == ImportDestinationMode.NEW_TABLE) MaterialTheme.colorScheme.onPrimary
                     else appColors().textSecondary
                 )
@@ -379,7 +379,7 @@ internal fun ImportDestinationForm(
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (mode == ImportDestinationMode.EXISTING_TABLE) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant,
+                    else appColors().inputBg,
                     contentColor = if (mode == ImportDestinationMode.EXISTING_TABLE) MaterialTheme.colorScheme.onPrimary
                     else appColors().textSecondary
                 )

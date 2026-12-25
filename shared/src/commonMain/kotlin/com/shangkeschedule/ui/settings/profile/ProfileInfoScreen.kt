@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +47,6 @@ import com.shangkeschedule.ui.components.AppTextField
 import com.shangkeschedule.ui.components.AppTopAppBar
 import com.shangkeschedule.ui.components.ImageCropper
 import com.shangkeschedule.ui.settings.SettingsViewModel
-import com.shangkeschedule.ui.theme.LocalIsDarkTheme
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appShapes
 import com.shangkeschedule.ui.theme.appSpacing
@@ -361,12 +359,11 @@ private fun ProfileAvatar(
     avatarPath: String,
     onClick: () -> Unit
 ) {
-    val isDark = LocalIsDarkTheme.current
     Box(
         modifier = Modifier
             .size(96.dp)
             .clip(CircleShape)
-            .background(if (isDark) Color(0xFF3A3F46) else Color(0xFFE4E7EB))
+            .background(appColors().inputBg)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -381,7 +378,7 @@ private fun ProfileAvatar(
             Icon(
                 imageVector = vectorResource(Res.drawable.person_24px),
                 contentDescription = stringResource(Res.string.profile_avatar_label),
-                tint = if (isDark) Color(0xFF9BA3AE) else Color(0xFF98A1AC),
+                tint = appColors().textSecondary,
                 modifier = Modifier.size(48.dp)
             )
         }

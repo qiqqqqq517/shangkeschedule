@@ -215,7 +215,7 @@ fun WeekSelectorBottomSheet(
                             }
                             .background(
                                 if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceVariant
+                                else appColors().inputBg
                             ),
                         contentAlignment = Alignment.Center
                     ) {

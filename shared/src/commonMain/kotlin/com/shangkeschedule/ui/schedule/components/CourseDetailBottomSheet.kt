@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -159,7 +160,8 @@ private fun ReadOnlyCourseDetailSheet(
                 text = course.name,
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontSize = 20.sp,
-                    fontWeight = appType().titleWeight
+                    fontWeight = appType().titleWeight,
+                    lineBreak = LineBreak.Heading
                 ),
                 color = colors.textPrimary,
                 maxLines = 2,

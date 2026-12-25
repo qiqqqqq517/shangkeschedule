@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -78,7 +79,8 @@ internal fun TodayCourseDetailSheet(
                 text = model.course.name,
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontSize = 20.sp,
-                    fontWeight = appType().titleWeight
+                    fontWeight = appType().titleWeight,
+                    lineBreak = LineBreak.Heading
                 ),
                 color = colors.textPrimary
             )
