@@ -776,7 +776,6 @@
     <ID>MaxLineLength:CourseNoteDao.kt:CourseNoteDao$@Query("SELECT COUNT(*) FROM course_notes WHERE courseId IN (SELECT id FROM courses WHERE courseTableId IN (:tableIds))")</ID>
     <ID>MaxLineLength:CourseOtherSelectors.kt:Text(text = noneSelected, style = MaterialTheme.typography.bodyMedium, fontWeight = appType().emphasisWeight)</ID>
     <ID>MaxLineLength:CourseSchemeCard.kt:Column</ID>
-    <ID>MaxLineLength:CourseSchemeCard.kt:Icon(vectorResource(Res.drawable.person_24px), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:CourseSchemeCard.kt:leadingIcon = { Icon(imageVector = vectorResource(Res.drawable.sticky_note_2_24px), contentDescription = null, modifier = Modifier.size(appIconSize().small)) }</ID>
     <ID>MaxLineLength:CourseSchemeCard.kt:leadingIcon = { Icon(vectorResource(Res.drawable.location_on_24px), null, Modifier.size(appIconSize().small)) }</ID>
     <ID>MaxLineLength:CourseSchemeCard.kt:timeDesc = "${scheme.customStartTime.ifBlank { "00:00" }}-${scheme.customEndTime.ifBlank { "00:00" }}"</ID>
