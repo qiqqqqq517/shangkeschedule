@@ -61,6 +61,12 @@ private const val ULTRA_NARROW_MIN_SCALE = 0.72f
 private const val DEFAULT_MIN_SCALE = 0.82f
 private const val DEFAULT_MAX_SCALE = 1.06f
 private const val COMPACT_MIN_LOCATION_HEIGHT_DP = 56f
+private const val DEMOTED_TEXT_ALPHA_DARK = 0.82f
+private const val DEMOTED_TEXT_ALPHA_LIGHT = 0.72f
+private const val DEMOTED_BG_OVERLAY_DARK = 0.34f
+private const val DEMOTED_BG_OVERLAY_LIGHT = 0.42f
+private const val META_TIME_ALPHA = 0.80f
+private const val META_SECONDARY_ALPHA = 0.88f
 private const val META_LINE_RESERVED_TIME = 1.0f
 private const val META_LINE_RESERVED_LOCATION = 1.4f
 private const val META_LINE_RESERVED_TEACHER = 1.0f
@@ -375,6 +381,19 @@ private fun CourseBlockInnerContent(
         baseNameFontSize = baseNameFontSize,
         baseMetaFontSize = baseMetaFontSize
     )
+    if (isVisualDemoted && !isFloating) {
+        DemotedCourseStripeOverlay(
+            isDarkTheme = isDarkTheme,
+            overlayAlpha = if (isDarkTheme) DEMOTED_BG_OVERLAY_DARK else DEMOTED_BG_OVERLAY_LIGHT
+        )
+    }
+    val effectiveTextColor = if (isVisualDemoted && !isFloating) {
+        presetRender.textColor.copy(
+            alpha = if (isDarkTheme) DEMOTED_TEXT_ALPHA_DARK else DEMOTED_TEXT_ALPHA_LIGHT
+        )
+    } else {
+        presetRender.textColor
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -391,7 +410,7 @@ private fun CourseBlockInnerContent(
             Text(
                 text = timeTextToShow,
                 fontSize = metrics.metaFontSize,
-                color = presetRender.textColor.copy(alpha = 0.8f),
+                color = effectiveTextColor.copy(alpha = effectiveTextColor.alpha * META_TIME_ALPHA),
                 fontWeight = appType().titleWeight,
                 textAlign = textAlign,
                 style = TextStyle(lineHeight = 1.em)
@@ -401,7 +420,7 @@ private fun CourseBlockInnerContent(
             text = course.name,
             fontSize = metrics.nameFontSize,
             fontWeight = appType().emphasisWeight,
-            color = presetRender.textColor,
+            color = effectiveTextColor,
             overflow = TextOverflow.Ellipsis,
             maxLines = metrics.nameMaxLines,
             textAlign = textAlign,
@@ -409,40 +428,20 @@ private fun CourseBlockInnerContent(
             style = TextStyle(lineHeight = 1.2.em)
         )
         if (metrics.showLocation) {
-            val isShortPlainLocation = course.position.length <= SHORT_LOCATION_NO_BREAK_LEN &&
-                !LOCATION_HAS_DELIM_REGEX.containsMatchIn(course.position)
-            val prefix = when {
-                style.removeLocationAt -> ""
-                isShortPlainLocation -> "@"
-                else -> "@\u200B"
-            }
-            val breakablePosition = if (isShortPlainLocation) {
-                course.position
-            } else {
-                course.position
-                    .replace(LOCATION_BREAK_AFTER_REGEX, "$1\u200B")
-                    .replace(LOCATION_BREAK_BEFORE_REGEX, "\u200B$1")
-            }
-            val locationLetterSpacing = if (maxWidth.value < NARROW_LOCATION_MAX_WIDTH_DP) {
-                NARROW_LOCATION_LETTER_SPACING_EM.em
-            } else {
-                0.em
-            }
-            Text(
-                text = "$prefix$breakablePosition",
+            CourseLocationText(
+                position = course.position,
+                removeLocationAt = style.removeLocationAt,
+                maxWidth = maxWidth,
                 fontSize = metrics.metaFontSize,
-                color = presetRender.textColor.copy(alpha = 0.88f),
-                textAlign = textAlign,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 2,
-                style = TextStyle(lineHeight = 1.1.em, letterSpacing = locationLetterSpacing)
+                color = effectiveTextColor.copy(alpha = effectiveTextColor.alpha * META_SECONDARY_ALPHA),
+                textAlign = textAlign
             )
         }
         if (metrics.showTeacher) {
             Text(
                 text = course.teacher,
                 fontSize = metrics.metaFontSize,
-                color = presetRender.textColor.copy(alpha = 0.88f),
+                color = effectiveTextColor.copy(alpha = effectiveTextColor.alpha * META_SECONDARY_ALPHA),
                 textAlign = textAlign,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
@@ -450,12 +449,45 @@ private fun CourseBlockInnerContent(
             )
         }
     }
-    if (isVisualDemoted && !isFloating) {
-        DemotedCourseStripeOverlay(
-            isDarkTheme = isDarkTheme,
-            overlayAlpha = presetRender.demotedOverlayAlpha
-        )
+}
+
+@Composable
+private fun CourseLocationText(
+    position: String,
+    removeLocationAt: Boolean,
+    maxWidth: Dp,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    color: Color,
+    textAlign: TextAlign
+) {
+    val isShortPlainLocation = position.length <= SHORT_LOCATION_NO_BREAK_LEN &&
+        !LOCATION_HAS_DELIM_REGEX.containsMatchIn(position)
+    val prefix = when {
+        removeLocationAt -> ""
+        isShortPlainLocation -> "@"
+        else -> "@\u200B"
     }
+    val breakablePosition = if (isShortPlainLocation) {
+        position
+    } else {
+        position
+            .replace(LOCATION_BREAK_AFTER_REGEX, "$1\u200B")
+            .replace(LOCATION_BREAK_BEFORE_REGEX, "\u200B$1")
+    }
+    val locationLetterSpacing = if (maxWidth.value < NARROW_LOCATION_MAX_WIDTH_DP) {
+        NARROW_LOCATION_LETTER_SPACING_EM.em
+    } else {
+        0.em
+    }
+    Text(
+        text = "$prefix$breakablePosition",
+        fontSize = fontSize,
+        color = color,
+        textAlign = textAlign,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 2,
+        style = TextStyle(lineHeight = 1.1.em, letterSpacing = locationLetterSpacing)
+    )
 }
 
 @Composable
