@@ -33,6 +33,15 @@ import dev.chrisbanes.haze.hazeEffect
  * 触发时机：`isGlassFallbackActive`（上次进程崩溃退出后，见 `ui/glass/GlassPlatform.android.kt`）。
  */
 private val LegacyGlassBodyScrim = Color(0xFF0B1A2B)
+private const val LEGACY_FALLBACK_ALPHA_MAX = 0.92f
+private const val LEGACY_SHEEN_START_STOP = 0.40f
+private const val LEGACY_SHEEN_MID_STOP = 0.50f
+private const val LEGACY_SHEEN_END_STOP = 0.60f
+private const val LEGACY_SPECULAR_CENTER_X = 0.22f
+private const val LEGACY_SPECULAR_CENTER_Y_FACTOR = 0.35f
+private const val LEGACY_TOP_INNER_MID_STOP = 0.06f
+private const val LEGACY_TOP_INNER_END_STOP = 0.14f
+private const val LEGACY_BOTTOM_INNER_START_STOP = 0.90f
 
 @Composable
 fun Modifier.legacyHazeGlass(
@@ -86,7 +95,7 @@ fun Modifier.legacyHazeGlass(
             )
             fallbackTint = HazeTint(
                 legacyContainerColor(containerColor, isTransparent)
-                    .copy(alpha = (baseAlpha + 0.24f).coerceAtMost(0.92f))
+                    .copy(alpha = (baseAlpha + 0.24f).coerceAtMost(LEGACY_FALLBACK_ALPHA_MAX))
             )
             backgroundColor = Color.Transparent
         }
@@ -96,9 +105,9 @@ fun Modifier.legacyHazeGlass(
             drawRect(
                 brush = Brush.linearGradient(
                     0.00f to Color.Transparent,
-                    0.40f to Color.White.copy(alpha = sheenAlpha),
-                    0.50f to Color.White.copy(alpha = sheenAlpha * 0.4f),
-                    0.60f to Color.Transparent,
+                    LEGACY_SHEEN_START_STOP to Color.White.copy(alpha = sheenAlpha),
+                    LEGACY_SHEEN_MID_STOP to Color.White.copy(alpha = sheenAlpha * 0.4f),
+                    LEGACY_SHEEN_END_STOP to Color.Transparent,
                     start = Offset(0f, size.height),
                     end = Offset(size.width, 0f)
                 ),
@@ -110,7 +119,10 @@ fun Modifier.legacyHazeGlass(
                         Color.White.copy(alpha = specularAlpha),
                         Color.White.copy(alpha = 0f)
                     ),
-                    center = Offset(size.width * 0.22f, -size.height * 0.35f),
+                    center = Offset(
+                        size.width * LEGACY_SPECULAR_CENTER_X,
+                        -size.height * LEGACY_SPECULAR_CENTER_Y_FACTOR
+                    ),
                     radius = size.height * 0.95f
                 ),
                 blendMode = BlendMode.Screen
@@ -118,14 +130,14 @@ fun Modifier.legacyHazeGlass(
             drawRect(
                 brush = Brush.verticalGradient(
                     0f to Color.White.copy(alpha = topInnerAlpha),
-                    0.06f to Color.White.copy(alpha = topInnerAlpha * 0.5f),
-                    0.14f to Color.Transparent
+                    LEGACY_TOP_INNER_MID_STOP to Color.White.copy(alpha = topInnerAlpha * 0.5f),
+                    LEGACY_TOP_INNER_END_STOP to Color.Transparent
                 ),
                 blendMode = BlendMode.Screen
             )
             drawRect(
                 brush = Brush.verticalGradient(
-                    0.90f to Color.Transparent,
+                    LEGACY_BOTTOM_INNER_START_STOP to Color.Transparent,
                     1f to Color.White.copy(alpha = bottomInnerAlpha)
                 ),
                 blendMode = BlendMode.Screen

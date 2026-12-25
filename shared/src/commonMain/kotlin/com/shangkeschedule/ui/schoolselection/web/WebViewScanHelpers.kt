@@ -14,11 +14,13 @@ import kotlinx.coroutines.launch
 import okio.FileSystem
 import okio.Path
 
+private val EMPTY_SCHEME_REGEX = Regex("^https?:///?$", RegexOption.IGNORE_CASE)
+
 /** 判断地址栏输入是否满足提交条件（协议头后须有主机名）。 */
 internal fun isValidEditableWebUrl(input: String): Boolean {
     val t = input.trim()
     return t.isNotBlank() && !t.startsWith("about:") &&
-        !Regex("^https?:///?$", RegexOption.IGNORE_CASE).matches(t)
+        !EMPTY_SCHEME_REGEX.matches(t)
 }
 
 /** 规范化用户输入的 URL（缺少协议头时默认补 https://）。 */

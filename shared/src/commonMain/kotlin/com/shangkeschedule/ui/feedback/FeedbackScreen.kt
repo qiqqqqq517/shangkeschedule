@@ -405,7 +405,7 @@ fun FeedbackScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(appSpacing().sectionGap))
+            Spacer(modifier = Modifier.height(appSpacing().contentBottom))
         }
     }
 }
@@ -594,6 +594,9 @@ private fun FeedbackSecondaryActionsCard(
 }
 
 private const val HEX_UPPER = "0123456789ABCDEF"
+private const val HEX_HIGH_SHIFT = 4
+private const val BYTES_PER_KB = 1024
+private const val BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
 
 /**
  * 最小百分号编码（RFC 3986 unreserved 之外全部转义）。
@@ -611,7 +614,7 @@ internal fun percentEncode(value: String): String = buildString {
             char == '-' || char == '_' || char == '.' || char == '~' -> append(char)
             else -> {
                 append('%')
-                append(HEX_UPPER[code shr 4])
+                append(HEX_UPPER[code shr HEX_HIGH_SHIFT])
                 append(HEX_UPPER[code and 0x0F])
             }
         }
@@ -631,7 +634,7 @@ private const val FEEDBACK_ATTACHMENT_MIME = "image/jpeg"
 
 /** 附件大小（只用于展示，粗粒度即可，不做本地化以免三语文案膨胀）。 */
 private fun formatAttachmentSize(bytes: Int): String = when {
-    bytes >= 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
-    bytes >= 1024 -> "${bytes / 1024} KB"
+    bytes >= BYTES_PER_MB -> "${bytes / BYTES_PER_MB} MB"
+    bytes >= BYTES_PER_KB -> "${bytes / BYTES_PER_KB} KB"
     else -> "$bytes B"
 }

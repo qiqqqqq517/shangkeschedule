@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +45,7 @@ import com.shangkeschedule.ui.components.DatePickerModal
 import com.shangkeschedule.ui.components.TelegramMenu
 import com.shangkeschedule.ui.components.TelegramMenuItem
 import com.shangkeschedule.ui.settings.quickactions.asString
+import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
@@ -163,17 +165,19 @@ fun TweakScheduleScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = appSpacing().pageHorizontal)
-                .padding(top = appSpacing().pageTop, bottom = appSpacing().contentBottom),
+                .padding(paddingValues),
+            contentPadding = PaddingValues(
+                start = appSpacing().pageHorizontal,
+                end = appSpacing().pageHorizontal,
+                top = appSpacing().pageTop,
+                bottom = appSpacing().contentBottom
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
         ) {
             item {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = appSpacing().pageHorizontal),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -211,7 +215,8 @@ fun TweakScheduleScreen(
                 Text(
                     text = textTweakHint,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 8.dp)
+                    color = appColors().textSecondary,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
             item {
@@ -496,7 +501,11 @@ fun CourseDisplayCard(title: String, courses: List<CourseWithWeeks>, modifier: M
                         }
                         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                             Text(text = course.name, style = MaterialTheme.typography.bodyLarge)
-                            Text(text = detailsText, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = detailsText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = appColors().textSecondary
+                            )
                         }
                     }
                 }
@@ -513,7 +522,11 @@ private fun DateButton(label: String, date: LocalDate, onClick: () -> Unit) {
         date.day
     )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, style = MaterialTheme.typography.bodySmall)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = appColors().textSecondary
+        )
         TextButton(onClick = onClick) { Text(text = dateDisplay, style = MaterialTheme.typography.titleMedium) }
     }
 }

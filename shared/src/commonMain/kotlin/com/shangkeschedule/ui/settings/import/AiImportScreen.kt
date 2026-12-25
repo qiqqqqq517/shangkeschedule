@@ -269,7 +269,7 @@ private fun PromptMethodContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(appSpacing().cardInner)
+                .padding(vertical = appSpacing().cardInner)
         ) {
             Text(
                 text = stringResource(Res.string.ai_image_import_prompt_desc),
@@ -313,7 +313,7 @@ private fun PromptMethodContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(appSpacing().cardInner),
+                .padding(vertical = appSpacing().cardInner),
             verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
         ) {
             StepRow(number = "1", text = stringResource(Res.string.ai_image_import_step1))
@@ -377,7 +377,7 @@ private fun ApiMethodContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(appSpacing().cardInner),
+                .padding(vertical = appSpacing().cardInner),
             verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
         ) {
             AppTextField(
@@ -415,7 +415,7 @@ private fun ApiMethodContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(appSpacing().cardInner)
+                .padding(vertical = appSpacing().cardInner)
         ) {
             AppTextField(
                 value = uiState.inputText,

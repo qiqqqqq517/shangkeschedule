@@ -129,7 +129,11 @@ fun CourseInstanceListScreen(
                         // AC2（v3.69.2）：该按钮只有图标、没有文字，TalkBack 此前读「未加标签的按钮」。
                         // 同文件其余 IconButton 均已带 contentDescription，此处是唯一遗漏。
                         Icon(
-                            if (isSelectionMode) vectorResource(Res.drawable.close_24px) else vectorResource(Res.drawable.arrow_back_24px),
+                            if (isSelectionMode) {
+                                vectorResource(Res.drawable.close_24px)
+                            } else {
+                                vectorResource(Res.drawable.arrow_back_24px)
+                            },
                             contentDescription = stringResource(
                                 if (isSelectionMode) Res.string.a11y_exit_selection_mode else Res.string.a11y_back
                             )
@@ -143,12 +147,22 @@ fun CourseInstanceListScreen(
                         val isAllSelected = totalCount > 0 && selectedCount == totalCount
 
                         IconButton(onClick = viewModel::toggleSelectAll, enabled = totalCount > 0) {
-                            val selectAllStringRes = if (isAllSelected) Res.string.action_deselect_all else Res.string.action_select_all
-                            Icon(vectorResource(Res.drawable.check_24px), contentDescription = stringResource(selectAllStringRes))
+                            val selectAllStringRes = if (isAllSelected) {
+                                Res.string.action_deselect_all
+                            } else {
+                                Res.string.action_select_all
+                            }
+                            Icon(
+                                vectorResource(Res.drawable.check_24px),
+                                contentDescription = stringResource(selectAllStringRes)
+                            )
                         }
 
                         IconButton(onClick = { pendingDeleteConfirm = true }, enabled = selectedCount > 0) {
-                            Icon(vectorResource(Res.drawable.delete_24px), contentDescription = stringResource(Res.string.a11y_delete))
+                            Icon(
+                                vectorResource(Res.drawable.delete_24px),
+                                contentDescription = stringResource(Res.string.a11y_delete)
+                            )
                         }
                     }
 
@@ -156,8 +170,15 @@ fun CourseInstanceListScreen(
                         onClick = viewModel::toggleSelectionMode,
                         enabled = courseInstances.isNotEmpty() || isSelectionMode
                     ) {
-                        val descriptionRes = if (isSelectionMode) Res.string.a11y_exit_selection_mode else Res.string.a11y_enter_selection_mode
-                        Icon(vectorResource(Res.drawable.menu_open_24px), contentDescription = stringResource(descriptionRes))
+                        val descriptionRes = if (isSelectionMode) {
+                            Res.string.a11y_exit_selection_mode
+                        } else {
+                            Res.string.a11y_enter_selection_mode
+                        }
+                        Icon(
+                            vectorResource(Res.drawable.menu_open_24px),
+                            contentDescription = stringResource(descriptionRes)
+                        )
                     }
                 }
             )

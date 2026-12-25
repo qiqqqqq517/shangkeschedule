@@ -1,7 +1,6 @@
 package com.shangkeschedule.ui.settings.appearance
 
-import com.shangkeschedule.ui.components.AppAlertDialog
-import com.shangkeschedule.ui.components.AppTopAppBar
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,9 +33,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shangkeschedule.ui.components.AdvancedColorPicker
-import com.shangkeschedule.ui.components.AppDialogActions
+import com.shangkeschedule.ui.components.AppDangerDialog
 import com.shangkeschedule.ui.components.AppGlassBottomSheet
 import com.shangkeschedule.ui.components.AppSectionHeader
+import com.shangkeschedule.ui.components.AppTopAppBar
 import com.shangkeschedule.ui.components.ColorPickerConfig
 import com.shangkeschedule.ui.settings.style.ColorPickerItem
 import com.shangkeschedule.ui.settings.style.ColorSchemeSection
@@ -62,6 +63,9 @@ import shangkeschedule.shared.generated.resources.style_category_course_block
 import shangkeschedule.shared.generated.resources.style_category_interface
 import shangkeschedule.shared.generated.resources.title_dark_color_pool
 import shangkeschedule.shared.generated.resources.title_light_color_pool
+
+/** 重置危险描边透明度（与样式设置页「重置样式」按钮保持一致）。 */
+private const val RESET_BORDER_ALPHA = 0.5f
 
 /**
  * 「个性化显示 → 个性化配色」三级页。
@@ -123,7 +127,9 @@ fun CourseColorSettingsScreen(
             ) {
                 OutlinedButton(
                     onClick = { showResetDialog = true },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = appColors().danger),
+                    border = BorderStroke(1.dp, appColors().danger.copy(alpha = RESET_BORDER_ALPHA))
                 ) {
                     Text(stringResource(Res.string.action_reset_course_colors))
                 }
@@ -152,7 +158,11 @@ fun CourseColorSettingsScreen(
                     }
                 )
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = appColors().divider, thickness = 0.5.dp)
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    color = appColors().divider,
+                    thickness = 0.5.dp
+                )
 
                 AppSectionHeader(stringResource(Res.string.style_category_course_block))
                 ColorPickerItem(
@@ -162,7 +172,11 @@ fun CourseColorSettingsScreen(
                     onReset = { styleViewModel.updateCourseTextColor(null) }
                 )
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = appColors().divider, thickness = 0.5.dp)
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    color = appColors().divider,
+                    thickness = 0.5.dp
+                )
 
                 AppSectionHeader(stringResource(Res.string.style_category_interface))
                 ColorPickerItem(
@@ -178,22 +192,17 @@ fun CourseColorSettingsScreen(
 
     // 一键重置配色确认：覆盖的是用户可能手动调过的颜色，先确认再执行
     if (showResetDialog) {
-        AppAlertDialog(
+        AppDangerDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text(stringResource(Res.string.dialog_reset_colors_title)) },
-            text = { Text(stringResource(Res.string.dialog_reset_colors_message)) },
-            confirmButton = {
-                AppDialogActions(
-                    confirmText = stringResource(Res.string.action_reset_course_colors),
-                    onConfirm = {
-                        styleViewModel.resetCourseColorMaps()
-                        showResetDialog = false
-                    },
-                    dismissText = stringResource(Res.string.action_cancel),
-                    onDismiss = { showResetDialog = false }
-                )
+            title = stringResource(Res.string.dialog_reset_colors_title),
+            text = stringResource(Res.string.dialog_reset_colors_message),
+            confirmText = stringResource(Res.string.action_reset_course_colors),
+            onConfirm = {
+                styleViewModel.resetCourseColorMaps()
+                showResetDialog = false
             },
-            dismissButton = {}
+            dismissText = stringResource(Res.string.action_cancel),
+            onDismiss = { showResetDialog = false }
         )
     }
 

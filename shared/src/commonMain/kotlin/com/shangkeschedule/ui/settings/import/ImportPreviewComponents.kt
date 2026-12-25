@@ -196,6 +196,8 @@ internal fun ImportPreviewSection(
     }
 }
 
+private val WEEK_RANGE_REGEX = Regex("^(\\d+)[-–~](\\d+)$")
+
 /** 周次文本解析（"1-16,19"）：非法返回 null；范围闭合区间；最多 60 周 */
 private fun parseWeeksText(text: String): List<Int>? {
     val result = mutableListOf<Int>()
@@ -203,7 +205,7 @@ private fun parseWeeksText(text: String): List<Int>? {
         .map { it.trim() }
         .filter { it.isNotBlank() }
         .forEach { token ->
-            val range = Regex("^(\\d+)[-–~](\\d+)$").find(token)
+            val range = WEEK_RANGE_REGEX.find(token)
             if (range != null) {
                 val start = range.groupValues[1].toIntOrNull() ?: return null
                 val end = range.groupValues[2].toIntOrNull() ?: return null

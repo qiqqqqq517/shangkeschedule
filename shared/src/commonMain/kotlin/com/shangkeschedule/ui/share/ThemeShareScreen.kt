@@ -185,7 +185,7 @@ fun ThemeShareScreen(
 
             SectionCard {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(appSpacing().cardInner),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = appSpacing().cardInner),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
                 ) {
@@ -213,7 +213,11 @@ fun ThemeShareScreen(
             AppSectionHeader(stringResource(Res.string.theme_share_section_code))
 
             SectionCard {
-                Column(modifier = Modifier.padding(appSpacing().cardInner)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = appSpacing().cardInner, bottom = appSpacing().listGap)
+                ) {
                     AppTextField(
                         value = uiState.code,
                         onValueChange = {},
@@ -227,10 +231,7 @@ fun ThemeShareScreen(
                     text = stringResource(Res.string.theme_share_code_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = appColors().textSecondary,
-                    modifier = Modifier.padding(
-                        horizontal = appSpacing().cardInner,
-                        vertical = appSpacing().listGap
-                    )
+                    modifier = Modifier.padding(bottom = appSpacing().listGap)
                 )
                 SectionDivider()
                 SettingItem(
@@ -290,7 +291,11 @@ fun ThemeShareScreen(
             AppSectionHeader(stringResource(Res.string.theme_share_section_import))
 
             SectionCard {
-                Column(modifier = Modifier.padding(appSpacing().cardInner)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = appSpacing().cardInner)
+                ) {
                     AppTextField(
                         value = importText,
                         onValueChange = { importText = it },

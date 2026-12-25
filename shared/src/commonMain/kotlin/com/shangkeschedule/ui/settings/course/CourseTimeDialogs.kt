@@ -51,8 +51,12 @@ import shangkeschedule.shared.generated.resources.toast_time_invalid
 import shangkeschedule.shared.generated.resources.week_days_full_names
 import shangkeschedule.shared.generated.resources.*
 
+private const val MINUTES_PER_HOUR = 60
+private const val MAX_HOUR = 23
+private const val MAX_MINUTE = 59
+
 /** 自定义时间无法解析时的回落基准：08:00。 */
-private const val DEFAULT_TIME_MINUTES = 8 * 60
+private const val DEFAULT_TIME_MINUTES = 8 * MINUTES_PER_HOUR
 
 /**
  * 节次时间选择底部弹窗 (节次模式)
@@ -102,13 +106,19 @@ fun CourseTimePickerBottomSheet(
             ) {
                 // 星期
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = stringResource(Res.string.label_day_of_week), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = stringResource(Res.string.label_day_of_week),
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     Spacer(modifier = Modifier.height(appSpacing().listGap))
                     DayPicker(selectedDay = tempSelectedDay, onDaySelected = { tempSelectedDay = it })
                 }
                 // 开始节次
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = stringResource(Res.string.label_start_section), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = stringResource(Res.string.label_start_section),
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     Spacer(modifier = Modifier.height(appSpacing().listGap))
                     SectionPicker(selectedSection = tempStartSection, onSectionSelected = {
                         tempStartSection = it
@@ -117,9 +127,16 @@ fun CourseTimePickerBottomSheet(
                 }
                 // 结束节次
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = stringResource(Res.string.label_end_section), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = stringResource(Res.string.label_end_section),
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     Spacer(modifier = Modifier.height(appSpacing().listGap))
-                    SectionPicker(selectedSection = tempEndSection, onSectionSelected = { tempEndSection = it }, timeSlots = timeSlots)
+                    SectionPicker(
+                        selectedSection = tempEndSection,
+                        onSectionSelected = { tempEndSection = it },
+                        timeSlots = timeSlots
+                    )
                 }
             }
 
@@ -170,7 +187,8 @@ fun CustomTimeRangePickerBottomSheet(
 
     fun parse(t: String): Pair<Int, Int> {
         val total = TimeTextUtils.parseMinutesOfDayOrNull(t) ?: DEFAULT_TIME_MINUTES
-        return (total / 60).coerceIn(0, 23) to (total % 60).coerceIn(0, 59)
+        return (total / MINUTES_PER_HOUR).coerceIn(0, MAX_HOUR) to
+            (total % MINUTES_PER_HOUR).coerceIn(0, MAX_MINUTE)
     }
 
     val (startH, startM) = parse(initialStartTime)
@@ -181,8 +199,8 @@ fun CustomTimeRangePickerBottomSheet(
     var eH by remember { mutableIntStateOf(endH) }
     var eM by remember { mutableIntStateOf(endM) }
 
-    val hours = remember { (0..23).map { it.toString().padStart(2, '0') } }
-    val minutes = remember { (0..59).map { it.toString().padStart(2, '0') } }
+    val hours = remember { (0..MAX_HOUR).map { it.toString().padStart(2, '0') } }
+    val minutes = remember { (0..MAX_MINUTE).map { it.toString().padStart(2, '0') } }
 
     AppGlassBottomSheet(
         hazeState = hazeState,
@@ -280,8 +298,8 @@ fun CustomTimeRangePickerBottomSheet(
                     .heightIn(min = appSpacing().touchMin),
                 shape = CircleShape,
                 onClick = {
-                    val startTotal = sH * 60 + sM
-                    val endTotal = eH * 60 + eM
+                    val startTotal = sH * MINUTES_PER_HOUR + sM
+                    val endTotal = eH * MINUTES_PER_HOUR + eM
 
                     if (startTotal >= endTotal) {
                         ToastManager.show(endTimeInvalidText)

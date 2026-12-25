@@ -2,6 +2,7 @@ package com.shangkeschedule.ui.share
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -183,9 +184,10 @@ fun CourseShareScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
+                .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = spacing.pageHorizontal)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.pageHorizontal),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(spacing.pageTop))

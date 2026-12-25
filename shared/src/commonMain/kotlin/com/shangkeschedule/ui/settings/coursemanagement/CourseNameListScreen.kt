@@ -126,7 +126,11 @@ fun CourseNameListScreen(
                             }
                         }
                     ) {
-                        val icon = if (isSelectionMode) vectorResource(Res.drawable.close_24px) else vectorResource(Res.drawable.arrow_back_24px)
+                        val icon = if (isSelectionMode) {
+                            vectorResource(Res.drawable.close_24px)
+                        } else {
+                            vectorResource(Res.drawable.arrow_back_24px)
+                        }
                         val description = if (isSelectionMode) {
                             stringResource(Res.string.a11y_cancel_selection)
                         } else {
@@ -155,8 +159,15 @@ fun CourseNameListScreen(
                             },
                             enabled = totalCount > 0
                         ) {
-                            val selectAllStringRes = if (isAllSelected) Res.string.action_deselect_all else Res.string.action_select_all
-                            Icon(vectorResource(Res.drawable.check_24px), contentDescription = stringResource(selectAllStringRes))
+                            val selectAllStringRes = if (isAllSelected) {
+                                Res.string.action_deselect_all
+                            } else {
+                                Res.string.action_select_all
+                            }
+                            Icon(
+                                vectorResource(Res.drawable.check_24px),
+                                contentDescription = stringResource(selectAllStringRes)
+                            )
                         }
                     }
 
@@ -172,7 +183,10 @@ fun CourseNameListScreen(
                             // 选中数量为 0 时禁用删除按钮
                             enabled = selectedCourseNames.isNotEmpty()
                         ) {
-                            Icon(vectorResource(Res.drawable.delete_24px), contentDescription = stringResource(Res.string.a11y_delete))
+                            Icon(
+                                vectorResource(Res.drawable.delete_24px),
+                                contentDescription = stringResource(Res.string.a11y_delete)
+                            )
                         }
                     }
 
@@ -193,7 +207,10 @@ fun CourseNameListScreen(
                         } else {
                             Res.string.a11y_enter_selection_mode
                         }
-                        Icon(vectorResource(Res.drawable.menu_open_24px), contentDescription = stringResource(descriptionRes))
+                        Icon(
+                            vectorResource(Res.drawable.menu_open_24px),
+                            contentDescription = stringResource(descriptionRes)
+                        )
                     }
                 }
             )
