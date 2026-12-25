@@ -333,25 +333,25 @@ class StyleSettingsViewModel(
                     isCustomTime = false, customStartTime = null, customEndTime = null,
                     colorInt = 0
                 ),
-                // 传统节次模式 2：精准自由时间演示（在传统表格里按绝对时间乱飞的非标准课程），isCustomTime 为 true
+                // 传统节次模式 2：精准自由时间演示（完整呈现在前 2 节可视区内）
                 createBlock(
-                    tableId = dummyTableId, day = 2, start = 0.618f, end = 2.5f, name = getString(Res.string.style_demo_precise_rendering),
+                    tableId = dummyTableId, day = 2, start = 0.25f, end = 1.85f, name = getString(Res.string.style_demo_precise_rendering),
                     startSection = null, endSection = null,
-                    isCustomTime = true, customStartTime = "09:15", customEndTime = "11:05",
+                    isCustomTime = true, customStartTime = "08:40", customEndTime = "10:10",
                     colorInt = 1
                 ),
-                // 传统节次模式 3：冲突课程 A（标准节次课程，对应第1节到第3节）
+                // 传统节次模式 3：冲突课程 A（第 1–2 节，完整呈现在前 2 节可视区内）
                 createBlock(
-                    tableId = dummyTableId, day = 3, start = 0f, end = 3f, name = getString(Res.string.style_demo_conflict_a),
-                    startSection = 1, endSection = 3,
+                    tableId = dummyTableId, day = 3, start = 0f, end = 2f, name = getString(Res.string.style_demo_conflict_a),
+                    startSection = 1, endSection = 2,
                     isCustomTime = false, customStartTime = null, customEndTime = null,
                     subColumn = 0f, totalColumns = 2f,
                     colorInt = 2
                 ),
-                // 传统节次模式 4：冲突课程 B（标准节次课程，对应第2节到第3节，非当前周降级显示）
+                // 传统节次模式 4：冲突课程 B（非当前周降级显示，完整呈现在前 2 节可视区内）
                 createBlock(
-                    tableId = dummyTableId, day = 3, start = 1f, end = 3f, name = getString(Res.string.style_demo_conflict_b),
-                    startSection = 2, endSection = 3,
+                    tableId = dummyTableId, day = 3, start = 0.5f, end = 2f, name = getString(Res.string.style_demo_conflict_b),
+                    startSection = 1, endSection = 2,
                     isCustomTime = false, customStartTime = null, customEndTime = null,
                     subColumn = 1f, totalColumns = 2f,
                     isNonCurrentWeek = true,

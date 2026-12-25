@@ -204,8 +204,8 @@ fun ThemeSettingsScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
         ) {
-            // 1. 主题预览固定在页面顶部（约 1/5 屏高，随主题色实时变化）
-            AppearanceStylePreview(styleState, demoUiState, heightFraction = 0.20f)
+            // 1. 主题预览固定在页面顶部（留足表头与前 2 节底边距呼吸）
+            AppearanceStylePreview(styleState, demoUiState, heightFraction = 0.22f)
 
             HorizontalDivider(color = appColors().divider, thickness = 0.5.dp)
 

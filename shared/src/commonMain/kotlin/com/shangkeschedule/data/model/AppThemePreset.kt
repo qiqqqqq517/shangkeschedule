@@ -61,7 +61,7 @@ enum class AppThemePreset(
 private val InkGridStyle = ScheduleGridStyle(
     timeColumnWidthDp = 44f,
     dayHeaderHeightDp = 48f,
-    sectionHeightDp = 76f,
+    sectionHeightDp = 70f,
     courseBlockCornerRadiusDp = 6f,
     courseBlockOuterPaddingDp = 1.5f,
     courseBlockInnerPaddingDp = 3f,

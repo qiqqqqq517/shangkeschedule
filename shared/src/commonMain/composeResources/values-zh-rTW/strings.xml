@@ -78,7 +78,7 @@
     <string name="settings_sub_time_slot">作息、上下午與節次劃分</string>
     <string name="settings_sub_couple_schedule">與 TA 的課表疊加與同步</string>
     <string name="settings_sub_course_management">課程名與同課不同班次的集中管理</string>
-    <string name="settings_sub_course_conversion">教務、檔案與文字匯入，JSON / ICS 匯出</string>
+    <string name="settings_sub_course_conversion">教務與檔案匯入，JSON / ICS 匯出</string>
     <string name="settings_sub_backup_restore">雲端與本機雙通道備份與還原</string>
     <string name="settings_sub_appearance">主題、課表樣式與懸浮件觀感</string>
     <string name="settings_sub_notification">上課提醒、勿擾與早八鬧鐘</string>

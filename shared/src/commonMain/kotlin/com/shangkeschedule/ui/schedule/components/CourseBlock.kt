@@ -54,8 +54,13 @@ private val LOCATION_BREAK_AFTER_REGEX = Regex("([@\\-])")
 private val LOCATION_BREAK_BEFORE_REGEX = Regex("([（(])")
 private val LOCATION_HAS_DELIM_REGEX = Regex("[\\-（(）)]")
 private const val SHORT_LOCATION_NO_BREAK_LEN = 5
-private const val NARROW_LOCATION_LETTER_SPACING_EM = -0.02f
-private const val NARROW_LOCATION_MAX_WIDTH_DP = 52f
+private const val NARROW_LOCATION_LETTER_SPACING_EM = -0.03f
+private const val NARROW_LOCATION_MAX_WIDTH_DP = 74f
+private const val ULTRA_NARROW_CONTENT_WIDTH_DP = 34f
+private const val ULTRA_NARROW_MIN_SCALE = 0.72f
+private const val DEFAULT_MIN_SCALE = 0.82f
+private const val DEFAULT_MAX_SCALE = 1.06f
+private const val COMPACT_MIN_LOCATION_HEIGHT_DP = 56f
 private const val META_LINE_RESERVED_TIME = 1.0f
 private const val META_LINE_RESERVED_LOCATION = 1.4f
 private const val META_LINE_RESERVED_TEACHER = 1.0f
@@ -299,14 +304,20 @@ private fun computeCourseBlockMetrics(
     val contentWidth = maxWidth - innerPadding * 2 - timetableStartPadding
     val contentHeight = maxHeight - innerPadding * 2
     val referenceWidth = 44.dp
-    val minScale = 0.82f
-    val maxScale = 1.06f
+    val minScale = if (contentWidth.value < ULTRA_NARROW_CONTENT_WIDTH_DP) {
+        ULTRA_NARROW_MIN_SCALE
+    } else {
+        DEFAULT_MIN_SCALE
+    }
+    val maxScale = DEFAULT_MAX_SCALE
     val widthRatio = if (contentWidth > 0.dp) contentWidth / referenceWidth else 1f
     val adaptiveScale = widthRatio.coerceIn(minScale, maxScale)
     val nameFontSize = (baseNameFontSize * adaptiveScale).sp
     val metaFontSize = (baseMetaFontSize * adaptiveScale).sp
     val isCompact = contentWidth < 32.dp || contentHeight < 30.dp
-    val showLocation = !style.hideLocation && course.position.isNotBlank()
+    val isUltraNarrowShort = contentWidth.value < ULTRA_NARROW_CONTENT_WIDTH_DP &&
+        contentHeight.value < COMPACT_MIN_LOCATION_HEIGHT_DP
+    val showLocation = !style.hideLocation && !isUltraNarrowShort && course.position.isNotBlank()
     val showTeacher = !style.hideTeacher && !isCompact && course.teacher.isNotBlank()
     val reservedMetaLines =
         (if (hasTimeText) META_LINE_RESERVED_TIME else 0f) +
