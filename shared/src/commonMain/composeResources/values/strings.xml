@@ -959,7 +959,7 @@
     <string name="style_demo_conflict_a">冲突课程 A</string>
     <string name="style_demo_conflict_b">冲突课程 B</string>
     <string name="style_demo_teacher">老师</string>
-    <string name="style_demo_position">地点</string>
+    <string name="style_demo_position">201</string>
     <string name="dialog_title_confirm_restore">确认恢复数据</string>
     <string name="dialog_text_confirm_restore">恢复数据将覆盖当前课表、样式与设置，此操作无法撤销。确定要恢复吗？</string>
     <string name="action_restore">确认恢复</string>

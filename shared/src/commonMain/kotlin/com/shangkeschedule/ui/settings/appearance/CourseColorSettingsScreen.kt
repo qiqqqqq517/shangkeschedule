@@ -113,7 +113,12 @@ fun CourseColorSettingsScreen(
                     .padding(paddingValues)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(appSpacing().pageHorizontal),
+                    .padding(
+                        start = appSpacing().pageHorizontal,
+                        end = appSpacing().pageHorizontal,
+                        top = appSpacing().pageTop,
+                        bottom = appSpacing().contentBottom
+                    ),
                 verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
             ) {
                 OutlinedButton(

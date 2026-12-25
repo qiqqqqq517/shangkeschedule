@@ -90,7 +90,12 @@ fun NextCardSettingsScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop),
+                .padding(
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().pageTop,
+                    bottom = appSpacing().contentBottom
+                ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
         ) {
             Text(

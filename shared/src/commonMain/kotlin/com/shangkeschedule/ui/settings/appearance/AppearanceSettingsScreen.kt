@@ -217,7 +217,12 @@ fun ThemeSettingsScreen(
                     .verticalScroll(rememberScrollState())
             ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop),
+                modifier = Modifier.fillMaxWidth().padding(
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().pageTop,
+                    bottom = appSpacing().contentBottom
+                ),
                 verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
             ) {
                 AppearanceSectionHeader(stringResource(Res.string.theme_style_section))

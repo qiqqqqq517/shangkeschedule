@@ -109,7 +109,12 @@ fun AnimationSettingsScreen(
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop),
+                .padding(
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().pageTop,
+                    bottom = appSpacing().contentBottom
+                ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
         ) {
             HorizontalDivider(modifier = Modifier.padding(vertical = appSpacing().sectionTitleGap / 2), color = appColors().divider, thickness = 0.5.dp)

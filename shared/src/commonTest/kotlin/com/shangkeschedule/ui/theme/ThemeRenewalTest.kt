@@ -123,6 +123,24 @@ class ThemeRenewalTest {
                 "$preset dark=$dark snackbar"
             )
         }
+        val schemes = listOf(
+            "GLACIER light" to glacierLightColorScheme(),
+            "GLACIER dark" to glacierDarkColorScheme(),
+            "MIST light" to mistLightColorScheme(),
+            "MIST dark" to mistDarkColorScheme(),
+            "INK light" to inkLightColorScheme(),
+            "INK dark" to inkDarkColorScheme(),
+        )
+        for ((label, scheme) in schemes) {
+            assertTrue(
+                contrastRatio(scheme.onPrimary, scheme.primary) >= 4.5,
+                "$label onPrimary on primary"
+            )
+            assertTrue(
+                contrastRatio(scheme.onError, scheme.error) >= 4.5,
+                "$label onError on error"
+            )
+        }
     }
 
     @Test

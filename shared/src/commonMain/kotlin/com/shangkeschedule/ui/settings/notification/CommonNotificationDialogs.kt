@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,10 +31,13 @@ import androidx.compose.ui.unit.dp
 import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.ui.components.AppAlertDialog
 import com.shangkeschedule.ui.components.AppDangerDialog
+import com.shangkeschedule.ui.components.AppDialogActions
 import com.shangkeschedule.ui.components.DatePickerModal
 import com.shangkeschedule.ui.components.DateRangePickerModal
 import com.shangkeschedule.ui.components.ToastManager
 import com.shangkeschedule.ui.components.toUtcLocalDate
+import com.shangkeschedule.ui.theme.appColors
+import com.shangkeschedule.ui.theme.appShapes
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.getString
@@ -164,7 +166,7 @@ fun ManageSkippedDatesDialog(
                 Text(
                     text = stringResource(Res.string.dialog_desc_manage_skipped_dates),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = appColors().textSecondary
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
@@ -201,7 +203,7 @@ fun ManageSkippedDatesDialog(
                     Text(
                         text = stringResource(Res.string.skipped_dates_none),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = appColors().textSecondary
                     )
                 } else {
                     LazyVerticalGrid(
@@ -210,8 +212,8 @@ fun ManageSkippedDatesDialog(
                     ) {
                         items(dates.toList().sorted(), key = { it }) { date ->
                             Surface(
-                                shape = MaterialTheme.shapes.extraSmall,
-                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = appShapes().chipSmall,
+                                color = appColors().primarySoft,
                                 modifier = Modifier.padding(4.dp)
                             ) {
                                 Row(
@@ -223,14 +225,14 @@ fun ManageSkippedDatesDialog(
                                     Text(
                                         text = date,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        color = appColors().primary
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         vectorResource(Res.drawable.close_24px),
                                         contentDescription = null,
                                         modifier = Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                        tint = appColors().primary
                                     )
                                 }
                             }
@@ -240,7 +242,10 @@ fun ManageSkippedDatesDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text(stringResource(Res.string.action_close)) }
+            AppDialogActions(
+                confirmText = stringResource(Res.string.action_close),
+                onConfirm = onDismiss
+            )
         },
         dismissButton = {}
     )

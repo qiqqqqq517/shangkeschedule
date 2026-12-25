@@ -245,8 +245,10 @@ fun CourseNameListScreen(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    horizontal = appSpacing().pageHorizontal,
-                    vertical = appSpacing().cardGap
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().cardGap,
+                    bottom = appSpacing().fab + appSpacing().contentBottom
                 ),
                 horizontalArrangement = Arrangement.spacedBy(appSpacing().listGap),
                 verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)

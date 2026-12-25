@@ -182,8 +182,10 @@ fun GradeScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(
-                horizontal = appSpacing().pageHorizontal,
-                vertical = appSpacing().cardGap
+                start = appSpacing().pageHorizontal,
+                end = appSpacing().pageHorizontal,
+                top = appSpacing().cardGap,
+                bottom = appSpacing().fab + appSpacing().contentBottom
             ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
         ) {
@@ -288,10 +290,6 @@ fun GradeScreen(
                         onClick = { editingGrade = grade }
                     )
                 }
-            }
-
-            item(key = "grade-bottom-gap") {
-                Spacer(modifier = Modifier.height(appSpacing().sectionGap))
             }
         }
     }

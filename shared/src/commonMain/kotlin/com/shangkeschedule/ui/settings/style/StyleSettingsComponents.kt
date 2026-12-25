@@ -340,6 +340,7 @@ fun SettingsListContent(
             isFocused = isFocused("opacity"),
             isInteractive = interactiveOf("opacity")
         ) { viewModel.updateAlpha(it) }
+        Spacer(modifier = Modifier.height(appSpacing().contentBottom))
     }
 }
 

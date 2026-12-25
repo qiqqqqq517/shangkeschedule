@@ -94,6 +94,9 @@ import org.jetbrains.compose.resources.vectorResource
 import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.check_24px
 
+private const val DIALOG_DISABLED_CONTAINER_ALPHA = 0.45f
+private const val DIALOG_DISABLED_CONTENT_ALPHA = 0.72f
+
 /**
  * 风格基线通用组件（v2 规范 §2 / §4）。
  *
@@ -744,6 +747,8 @@ fun AppDialogActions(
                 )
             }
         }
+        val containerColor = if (danger) tokens.danger else tokens.primary
+        val contentColor = if (danger) MaterialTheme.colorScheme.onError else tokens.textOnPrimary
         Button(
             onClick = onConfirm,
             enabled = confirmEnabled,
@@ -752,10 +757,10 @@ fun AppDialogActions(
                 .heightIn(min = appSpacing().touchMin),
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (danger) tokens.danger else tokens.primary,
-                contentColor = Color.White,
-                disabledContainerColor = (if (danger) tokens.danger else tokens.primary).copy(alpha = 0.45f),
-                disabledContentColor = Color.White
+                containerColor = containerColor,
+                contentColor = contentColor,
+                disabledContainerColor = containerColor.copy(alpha = DIALOG_DISABLED_CONTAINER_ALPHA),
+                disabledContentColor = contentColor.copy(alpha = DIALOG_DISABLED_CONTENT_ALPHA)
             )
         ) {
             Text(confirmText, fontWeight = appType().emphasisWeight)

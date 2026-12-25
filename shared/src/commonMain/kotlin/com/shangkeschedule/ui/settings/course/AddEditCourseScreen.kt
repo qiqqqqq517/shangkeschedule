@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -230,7 +229,7 @@ fun AddEditCourseScreen(
                 .imePadding()
                 .padding(horizontal = appSpacing().pageHorizontal),
             verticalArrangement = Arrangement.spacedBy(appSpacing().listGap),
-            contentPadding = PaddingValues(bottom = appSpacing().sectionGap)
+            contentPadding = PaddingValues(bottom = appSpacing().contentBottom)
         ) {
             // 课程名称输入
             item {
@@ -335,7 +334,7 @@ fun AddEditCourseScreen(
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = appColors().primary,
-                        contentColor = Color.White
+                        contentColor = appColors().textOnPrimary
                     )
                 ) {
                     Icon(vectorResource(Res.drawable.add_24px), contentDescription = null)

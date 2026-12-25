@@ -371,7 +371,7 @@ fun AppFab(
                 },
             shape = CircleShape,
             containerColor = appColors().primary,
-            contentColor = Color.White,
+            contentColor = appColors().textOnPrimary,
             elevation = FloatingActionButtonDefaults.elevation(
                 defaultElevation = 6.dp,
                 pressedElevation = 10.dp

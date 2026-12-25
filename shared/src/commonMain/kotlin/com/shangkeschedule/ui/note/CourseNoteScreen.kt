@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -105,6 +106,8 @@ import shangkeschedule.shared.generated.resources.note_saved
 import shangkeschedule.shared.generated.resources.title_course_notes
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+private const val NOTE_IMAGE_REMOVE_SCRIM_ALPHA = 0.62f
 
 /**
  * 课堂笔记页（v4.66.0）。
@@ -664,14 +667,14 @@ private fun NoteImagePickerRow(
                         .align(Alignment.TopEnd)
                         .size(20.dp)
                         .clip(CircleShape)
-                        .background(colors.textPrimary.copy(alpha = 0.55f))
+                        .background(Color.Black.copy(alpha = NOTE_IMAGE_REMOVE_SCRIM_ALPHA))
                         .clickable { onRemove(index) },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = vectorResource(Res.drawable.delete_24px),
                         contentDescription = null,
-                        tint = androidx.compose.ui.graphics.Color.White,
+                        tint = Color.White,
                         modifier = Modifier.size(12.dp)
                     )
                 }

@@ -958,7 +958,7 @@
     <string name="style_demo_conflict_a">Conflict Course A</string>
     <string name="style_demo_conflict_b">Conflict Course B</string>
     <string name="style_demo_teacher">Teacher</string>
-    <string name="style_demo_position">Location</string>
+    <string name="style_demo_position">201</string>
     <string name="dialog_title_confirm_restore">Confirm restore</string>
     <string name="dialog_text_confirm_restore">Restoring will overwrite your current course tables, styles and settings. This cannot be undone. Continue?</string>
     <string name="action_restore">Restore</string>

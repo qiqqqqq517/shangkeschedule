@@ -53,6 +53,7 @@ private val GlacierRedDark = Color(0xFFE85D56)
 private val GlacierBadgeRedDark = Color(0xFFC73838)
 private val GlacierIndigoDark = Color(0xFFB8C7FA)
 private val GlacierDarkOnPrimary = Color(0xFF061224)
+private val GlacierDarkOnError = Color(0xFF28080A)
 private val GlacierLightPrimarySoft = Color(0xFFE6EFFD)
 private val GlacierDarkPrimarySoft = Color(0xFF162645)
 private val GlacierLightTextSecondary = Color(0xFF4B586D)
@@ -134,7 +135,7 @@ internal fun glacierDarkColorScheme(): ColorScheme = darkColorScheme(
     tertiaryContainer = GlacierDarkSuccessSoft,
     onTertiaryContainer = GlacierGreenDark,
     error = GlacierRedDark,
-    onError = Color.White,
+    onError = GlacierDarkOnError,
     errorContainer = GlacierDarkDangerSoft,
     onErrorContainer = GlacierDarkOnErrorContainer
 )
