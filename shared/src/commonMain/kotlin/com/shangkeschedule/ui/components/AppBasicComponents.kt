@@ -112,7 +112,7 @@ fun AppSectionHeader(
             letterSpacing = header.letterSpacing
         ),
         fontWeight = header.textWeight,
-        color = appColors().primary,
+        color = appColors().textSecondary,
         modifier = modifier
             .padding(start = 4.dp, bottom = appSpacing().sectionTitleGap)
             .semantics { heading() }

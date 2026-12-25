@@ -285,7 +285,7 @@ internal val iosSegmentedTokens = AppSegmentedTokens(
 )
 
 internal val iosScheduleHighlightTokens = AppScheduleHighlightTokens(
-    todayColumnAlpha = 0.4f,
+    todayColumnAlpha = 0.95f,
     activeSectionAlpha = 0.4f,
     useRoundedHighlight = false,
     useInnerBar = false,

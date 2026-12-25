@@ -52,6 +52,10 @@ import com.shangkeschedule.ui.theme.softShadow
 
 private val LOCATION_BREAK_AFTER_REGEX = Regex("([@\\-])")
 private val LOCATION_BREAK_BEFORE_REGEX = Regex("([（(])")
+private val LOCATION_HAS_DELIM_REGEX = Regex("[\\-（(）)]")
+private const val SHORT_LOCATION_NO_BREAK_LEN = 5
+private const val NARROW_LOCATION_LETTER_SPACING_EM = -0.02f
+private const val NARROW_LOCATION_MAX_WIDTH_DP = 52f
 private const val META_LINE_RESERVED_TIME = 1.0f
 private const val META_LINE_RESERVED_LOCATION = 1.4f
 private const val META_LINE_RESERVED_TEACHER = 1.0f
@@ -394,10 +398,25 @@ private fun CourseBlockInnerContent(
             style = TextStyle(lineHeight = 1.2.em)
         )
         if (metrics.showLocation) {
-            val prefix = if (style.removeLocationAt) "" else "@\u200B"
-            val breakablePosition = course.position
-                .replace(LOCATION_BREAK_AFTER_REGEX, "$1\u200B")
-                .replace(LOCATION_BREAK_BEFORE_REGEX, "\u200B$1")
+            val isShortPlainLocation = course.position.length <= SHORT_LOCATION_NO_BREAK_LEN &&
+                !LOCATION_HAS_DELIM_REGEX.containsMatchIn(course.position)
+            val prefix = when {
+                style.removeLocationAt -> ""
+                isShortPlainLocation -> "@"
+                else -> "@\u200B"
+            }
+            val breakablePosition = if (isShortPlainLocation) {
+                course.position
+            } else {
+                course.position
+                    .replace(LOCATION_BREAK_AFTER_REGEX, "$1\u200B")
+                    .replace(LOCATION_BREAK_BEFORE_REGEX, "\u200B$1")
+            }
+            val locationLetterSpacing = if (maxWidth.value < NARROW_LOCATION_MAX_WIDTH_DP) {
+                NARROW_LOCATION_LETTER_SPACING_EM.em
+            } else {
+                0.em
+            }
             Text(
                 text = "$prefix$breakablePosition",
                 fontSize = metrics.metaFontSize,
@@ -405,7 +424,7 @@ private fun CourseBlockInnerContent(
                 textAlign = textAlign,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
-                style = TextStyle(lineHeight = 1.1.em)
+                style = TextStyle(lineHeight = 1.1.em, letterSpacing = locationLetterSpacing)
             )
         }
         if (metrics.showTeacher) {

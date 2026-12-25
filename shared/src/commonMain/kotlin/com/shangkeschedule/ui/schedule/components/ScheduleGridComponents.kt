@@ -65,6 +65,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
+private const val TODAY_DATE_TEXT_ALPHA = 0.85f
+
 /**
  * 课表项统一调度接口
  */
@@ -179,7 +181,8 @@ fun DayHeader(
     lineColor: Color,
     textColor: Color,
     subTextColor: Color,
-    strokeWidthPx: Float
+    strokeWidthPx: Float,
+    hasWallpaper: Boolean = false
 ) {
     // A1/V2 第二批（v3.69.0）：今天列淡底浓度 + 圆角形态收口为角色 token
     // （原为 LocalIsSoftTheme.current + if (isSoft)）。
@@ -247,63 +250,81 @@ fun DayHeader(
                     }
             ) {
                 displayDays.forEachIndexed { index, day ->
-                    val isToday = index == todayIndex
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(horizontal = if (isToday) 2.dp else 0.dp, vertical = if (isToday) 3.dp else 0.dp)
-                            .clip(if (isToday) RoundedCornerShape(8.dp) else RectangleShape)
-                            .background(
-                                // 今天列：主色淡底圆角块标记，略提浓度保证浅色底上清晰可辨。
-                                if (isToday) {
-                                    val todayAlpha = (highlight.todayColumnAlpha * 1.4f).coerceAtMost(1f)
-                                    appColors().primarySoft.copy(alpha = todayAlpha)
-                                } else {
-                                    Color.Transparent
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(vertical = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = day,
-                                fontSize = AppTypeGrid.dayHeader,
-                                fontWeight = appType().emphasisWeight,
-                                // 壁纸模式下所有表头文字统一跟随 textColor（黑/白自动切换）——
-                                // 「今天」列原先用固定主色，会在同一天同一行里与其它列不一致；
-                                // 今天的标识仍由该列的淡底 + 加粗承担。
-                                color = textColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = TextStyle(
-                                    lineHeight = 18.sp
-                                )
-                            )
-
-                            if (shouldShowDate && dates.size > index) {
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = dates[index],
-                                    fontSize = AppTypeGrid.timeSmall,
-                                    color = subTextColor,
-                                    fontWeight = appType().bodyWeight,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = TextStyle(
-                                        lineHeight = 13.sp
-                                    )
-                                )
-                            }
-                        }
-                    }
+                    DayHeaderCell(
+                        day = day,
+                        dateLabel = dates.getOrNull(index),
+                        isToday = index == todayIndex,
+                        shouldShowDate = shouldShowDate,
+                        hasWallpaper = hasWallpaper,
+                        todayColumnAlpha = highlight.todayColumnAlpha,
+                        textColor = textColor,
+                        subTextColor = subTextColor,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayHeaderCell(
+    day: String,
+    dateLabel: String?,
+    isToday: Boolean,
+    shouldShowDate: Boolean,
+    hasWallpaper: Boolean,
+    todayColumnAlpha: Float,
+    textColor: Color,
+    subTextColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val usePrimaryAnchor = isToday && !hasWallpaper
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .padding(horizontal = if (isToday) 2.dp else 0.dp, vertical = if (isToday) 3.dp else 0.dp)
+            .clip(if (isToday) RoundedCornerShape(8.dp) else RectangleShape)
+            .background(
+                if (isToday) {
+                    appColors().primarySoft.copy(alpha = todayColumnAlpha)
+                } else {
+                    Color.Transparent
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = day,
+                fontSize = AppTypeGrid.dayHeader,
+                fontWeight = appType().emphasisWeight,
+                color = if (usePrimaryAnchor) appColors().primary else textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = TextStyle(lineHeight = 18.sp)
+            )
+            if (shouldShowDate && dateLabel != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = dateLabel,
+                    fontSize = AppTypeGrid.timeSmall,
+                    color = if (usePrimaryAnchor) {
+                        appColors().primary.copy(alpha = TODAY_DATE_TEXT_ALPHA)
+                    } else {
+                        subTextColor
+                    },
+                    fontWeight = appType().bodyWeight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(lineHeight = 13.sp)
+                )
             }
         }
     }

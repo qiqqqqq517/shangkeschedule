@@ -229,7 +229,11 @@ fun TimeSlotManagementScreen(
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().widthIn(max = SettingsPageMaxWidth),
-                    contentPadding = PaddingValues(horizontal = appSpacing().pageHorizontal, vertical = 0.dp),
+                    contentPadding = PaddingValues(
+                        start = appSpacing().pageHorizontal,
+                        end = appSpacing().pageHorizontal,
+                        bottom = appSpacing().contentBottom
+                    ),
                     verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
                 ) {
                     item {

@@ -282,12 +282,7 @@ private fun TodayEventRow(
             modifier = Modifier
                 .weight(1f)
                 .alpha(rememberStatusFadeAlpha(event.done, 0.5f).value)
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.cardBg)
-                .then(
-                    if (style.material == TodayCardMaterial.SOFT) Modifier.softFeatherRim(RoundedCornerShape(12.dp))
-                    else Modifier
-                )
+                .appSurface(shape = appShapes().card, elevation = 6.dp)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Column {
@@ -425,7 +420,7 @@ private fun TodayTodoRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(appShapes().card)
             .clickable { onEdit(todo) },
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -455,12 +450,7 @@ private fun TodayTodoRow(
             modifier = Modifier
                 .weight(1f)
                 .alpha(rememberStatusFadeAlpha(todo.done, 0.5f).value)
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.cardBg)
-                .then(
-                    if (style.material == TodayCardMaterial.SOFT) Modifier.softFeatherRim(RoundedCornerShape(12.dp))
-                    else Modifier
-                )
+                .appSurface(shape = appShapes().card, elevation = 6.dp)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Column {
@@ -550,161 +540,6 @@ internal fun TodayGhostButton(text: String, onClick: () -> Unit) {
             contentDescription = null,
             modifier = Modifier.size(appIconSize().small),
             tint = colors.textPrimary
-        )
-    }
-}
-
-/** 今日页课程详情弹层。 */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun TodayCourseDetailSheet(
-    model: CourseDisplayModel,
-    gridStyle: ScheduleGridStyle,
-    isDark: Boolean,
-    now: LocalTime,
-    onDismiss: () -> Unit,
-    onEdit: () -> Unit,
-    style: TodayCardStyle,
-    isTomorrow: Boolean = false
-) {
-    val colors = appColors()
-    val isFinished = !isTomorrow && todayIsCourseFinished(model, now)
-    val isCurrent = !isTomorrow && !isFinished && todayIsCourseOngoing(model, now)
-    val statusText = stringResource(
-        when {
-            isTomorrow -> style.statusUpcoming
-            isCurrent -> style.statusLive
-            isFinished -> style.statusDone
-            else -> style.statusUpcoming
-        }
-    )
-
-    AppGlassBottomSheet(
-        hazeState = null,
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, bottom = 40.dp)
-        ) {
-            Text(
-                text = statusText,
-                style = TextStyle(
-                    fontFamily = style.titleFont,
-                    fontSize = 12.sp,
-                    fontWeight = appType().titleWeight,
-                    letterSpacing = 0.1.em
-                ),
-                color = colors.textSecondary
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = model.course.name,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 20.sp,
-                    fontWeight = appType().titleWeight
-                ),
-                color = colors.textPrimary
-            )
-            Spacer(modifier = Modifier.height(appSpacing().cardGap))
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(appShapes().chip)
-                    .then(
-                        if (style.material == TodayCardMaterial.SOFT) Modifier.softFeatherRim(appShapes().chip)
-                        else Modifier
-                    )
-            ) {
-                TodayDetailRow(label = stringResource(style.metaTime), value = todayTimeRange(model))
-                HorizontalDivider(thickness = 1.dp, color = colors.divider)
-                if (model.course.position.isNotBlank()) {
-                    TodayDetailRow(label = stringResource(style.metaRoom), value = model.course.position)
-                    HorizontalDivider(thickness = 1.dp, color = colors.divider)
-                }
-                if (model.course.teacher.isNotBlank()) {
-                    TodayDetailRow(label = stringResource(style.metaTeacher), value = model.course.teacher)
-                    HorizontalDivider(thickness = 1.dp, color = colors.divider)
-                }
-                model.course.credit?.takeIf { it.isNotBlank() }?.let { credit ->
-                    TodayDetailRow(label = stringResource(style.metaCredit), value = credit)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(appSpacing().sectionGap))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .clip(appShapes().chip)
-                        .background(colors.inputBg)
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(style.sheetClose),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = 14.sp,
-                            fontWeight = appType().titleWeight
-                        ),
-                        color = colors.textPrimary
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .clip(appShapes().chip)
-                        .background(colors.primary)
-                        .clickable(onClick = onEdit),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(style.sheetEdit),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = 14.sp,
-                            fontWeight = appType().titleWeight
-                        ),
-                        color = colors.textOnPrimary
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TodayDetailRow(label: String, value: String) {
-    val colors = appColors()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.cardBgElevated)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 13.sp,
-                fontWeight = appType().captionWeight
-            ),
-            color = colors.textSecondary
-        )
-        Spacer(modifier = Modifier.weight(1f))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 14.sp,
-                fontWeight = appType().titleWeight
-            ),
-            color = colors.textPrimary,
-            textAlign = TextAlign.End
         )
     }
 }

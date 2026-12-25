@@ -319,6 +319,9 @@ internal fun rememberTodayCardMotion(index: Int, isFinished: Boolean): TodayCard
     )
 }
 
+private const val TIMELINE_BADGE_BG_ALPHA_DARK = 0.20f
+private const val TIMELINE_BADGE_BG_ALPHA_LIGHT = 0.12f
+
 /** 时间轴条目：左时间列 56dp + 圆点连线 + 右侧课程卡。 */
 @Composable
 internal fun TodayTimelineItem(
@@ -338,7 +341,12 @@ internal fun TodayTimelineItem(
         isDark = isDark,
         palette = appCourseBlock().palette
     )
-    val palette = style.palettePlain.copy(dot = courseAccent)
+    val badgeBgAlpha = if (isDark) TIMELINE_BADGE_BG_ALPHA_DARK else TIMELINE_BADGE_BG_ALPHA_LIGHT
+    val palette = style.palettePlain.copy(
+        dot = courseAccent,
+        badgeBg = courseAccent.copy(alpha = badgeBgAlpha),
+        badgeFg = courseAccent
+    )
     val isFinished = todayIsCourseFinished(model, now)
     val isCurrent = !isFinished && todayIsCourseOngoing(model, now)
     val startTime = model.startTime?.takeIf { it.isNotBlank() }

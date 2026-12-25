@@ -75,8 +75,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val GRID_LINE_ALPHA_WALLPAPER = 0.18f
-private const val GRID_LINE_ALPHA_LIGHT = 1.0f
-private const val GRID_LINE_ALPHA_DARK = 0.72f
+private const val GRID_LINE_ALPHA_LIGHT = 0.11f
+private const val GRID_LINE_ALPHA_DARK = 0.13f
 private const val GRID_LINE_STROKE_PX_LIGHT = 1.5f
 private const val GRID_LINE_STROKE_PX_DEFAULT = 1f
 private const val NOW_LINE_FAINT_ALPHA = 0.28f
@@ -134,8 +134,8 @@ fun ScheduleGrid(
         val isDark = LocalIsDarkTheme.current
         val gridLineColor = when {
             style.backgroundImagePath.isNotEmpty() -> pageTextColor.copy(alpha = GRID_LINE_ALPHA_WALLPAPER)
-            isDark -> appColors().divider.copy(alpha = GRID_LINE_ALPHA_DARK)
-            else -> appColors().divider.copy(alpha = GRID_LINE_ALPHA_LIGHT)
+            isDark -> appColors().textPrimary.copy(alpha = GRID_LINE_ALPHA_DARK)
+            else -> appColors().textPrimary.copy(alpha = GRID_LINE_ALPHA_LIGHT)
         }
         val nowLineColor = appColors().primary
         val currentLocalTime by produceState<LocalTime?>(
@@ -175,7 +175,19 @@ fun ScheduleGrid(
         AutoEdgeScrollEffect(state = state, sectionHeightPx = sectionHeightPx)
 
         Column(Modifier.fillMaxSize()) {
-            DayHeader(style, displayDays, viewState.dates, viewState.currentYear, viewState.currentWeek, viewState.todayIndex, gridLineColor, pageTextColor, pageSubTextColor, strokeWidthPx)
+            DayHeader(
+                style = style,
+                displayDays = displayDays,
+                dates = viewState.dates,
+                currentYear = viewState.currentYear,
+                currentWeek = viewState.currentWeek,
+                todayIndex = viewState.todayIndex,
+                lineColor = gridLineColor,
+                textColor = pageTextColor,
+                subTextColor = pageSubTextColor,
+                strokeWidthPx = strokeWidthPx,
+                hasWallpaper = style.backgroundImagePath.isNotEmpty()
+            )
 
             Row(
                 modifier = Modifier
