@@ -74,7 +74,7 @@ jobs:
         # 刻意停在 v7：github-script@v9 起 @actions/github 改为 ESM-only，
         # 脚本内的 require('@actions/github') 会直接抛错（见 v9 release notes「Breaking changes」）。
         # 日后若要升级，须先把下方 script 内的 require 写法改为 ESM import。
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const build_run_id = context.payload.inputs.build_run_id;
@@ -158,7 +158,7 @@ jobs:
           is_prerelease: ${{ needs.prepare_review.outputs.is_prerelease_out }}
 
       - name: 下载指定的 Artifact ZIP 文件
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         id: download_artifact
         with:
           script: |
