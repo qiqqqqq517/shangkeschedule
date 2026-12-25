@@ -228,10 +228,6 @@
     <ID>MagicNumber:NotificationIds.kt:NotificationIds$0x7FFFFFFF</ID>
     <ID>MagicNumber:NotificationIds.kt:NotificationIds$0xFF</ID>
     <ID>MagicNumber:NumberPicker.kt:3</ID>
-    <ID>MagicNumber:ProfileInfoScreen.kt:0xFF3A3F46</ID>
-    <ID>MagicNumber:ProfileInfoScreen.kt:0xFF98A1AC</ID>
-    <ID>MagicNumber:ProfileInfoScreen.kt:0xFF9BA3AE</ID>
-    <ID>MagicNumber:ProfileInfoScreen.kt:0xFFE4E7EB</ID>
     <ID>MagicNumber:QuickDeleteScreen.kt:7</ID>
     <ID>MagicNumber:ReminderEngine.kt:ReminderEngine$3600</ID>
     <ID>MagicNumber:ReminderEngine.kt:ReminderEngine$60</ID>
