@@ -75,25 +75,29 @@ internal suspend fun deliverScannedStudy(
     onFinishToStudy: () -> Unit
 ) {
     val forGrade = studyForGrade.active
-    val payload = decodeScannedStudy(base64Json)
-    val isEmptyPayload = payload == null || (payload.requirements.isEmpty() && payload.courses.isEmpty())
-    val coursesCount = if (isEmptyPayload || payload == null) {
+    val nonEmptyPayload = decodeScannedStudy(base64Json)
+        ?.takeIf { it.requirements.isNotEmpty() || it.courses.isNotEmpty() }
+    val coursesCount = if (nonEmptyPayload == null) {
         null
     } else {
-        runSuspendCatching { viewModel.commitScannedStudy(payload) }
+        runSuspendCatching { viewModel.commitScannedStudy(nonEmptyPayload) }
             .onFailure { AppLog.e("WebViewScreen", "写入扫描学业数据失败", it) }
             .getOrNull()
     }
     when {
-        coursesCount == null || payload == null -> {
+        coursesCount == null || nonEmptyPayload == null -> {
             if (!studyForGrade.finishIfActive()) ToastManager.show(strings.toastStudyNoResult)
         }
         forGrade -> studyForGrade.finishIfActive()
         else -> {
             val message = if (coursesCount == 0) {
-                getString(Res.string.study_import_success, payload.requirements.size)
+                getString(Res.string.study_import_success, nonEmptyPayload.requirements.size)
             } else {
-                getString(Res.string.study_import_success_with_courses, payload.requirements.size, coursesCount)
+                getString(
+                    Res.string.study_import_success_with_courses,
+                    nonEmptyPayload.requirements.size,
+                    coursesCount
+                )
             }
             ToastManager.show(message)
             onChainGradeThenFinish(onFinishToStudy)

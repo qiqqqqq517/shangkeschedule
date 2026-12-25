@@ -106,7 +106,10 @@ internal fun ImportPreviewSection(
                 .fillMaxWidth()
                 .height(200.dp)
         ) {
-            itemsIndexed(model.courses.take(50)) { index, course ->
+            itemsIndexed(
+                model.courses.take(50),
+                key = { index, course -> "${course.name}_${course.day}_${course.startSection}_$index" }
+            ) { index, course ->
                 AppCard(
                     modifier = Modifier
                         .fillMaxWidth()

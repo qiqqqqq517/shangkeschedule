@@ -1,21 +1,8 @@
 package com.shangkeschedule.ui.settings.style
 
-import shangkeschedule.shared.generated.resources.Res
-import shangkeschedule.shared.generated.resources.style_demo_conflict_a
-import shangkeschedule.shared.generated.resources.style_demo_conflict_b
-import shangkeschedule.shared.generated.resources.style_demo_early_morning
-import shangkeschedule.shared.generated.resources.style_demo_late_night_seminar
-import shangkeschedule.shared.generated.resources.style_demo_position
-import shangkeschedule.shared.generated.resources.style_demo_precise_rendering
-import shangkeschedule.shared.generated.resources.style_demo_regular_course
-import shangkeschedule.shared.generated.resources.style_demo_teacher
-import org.jetbrains.compose.resources.getString
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.shangkeschedule.data.db.main.Course
-import com.shangkeschedule.data.db.main.CourseWithWeeks
-import com.shangkeschedule.data.db.main.TimeSlot
 import com.shangkeschedule.data.model.DualColor
 import com.shangkeschedule.data.model.ScheduleGridStyle
 import com.shangkeschedule.data.model.schedule_style.BorderTypeProto
@@ -23,7 +10,7 @@ import com.shangkeschedule.data.model.schedule_style.ScheduleModeProto
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.StyleSettingsRepository
 import com.shangkeschedule.tool.AppLog
-import com.shangkeschedule.ui.schedule.MergedCourseBlock
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.ui.schedule.WeeklyScheduleUiState
 import com.shangkeschedule.ui.schedule.components.ScheduleGridStyleComposed
 import com.shangkeschedule.ui.schedule.components.ScheduleGridStyleComposed.Companion.toComposedStyle
@@ -83,8 +70,8 @@ class StyleSettingsViewModel(
 
                 WeeklyScheduleUiState(
                     style = currentStyle.toComposedStyle(),
-                    currentMergedCourses = createDemoCourses(dummyTableId, is24HourMode),
-                    timeSlots = createDemoTimeSlots(dummyTableId),
+                    currentMergedCourses = createStyleDemoCourses(dummyTableId, is24HourMode),
+                    timeSlots = createStyleDemoTimeSlots(dummyTableId),
                     showWeekends = config?.showWeekends ?: true,
                     totalWeeks = 20,
                     isSemesterSet = true,
@@ -106,7 +93,7 @@ class StyleSettingsViewModel(
      * 优化：直接接收裁切/压缩后的图片字节数组 (ByteArray)，避免在 ViewModel 中处理 UI 层的 ImageBitmap
      */
     fun saveCroppedWallpaper(imageBytes: ByteArray) = viewModelScope.launch(Dispatchers.IO) {
-        try {
+        runSuspendCatching {
             val currentStyle = styleRepository.getStyleOnce()
             val currentPath = currentStyle.backgroundImagePath ?: ""
 
@@ -129,9 +116,7 @@ class StyleSettingsViewModel(
                     fileSystem.delete(oldPath)
                 }
             }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             AppLog.e(TAG, "保存壁纸失败", e)
         }
     }
@@ -141,7 +126,7 @@ class StyleSettingsViewModel(
      * 逻辑：根据数据库记录的路径删除物理文件，然后清空记录。
      */
     fun removeWallpaper() = viewModelScope.launch(Dispatchers.IO) {
-        try {
+        runSuspendCatching {
             val currentStyle = styleRepository.getStyleOnce()
             val pathStr = currentStyle.backgroundImagePath ?: ""
 
@@ -152,9 +137,7 @@ class StyleSettingsViewModel(
                 }
             }
             styleRepository.setBackgroundImagePath("")
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        }.onFailure { e ->
             AppLog.e(TAG, "移除壁纸失败", e)
         }
     }
@@ -177,7 +160,9 @@ class StyleSettingsViewModel(
     }
 
     fun updateCornerRadius(radius: Float) = viewModelScope.launch { styleRepository.setCourseBlockCornerRadius(radius) }
-    fun updateOuterPadding(padding: Float) = viewModelScope.launch { styleRepository.setCourseBlockOuterPadding(padding) }
+    fun updateOuterPadding(padding: Float) = viewModelScope.launch {
+        styleRepository.setCourseBlockOuterPadding(padding)
+    }
 
     /** 更新课程块内部填充 (InnerPadding) */
     fun updateInnerPadding(padding: Float) = viewModelScope.launch {
@@ -306,112 +291,4 @@ class StyleSettingsViewModel(
         val preset = appSettingsRepository.getAppSettingsOnce().themePreset
         styleRepository.setCourseColorMaps(preset.gridStyle.courseColorMaps)
     }
-
-    private suspend fun createDemoCourses(dummyTableId: String, is24HourMode: Boolean): List<MergedCourseBlock> {
-        return if (is24HourMode) {
-            listOf(
-                // 24小时绝对时间模式：全部是自定义时间（自由时间），需要携带具体的时间字符串
-                createBlock(
-                    tableId = dummyTableId, day = 1, start = 0.0f, end = 1.75f, name = getString(Res.string.style_demo_late_night_seminar),
-                    startSection = null, endSection = null,
-                    isCustomTime = true, customStartTime = "00:00", customEndTime = "00:45",
-                    colorInt = 0
-                ),
-                createBlock(
-                    tableId = dummyTableId, day = 2, start = 0.5f, end = 2.0f, name = getString(Res.string.style_demo_early_morning),
-                    startSection = null, endSection = null,
-                    isCustomTime = true, customStartTime = "01:00", customEndTime = "02:00",
-                    colorInt = 1
-                )
-            )
-        } else {
-            listOf(
-                // 传统节次模式 1：标准节次课程（对应第1节到第2节），isCustomTime 为 false，不传时间字符串
-                createBlock(
-                    tableId = dummyTableId, day = 1, start = 0f, end = 2f, name = getString(Res.string.style_demo_regular_course),
-                    startSection = 1, endSection = 2,
-                    isCustomTime = false, customStartTime = null, customEndTime = null,
-                    colorInt = 0
-                ),
-                // 传统节次模式 2：精准自由时间演示（完整呈现在前 2 节可视区内）
-                createBlock(
-                    tableId = dummyTableId, day = 2, start = 0.25f, end = 1.85f, name = getString(Res.string.style_demo_precise_rendering),
-                    startSection = null, endSection = null,
-                    isCustomTime = true, customStartTime = "08:40", customEndTime = "10:10",
-                    colorInt = 1
-                ),
-                // 传统节次模式 3：冲突课程 A（第 1–2 节，完整呈现在前 2 节可视区内）
-                createBlock(
-                    tableId = dummyTableId, day = 3, start = 0f, end = 2f, name = getString(Res.string.style_demo_conflict_a),
-                    startSection = 1, endSection = 2,
-                    isCustomTime = false, customStartTime = null, customEndTime = null,
-                    subColumn = 0f, totalColumns = 2f,
-                    colorInt = 2
-                ),
-                // 传统节次模式 4：冲突课程 B（非当前周降级显示，完整呈现在前 2 节可视区内）
-                createBlock(
-                    tableId = dummyTableId, day = 3, start = 0.5f, end = 2f, name = getString(Res.string.style_demo_conflict_b),
-                    startSection = 1, endSection = 2,
-                    isCustomTime = false, customStartTime = null, customEndTime = null,
-                    subColumn = 1f, totalColumns = 2f,
-                    isNonCurrentWeek = true,
-                    colorInt = 3
-                )
-            )
-        }
-    }
-
-    private suspend fun createBlock(
-        tableId: String,
-        day: Int,
-        start: Float,
-        end: Float,
-        name: String,
-        startSection: Int?,
-        endSection: Int?,
-        isCustomTime: Boolean,
-        customStartTime: String?,
-        customEndTime: String?,
-        subColumn: Float = 0f,
-        totalColumns: Float = 1f,
-        isNonCurrentWeek: Boolean = false,
-        colorInt: Int
-    ): MergedCourseBlock {
-        val course = Course(
-            id = Uuid.random().toString(),
-            courseTableId = tableId,
-            name = name,
-            teacher = getString(Res.string.style_demo_teacher),
-            position = getString(Res.string.style_demo_position),
-            day = day,
-            startSection = startSection,
-            endSection = endSection,
-            isCustomTime = isCustomTime,
-            customStartTime = customStartTime,
-            customEndTime = customEndTime,
-            colorInt = colorInt,
-            remark = ""
-        )
-
-        return MergedCourseBlock(
-            day = day,
-            startSection = start,
-            endSection = end,
-            courses = listOf(CourseWithWeeks(course, emptyList())),
-            needsProportionalRendering = isCustomTime,
-            isVisualDemoted = isNonCurrentWeek,
-            nonActiveRanges = listOf(subColumn to totalColumns)
-        )
-    }
-
-    private fun createDemoTimeSlots(dummyTableId: String): List<TimeSlot> = listOf(
-        TimeSlot(1, "08:20", "09:05", dummyTableId),
-        TimeSlot(2, "09:15", "10:00", dummyTableId),
-        TimeSlot(3, "10:20", "11:05", dummyTableId),
-        TimeSlot(4, "11:15", "12:00", dummyTableId),
-        TimeSlot(5, "14:00", "14:45", dummyTableId),
-        TimeSlot(6, "14:55", "15:40", dummyTableId),
-        TimeSlot(7, "16:00", "16:45", dummyTableId),
-        TimeSlot(8, "16:55", "17:40", dummyTableId)
-    )
 }

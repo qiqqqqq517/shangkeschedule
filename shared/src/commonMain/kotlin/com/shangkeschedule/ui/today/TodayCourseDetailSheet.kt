@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -183,15 +184,15 @@ private fun TodayCourseDetailMetaBlock(
     ) {
         TodayDetailRow(label = stringResource(style.metaTime), value = timeSummary)
         if (model.course.position.isNotBlank()) {
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
             TodayDetailRow(label = stringResource(style.metaRoom), value = model.course.position)
         }
         if (model.course.teacher.isNotBlank()) {
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
             TodayDetailRow(label = stringResource(style.metaTeacher), value = model.course.teacher)
         }
         model.course.credit?.takeIf { it.isNotBlank() }?.let { credit ->
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
             TodayDetailRow(label = stringResource(style.metaCredit), value = credit)
         }
     }
@@ -215,9 +216,10 @@ private fun TodayDetailRow(label: String, value: String) {
             ),
             color = colors.textSecondary
         )
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.width(16.dp))
         Text(
             text = value,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 14.sp,
                 fontWeight = appType().titleWeight

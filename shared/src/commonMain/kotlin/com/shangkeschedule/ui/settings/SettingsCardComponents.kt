@@ -308,7 +308,7 @@ internal fun SettingItem(
                 modifier = Modifier.padding(end = 12.dp)
             )
         }
-        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 14.dp)) {
             Text(title, style = effectiveTitleStyle)
             if (subtitle != null) {
                 Text(

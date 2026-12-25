@@ -148,7 +148,7 @@ fun <T> NativeNumberPicker(
                 .height(itemHeight * visibleItemsCount),
             contentPadding = PaddingValues(vertical = itemHeight * (visibleItemsCount / 2))
         ) {
-            itemsIndexed(values) { index, item ->
+            itemsIndexed(values, key = { index, _ -> "picker_$index" }) { index, item ->
                 val isSelected = index == centerIndex
                 val distance = abs(index - currentScrollPosition)
 

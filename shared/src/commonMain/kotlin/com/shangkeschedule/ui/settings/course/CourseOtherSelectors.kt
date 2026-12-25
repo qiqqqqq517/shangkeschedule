@@ -320,7 +320,7 @@ fun ColorPickerBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                itemsIndexed(colorMaps) { index, dualColor ->
+                itemsIndexed(colorMaps, key = { index, _ -> "color_$index" }) { index, dualColor ->
                     val color = if (isDark) dualColor.dark else dualColor.light
                     val isSelected = tempSelectedIndex == index
 

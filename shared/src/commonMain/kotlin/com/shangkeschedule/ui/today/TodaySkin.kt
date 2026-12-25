@@ -95,7 +95,6 @@ internal class TodayCardStyle(
     val accent800: Color,
     val nextCardDark: TodayTimelinePalette,
     val material: TodayCardMaterial,
-    val semanticEventColors: Boolean,
     val timelineCardHeroShape: Boolean,
     val titleFont: FontFamily,
     val sectionLabelFont: FontFamily,
@@ -136,7 +135,6 @@ internal interface TodaySkin {
 @Composable
 private fun buildTodayCardStyle(
     material: TodayCardMaterial,
-    semanticEventColors: Boolean,
     timelineCardHeroShape: Boolean,
     styleFont: FontFamily
 ): TodayCardStyle {
@@ -155,7 +153,6 @@ private fun buildTodayCardStyle(
             accent800 = colors.textPrimary,
             nextCardDark = nextCardDark,
             material = material,
-            semanticEventColors = semanticEventColors,
             timelineCardHeroShape = timelineCardHeroShape,
             titleFont = styleFont,
             sectionLabelFont = styleFont,
@@ -184,7 +181,6 @@ internal object InkTodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle = buildTodayCardStyle(
         material = TodayCardMaterial.PAPER,
-        semanticEventColors = false,
         timelineCardHeroShape = false,
         styleFont = inkReadingSerif()
     )
@@ -195,7 +191,6 @@ internal object MistTodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle = buildTodayCardStyle(
         material = TodayCardMaterial.SOFT,
-        semanticEventColors = true,
         timelineCardHeroShape = true,
         styleFont = glacierUiSans()
     )
@@ -206,7 +201,6 @@ internal object GlacierTodaySkin : TodaySkin {
     @Composable
     override fun cardStyle(): TodayCardStyle = buildTodayCardStyle(
         material = TodayCardMaterial.GLASS,
-        semanticEventColors = false,
         timelineCardHeroShape = true,
         styleFont = glacierUiSans()
     )

@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import com.shangkeschedule.ui.components.ToastManager
 import com.shangkeschedule.ui.theme.SettingsPageMaxWidth
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.stringResource
@@ -108,13 +110,14 @@ fun TimeSlotManagementScreen(
     }
     var localDefaultClassDuration by remember { mutableIntStateOf(uiState.defaultClassDuration) }
     var localDefaultBreakDuration by remember { mutableIntStateOf(uiState.defaultBreakDuration) }
-
     var showExitConfirmDialog by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showCreateSchemeDialog by remember { mutableStateOf(false) }
     var showSchemeDatesDialog by remember { mutableStateOf(false) }
     var pendingDeleteSchemeId by remember { mutableStateOf<String?>(null) }
     var editingSchemeForDates by remember { mutableStateOf<String?>(null) }
+    var showEditBottomSheet by remember { mutableStateOf(false) }
+    var editingTimeSlot by remember { mutableStateOf<TimeSlot?>(null) }
 
     val titleTimeSlotManagement = stringResource(Res.string.title_time_slot_management)
     val a11yBack = stringResource(Res.string.a11y_back)
@@ -122,14 +125,7 @@ fun TimeSlotManagementScreen(
     val a11ySaveAllSettings = stringResource(Res.string.a11y_save_all_settings)
     val toastSettingsSaved = stringResource(Res.string.toast_settings_saved)
     val savingText = stringResource(Res.string.toast_save_in_progress)
-    val saveFailedText = stringResource(Res.string.toast_save_failed)
     val pendingText = stringResource(Res.string.toast_saved_with_pending_changes)
-    val toastSlotRemovedUnsaved = stringResource(Res.string.toast_slot_removed_unsaved)
-    val textNoTimeSlotsHint = stringResource(Res.string.text_no_time_slots_hint)
-    val toastSlotModifiedUnsaved = stringResource(Res.string.toast_slot_modified_unsaved)
-    val toastSlotAddedUnsaved = stringResource(Res.string.toast_slot_added_unsaved)
-    val toastSchemeNameEmpty = stringResource(Res.string.toast_scheme_name_empty)
-    val toastSchemeNameDuplicate = stringResource(Res.string.toast_scheme_name_duplicate)
 
     LaunchedEffect(uiState.isDataLoaded, uiState.currentSchemeId) {
         if (uiState.isDataLoaded) {
@@ -141,7 +137,10 @@ fun TimeSlotManagementScreen(
     }
 
     fun requestAction(action: () -> Unit) {
-        if (timeSlotViewModel.isSaving.value) { ToastManager.show(savingText); return }
+        if (timeSlotViewModel.isSaving.value) {
+            ToastManager.show(savingText)
+            return
+        }
         val hasChanged = timeSlotViewModel.hasUnsavedChanges(
             currentTimeSlots = localTimeSlots.toList(),
             currentClassDuration = localDefaultClassDuration,
@@ -165,15 +164,21 @@ fun TimeSlotManagementScreen(
             classDuration = submittedClass,
             breakDuration = submittedBreak,
             onSaved = { saved ->
-                if (localTimeSlots.toList().sortedBy { it.number } == submitted &&
-                    localDefaultClassDuration == submittedClass && localDefaultBreakDuration == submittedBreak
+                if (
+                    localTimeSlots.toList().sortedBy { it.number } == submitted &&
+                    localDefaultClassDuration == submittedClass &&
+                    localDefaultBreakDuration == submittedBreak
                 ) {
                     localTimeSlots.clear()
                     localTimeSlots.addAll(saved)
                 }
             },
             onSuccess = {
-                val clean = !timeSlotViewModel.hasUnsavedChanges(localTimeSlots.toList(), localDefaultClassDuration, localDefaultBreakDuration)
+                val clean = !timeSlotViewModel.hasUnsavedChanges(
+                    localTimeSlots.toList(),
+                    localDefaultClassDuration,
+                    localDefaultBreakDuration
+                )
                 ToastManager.show(if (clean) toastSettingsSaved else pendingText)
                 if (clean) {
                     showExitConfirmDialog = false
@@ -192,10 +197,7 @@ fun TimeSlotManagementScreen(
         onBackCompleted = { handleBackPress() }
     )
 
-    var showEditBottomSheet by remember { mutableStateOf(false) }
-    var editingTimeSlot by remember { mutableStateOf<TimeSlot?>(null) }
     val hazeState = rememberHazeState()
-
     Box(modifier = Modifier.fillMaxSize().hazeSource(hazeState)) {
         Scaffold(
             topBar = {
@@ -223,284 +225,453 @@ fun TimeSlotManagementScreen(
                 )
             }
         ) { paddingValues ->
-            Box(
+            TimeSlotManagementContent(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().widthIn(max = SettingsPageMaxWidth),
-                    contentPadding = PaddingValues(
-                        start = appSpacing().pageHorizontal,
-                        end = appSpacing().pageHorizontal,
-                        bottom = appSpacing().contentBottom
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
-                ) {
-                    item {
-                        Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
-                        SchemeSelector(
-                            currentSchemeId = uiState.currentSchemeId,
-                            schemeIds = uiState.schemeIds,
-                            schemeMetas = uiState.schemeMetas,
-                            onSwitch = { schemeId ->
-                                if (schemeId != uiState.currentSchemeId) requestAction {
-                                    timeSlotViewModel.onSwitchScheme(schemeId, onError = { ToastManager.show(it) })
-                                }
-                            },
-                            onCreate = { requestAction { showCreateSchemeDialog = true } },
-                            onDelete = { schemeId ->
-                                if (schemeId == uiState.currentSchemeId) requestAction { pendingDeleteSchemeId = schemeId }
-                                else pendingDeleteSchemeId = schemeId
-                            },
-                            onEditDates = { schemeId ->
-                                editingSchemeForDates = schemeId
-                                showSchemeDatesDialog = true
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(appSpacing().cardGap))
-                        AutoSwitchToggle(
-                            enabled = uiState.autoSwitchScheme,
-                            onToggle = { timeSlotViewModel.onToggleAutoSwitch(it, onError = { message -> ToastManager.show(message) }) }
-                        )
-                        Spacer(modifier = Modifier.height(appSpacing().cardGap))
-                        DefaultDurationSettings(
-                            defaultClassDuration = localDefaultClassDuration,
-                            onClassDurationChange = { newValue -> localDefaultClassDuration = newValue },
-                            defaultBreakDuration = localDefaultBreakDuration,
-                            onBreakDurationChange = { newValue -> localDefaultBreakDuration = newValue }
-                        )
-                        if (isSaving || timeSlotViewModel.hasUnsavedChanges(localTimeSlots.toList(), localDefaultClassDuration, localDefaultBreakDuration)) {
-                            Text(
-                                text = if (isSaving) savingText else stringResource(Res.string.timeslot_pending_changes),
-                                color = appColors().textSecondary,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(top = appSpacing().cardGap),
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(appSpacing().cardGap))
-                        if (localTimeSlots.isEmpty()) {
-                            AppEmptyState(hint = textNoTimeSlotsHint)
-                        } else {
-                            AppSectionHeader(stringResource(Res.string.title_time_slot_list))
-                        }
-
-                        val editingSchemeName = uiState.schemeMetas.firstOrNull { it.schemeId == uiState.currentSchemeId }?.schemeId
-                        val effectiveSchemeName = uiState.effectiveSchemeId
-                        if (effectiveSchemeName != null && editingSchemeName != null && effectiveSchemeName != editingSchemeName) {
-                            Text(
-                                text = stringResource(
-                                    Res.string.timeslot_editing_vs_active_hint,
-                                    editingSchemeName,
-                                    effectiveSchemeName
-                                ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().sectionTitleGap / 2)
-                            )
-                        }
+                uiState = uiState,
+                isSaving = isSaving,
+                savingText = savingText,
+                localTimeSlots = localTimeSlots,
+                localDefaultClassDuration = localDefaultClassDuration,
+                localDefaultBreakDuration = localDefaultBreakDuration,
+                timeSlotViewModel = timeSlotViewModel,
+                onClassDurationChange = { localDefaultClassDuration = it },
+                onBreakDurationChange = { localDefaultBreakDuration = it },
+                onRequestAction = ::requestAction,
+                onRequestCreateScheme = { requestAction { showCreateSchemeDialog = true } },
+                onRequestDeleteScheme = { schemeId ->
+                    if (schemeId == uiState.currentSchemeId) {
+                        requestAction { pendingDeleteSchemeId = schemeId }
+                    } else {
+                        pendingDeleteSchemeId = schemeId
                     }
-
-                    itemsIndexed(localTimeSlots, key = { _, slot -> "slot_${slot.number}" }) { _, timeSlot ->
-                        TimeSlotItem(
-                            timeSlot = timeSlot,
-                            onEditClick = {
-                                editingTimeSlot = timeSlot
-                                showEditBottomSheet = true
-                            },
-                            onDeleteClick = {
-                                localTimeSlots.removeAll { it.number == timeSlot.number }
-                                val remainingSlots = localTimeSlots.sortedBy { it.number }
-                                localTimeSlots.clear()
-                                localTimeSlots.addAll(remainingSlots)
-                                ToastManager.show(toastSlotRemovedUnsaved)
-                            }
-                        )
-                    }
-
-                    item {
-                        val toastRestoredDefault = stringResource(Res.string.toast_restored_default)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        RestoreDefaultButton(
-                            onClick = {
-                                localTimeSlots.clear()
-                                localTimeSlots.addAll(
-                                    DEFAULT_TIME_SLOTS.map {
-                                        TimeSlot(
-                                            number = it.number,
-                                            startTime = it.startTime,
-                                            endTime = it.endTime,
-                                            courseTableId = ""
-                                        )
-                                    }
-                                )
-                                ToastManager.show(toastRestoredDefault)
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(appSpacing().sectionGap))
-                    }
+                },
+                onEditSchemeDates = { schemeId ->
+                    editingSchemeForDates = schemeId
+                    showSchemeDatesDialog = true
+                },
+                onEditSlot = { slot ->
+                    editingTimeSlot = slot
+                    showEditBottomSheet = true
                 }
-            }
+            )
 
             if (showEditBottomSheet) {
-                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                val isEditing = editingTimeSlot != null
-                val (initialStart, initialEnd) = calculateInitialTimes(
-                    isEditing,
-                    editingTimeSlot,
-                    localTimeSlots,
-                    localDefaultBreakDuration,
-                    localDefaultClassDuration
-                )
-
-                AppGlassBottomSheet(
+                TimeSlotEditBottomSheetHost(
                     hazeState = hazeState,
-                    onDismissRequest = {
+                    currentSchemeId = uiState.currentSchemeId,
+                    editingTimeSlot = editingTimeSlot,
+                    localTimeSlots = localTimeSlots,
+                    localDefaultClassDuration = localDefaultClassDuration,
+                    localDefaultBreakDuration = localDefaultBreakDuration,
+                    onDismiss = {
                         showEditBottomSheet = false
                         editingTimeSlot = null
-                    },
-                    sheetState = sheetState
-                ) {
-                    TimeSlotEditContent(
-                        existingTimeSlots = localTimeSlots.toList(),
-                        initialNumber = editingTimeSlot?.number ?: (localTimeSlots.maxOfOrNull { it.number }?.plus(1) ?: 1),
-                        initialStartTime = initialStart,
-                        initialEndTime = initialEnd,
-                        initialAlias = editingTimeSlot?.alias,
-                        isEditing = isEditing,
-                        onDismiss = {
-                            showEditBottomSheet = false
-                            editingTimeSlot = null
-                        },
-                        onConfirm = { number, startTime, endTime, alias ->
-                            val newOrUpdatedSlot = editingTimeSlot?.copy(
-                                number = number, startTime = startTime, endTime = endTime, alias = alias,
-                            ) ?: TimeSlot(number, startTime, endTime, courseTableId = "", alias = alias, schemeId = uiState.currentSchemeId)
+                    }
+                )
+            }
 
-                            val updatedList = localTimeSlots.toMutableList()
-                            if (isEditing) {
-                                val targetIdx = updatedList.indexOfFirst { it.number == number }
-                                if (targetIdx != -1) {
-                                    updatedList[targetIdx] = newOrUpdatedSlot
-
-                                    // 结束时间有变化时，后方节次整体顺延至 23:59 为止。
-                                    val originalEnd = editingTimeSlot?.endTime
-                                    if (originalEnd != endTime) {
-                                        val breakMin = localDefaultBreakDuration.coerceAtLeast(0)
-                                        val classMin = localDefaultClassDuration.coerceAtLeast(1)
-                                        var lastEnd = parseLocalTimeSafely(endTime)
-                                        for (i in targetIdx + 1 until updatedList.size) {
-                                            val newStart = plusMinutesClamped(lastEnd, breakMin)
-                                            val newEnd = plusMinutesClamped(newStart, classMin)
-                                            updatedList[i] = updatedList[i].copy(
-                                                startTime = formatTime(newStart),
-                                                endTime = formatTime(newEnd)
-                                            )
-                                            lastEnd = newEnd
-                                        }
-                                    }
-
-                                    ToastManager.show(toastSlotModifiedUnsaved)
-                                }
-                            } else {
-                                updatedList.add(newOrUpdatedSlot)
-                                ToastManager.show(toastSlotAddedUnsaved)
-                            }
-
-                            localTimeSlots.clear()
-                            localTimeSlots.addAll(updatedList.sortedBy { it.number })
-                            showEditBottomSheet = false
-                            editingTimeSlot = null
-                        }
-                    )
+            TimeSlotManagementDialogs(
+                uiState = uiState,
+                isSaving = isSaving,
+                localTimeSlots = localTimeSlots,
+                timeSlotViewModel = timeSlotViewModel,
+                showExitConfirmDialog = showExitConfirmDialog,
+                onSaveAndContinue = { saveDraft(pendingAction) },
+                onDismissExitDialog = {
+                    if (!timeSlotViewModel.isSaving.value) {
+                        showExitConfirmDialog = false
+                        pendingAction = null
+                    }
+                },
+                onDiscardAndContinue = {
+                    if (!timeSlotViewModel.isSaving.value) {
+                        val action = pendingAction
+                        pendingAction = null
+                        showExitConfirmDialog = false
+                        action?.invoke()
+                    }
+                },
+                pendingDeleteSchemeId = pendingDeleteSchemeId,
+                onClearPendingDeleteScheme = { pendingDeleteSchemeId = null },
+                showCreateSchemeDialog = showCreateSchemeDialog,
+                onDismissCreateScheme = { showCreateSchemeDialog = false },
+                showSchemeDatesDialog = showSchemeDatesDialog,
+                editingSchemeForDates = editingSchemeForDates,
+                onDismissSchemeDates = {
+                    showSchemeDatesDialog = false
+                    editingSchemeForDates = null
                 }
-            }
+            )
+        }
+    }
+}
 
-            if (showExitConfirmDialog) {
-                AppAlertDialog(
-                    onDismissRequest = { if (!timeSlotViewModel.isSaving.value) { showExitConfirmDialog = false; pendingAction = null } },
-                    title = { Text(text = stringResource(Res.string.common_dialog_title_abandon_changes)) },
-                    text = { Text(text = stringResource(Res.string.dialog_unsaved_before_action)) },
-                    confirmButton = {
-                        Column {
-                            AppDialogActions(
-                                confirmText = stringResource(Res.string.action_save_and_continue),
-                                onConfirm = { saveDraft(pendingAction) },
-                                confirmEnabled = !isSaving && localTimeSlots.isNotEmpty(),
-                                dismissText = stringResource(Res.string.common_action_continue_editing),
-                                onDismiss = { if (!timeSlotViewModel.isSaving.value) { showExitConfirmDialog = false; pendingAction = null } },
-                            )
-                            TextButton(enabled = !isSaving, onClick = {
-                                if (timeSlotViewModel.isSaving.value) return@TextButton
-                                val action = pendingAction
-                                pendingAction = null
-                                showExitConfirmDialog = false
-                                action?.invoke()
-                            }, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(Res.string.action_discard_changes), color = appColors().danger)
-                            }
-                        }
-                    },
-                    dismissButton = {}
+@Composable
+private fun TimeSlotManagementContent(
+    modifier: Modifier,
+    uiState: TimeSlotUiState,
+    isSaving: Boolean,
+    savingText: String,
+    localTimeSlots: SnapshotStateList<TimeSlot>,
+    localDefaultClassDuration: Int,
+    localDefaultBreakDuration: Int,
+    timeSlotViewModel: TimeSlotViewModel,
+    onClassDurationChange: (Int) -> Unit,
+    onBreakDurationChange: (Int) -> Unit,
+    onRequestAction: (() -> Unit) -> Unit,
+    onRequestCreateScheme: () -> Unit,
+    onRequestDeleteScheme: (String) -> Unit,
+    onEditSchemeDates: (String) -> Unit,
+    onEditSlot: (TimeSlot) -> Unit
+) {
+    val toastSlotRemovedUnsaved = stringResource(Res.string.toast_slot_removed_unsaved)
+    val textNoTimeSlotsHint = stringResource(Res.string.text_no_time_slots_hint)
+    val pendingChangesLabel = stringResource(Res.string.timeslot_pending_changes)
+    val hasUnsaved = timeSlotViewModel.hasUnsavedChanges(
+        localTimeSlots.toList(),
+        localDefaultClassDuration,
+        localDefaultBreakDuration
+    )
+
+    Box(modifier = modifier, contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().widthIn(max = SettingsPageMaxWidth),
+            contentPadding = PaddingValues(
+                start = appSpacing().pageHorizontal,
+                end = appSpacing().pageHorizontal,
+                bottom = appSpacing().contentBottom
+            ),
+            verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
+        ) {
+            item {
+                TimeSlotSettingsHeader(
+                    uiState = uiState,
+                    isSaving = isSaving,
+                    hasUnsaved = hasUnsaved,
+                    isListEmpty = localTimeSlots.isEmpty(),
+                    savingText = savingText,
+                    pendingChangesLabel = pendingChangesLabel,
+                    textNoTimeSlotsHint = textNoTimeSlotsHint,
+                    localDefaultClassDuration = localDefaultClassDuration,
+                    localDefaultBreakDuration = localDefaultBreakDuration,
+                    timeSlotViewModel = timeSlotViewModel,
+                    onClassDurationChange = onClassDurationChange,
+                    onBreakDurationChange = onBreakDurationChange,
+                    onRequestAction = onRequestAction,
+                    onRequestCreateScheme = onRequestCreateScheme,
+                    onRequestDeleteScheme = onRequestDeleteScheme,
+                    onEditSchemeDates = onEditSchemeDates
                 )
             }
 
-            if (pendingDeleteSchemeId != null) {
-                AppDangerDialog(
-                    onDismissRequest = { pendingDeleteSchemeId = null },
-                    title = stringResource(Res.string.dialog_title_confirm_delete_course),
-                    text = stringResource(
-                        Res.string.dialog_text_confirm_delete_scheme,
-                        pendingDeleteSchemeId ?: ""
-                    ),
-                    confirmText = stringResource(Res.string.confirm_delete),
-                    onConfirm = {
-                        val schemeId = pendingDeleteSchemeId
-                        pendingDeleteSchemeId = null
-                        if (schemeId != null) timeSlotViewModel.onDeleteScheme(schemeId, onError = { ToastManager.show(it) })
+            itemsIndexed(localTimeSlots, key = { _, slot -> "slot_${slot.number}" }) { _, timeSlot ->
+                TimeSlotItem(
+                    timeSlot = timeSlot,
+                    onEditClick = { onEditSlot(timeSlot) },
+                    onDeleteClick = {
+                        localTimeSlots.removeAll { it.number == timeSlot.number }
+                        val remainingSlots = localTimeSlots.sortedBy { it.number }
+                        localTimeSlots.clear()
+                        localTimeSlots.addAll(remainingSlots)
+                        ToastManager.show(toastSlotRemovedUnsaved)
                     }
                 )
             }
 
-            if (showCreateSchemeDialog) {
-                CreateSchemeDialog(
-                    onDismiss = { showCreateSchemeDialog = false },
-                    onCreate = { name ->
-                        timeSlotViewModel.onCreateScheme(
-                            name = name,
-                            onSuccess = { showCreateSchemeDialog = false },
-                            onError = { code ->
-                                when (code) {
-                                    "empty" -> ToastManager.show(toastSchemeNameEmpty)
-                                    "duplicate" -> ToastManager.show(toastSchemeNameDuplicate)
-                                    else -> ToastManager.show(saveFailedText)
-                                }
+            item {
+                val toastRestoredDefault = stringResource(Res.string.toast_restored_default)
+                Spacer(modifier = Modifier.height(12.dp))
+                RestoreDefaultButton(
+                    onClick = {
+                        localTimeSlots.clear()
+                        localTimeSlots.addAll(
+                            DEFAULT_TIME_SLOTS.map {
+                                TimeSlot(
+                                    number = it.number,
+                                    startTime = it.startTime,
+                                    endTime = it.endTime,
+                                    courseTableId = ""
+                                )
                             }
                         )
+                        ToastManager.show(toastRestoredDefault)
                     }
                 )
-            }
-
-            val editingSchemeId = editingSchemeForDates
-            if (showSchemeDatesDialog && editingSchemeId != null) {
-                val currentMeta = uiState.schemeMetas.firstOrNull { it.schemeId == editingSchemeId }
-                SchemeDateRangeDialog(
-                    schemeId = editingSchemeId,
-                    currentMeta = currentMeta,
-                    onDismiss = {
-                        showSchemeDatesDialog = false
-                        editingSchemeForDates = null
-                    },
-                    onConfirm = { startMonthDay, endMonthDay ->
-                        timeSlotViewModel.onSaveSchemeDates(
-                            editingSchemeId, startMonthDay, endMonthDay,
-                            onSuccess = { showSchemeDatesDialog = false; editingSchemeForDates = null },
-                            onError = { ToastManager.show(it) },
-                        )
-                    }
-                )
+                Spacer(modifier = Modifier.height(appSpacing().sectionGap))
             }
         }
+    }
+}
+
+@Composable
+private fun TimeSlotSettingsHeader(
+    uiState: TimeSlotUiState,
+    isSaving: Boolean,
+    hasUnsaved: Boolean,
+    isListEmpty: Boolean,
+    savingText: String,
+    pendingChangesLabel: String,
+    textNoTimeSlotsHint: String,
+    localDefaultClassDuration: Int,
+    localDefaultBreakDuration: Int,
+    timeSlotViewModel: TimeSlotViewModel,
+    onClassDurationChange: (Int) -> Unit,
+    onBreakDurationChange: (Int) -> Unit,
+    onRequestAction: (() -> Unit) -> Unit,
+    onRequestCreateScheme: () -> Unit,
+    onRequestDeleteScheme: (String) -> Unit,
+    onEditSchemeDates: (String) -> Unit
+) {
+    Spacer(modifier = Modifier.height(appSpacing().sectionTitleGap))
+    SchemeSelector(
+        currentSchemeId = uiState.currentSchemeId,
+        schemeIds = uiState.schemeIds,
+        schemeMetas = uiState.schemeMetas,
+        onSwitch = { schemeId ->
+            if (schemeId != uiState.currentSchemeId) {
+                onRequestAction {
+                    timeSlotViewModel.onSwitchScheme(schemeId, onError = { ToastManager.show(it) })
+                }
+            }
+        },
+        onCreate = onRequestCreateScheme,
+        onDelete = onRequestDeleteScheme,
+        onEditDates = onEditSchemeDates
+    )
+    Spacer(modifier = Modifier.height(appSpacing().cardGap))
+    AutoSwitchToggle(
+        enabled = uiState.autoSwitchScheme,
+        onToggle = { enabled ->
+            timeSlotViewModel.onToggleAutoSwitch(enabled) { message -> ToastManager.show(message) }
+        }
+    )
+    Spacer(modifier = Modifier.height(appSpacing().cardGap))
+    DefaultDurationSettings(
+        defaultClassDuration = localDefaultClassDuration,
+        onClassDurationChange = onClassDurationChange,
+        defaultBreakDuration = localDefaultBreakDuration,
+        onBreakDurationChange = onBreakDurationChange
+    )
+    if (isSaving || hasUnsaved) {
+        Text(
+            text = if (isSaving) savingText else pendingChangesLabel,
+            color = appColors().textSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = appSpacing().cardGap),
+        )
+    }
+    Spacer(modifier = Modifier.height(appSpacing().cardGap))
+    if (isListEmpty) {
+        AppEmptyState(hint = textNoTimeSlotsHint)
+    } else {
+        AppSectionHeader(stringResource(Res.string.title_time_slot_list))
+    }
+    val editingSchemeName = uiState.schemeMetas
+        .firstOrNull { it.schemeId == uiState.currentSchemeId }
+        ?.schemeId
+    val effectiveSchemeName = uiState.effectiveSchemeId
+    if (effectiveSchemeName != null && editingSchemeName != null &&
+        effectiveSchemeName != editingSchemeName
+    ) {
+        Text(
+            text = stringResource(
+                Res.string.timeslot_editing_vs_active_hint,
+                editingSchemeName,
+                effectiveSchemeName
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = appSpacing().pageHorizontal,
+                    vertical = appSpacing().sectionTitleGap / 2
+                )
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeSlotEditBottomSheetHost(
+    hazeState: HazeState,
+    currentSchemeId: String,
+    editingTimeSlot: TimeSlot?,
+    localTimeSlots: SnapshotStateList<TimeSlot>,
+    localDefaultClassDuration: Int,
+    localDefaultBreakDuration: Int,
+    onDismiss: () -> Unit
+) {
+    val toastSlotModifiedUnsaved = stringResource(Res.string.toast_slot_modified_unsaved)
+    val toastSlotAddedUnsaved = stringResource(Res.string.toast_slot_added_unsaved)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isEditing = editingTimeSlot != null
+    val (initialStart, initialEnd) = calculateInitialTimes(
+        isEditing,
+        editingTimeSlot,
+        localTimeSlots,
+        localDefaultBreakDuration,
+        localDefaultClassDuration
+    )
+    val nextNumber = (localTimeSlots.maxOfOrNull { it.number } ?: 0) + 1
+
+    AppGlassBottomSheet(
+        hazeState = hazeState,
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        TimeSlotEditContent(
+            existingTimeSlots = localTimeSlots.toList(),
+            initialNumber = editingTimeSlot?.number ?: nextNumber,
+            initialStartTime = initialStart,
+            initialEndTime = initialEnd,
+            initialAlias = editingTimeSlot?.alias,
+            isEditing = isEditing,
+            onDismiss = onDismiss,
+            onConfirm = { number, startTime, endTime, alias ->
+                val newOrUpdatedSlot = editingTimeSlot?.copy(
+                    number = number,
+                    startTime = startTime,
+                    endTime = endTime,
+                    alias = alias,
+                ) ?: TimeSlot(
+                    number = number,
+                    startTime = startTime,
+                    endTime = endTime,
+                    courseTableId = "",
+                    alias = alias,
+                    schemeId = currentSchemeId
+                )
+                val updatedList = localTimeSlots.toMutableList()
+                if (isEditing) {
+                    val targetIdx = updatedList.indexOfFirst { it.number == number }
+                    if (targetIdx != -1) {
+                        updatedList[targetIdx] = newOrUpdatedSlot
+                        // 结束时间有变化时，后方节次整体顺延至 23:59 为止。
+                        if (editingTimeSlot.endTime != endTime) {
+                            val breakMin = localDefaultBreakDuration.coerceAtLeast(0)
+                            val classMin = localDefaultClassDuration.coerceAtLeast(1)
+                            var lastEnd = parseLocalTimeSafely(endTime)
+                            for (i in targetIdx + 1 until updatedList.size) {
+                                val newStart = plusMinutesClamped(lastEnd, breakMin)
+                                val newEnd = plusMinutesClamped(newStart, classMin)
+                                updatedList[i] = updatedList[i].copy(
+                                    startTime = formatTime(newStart),
+                                    endTime = formatTime(newEnd)
+                                )
+                                lastEnd = newEnd
+                            }
+                        }
+                        ToastManager.show(toastSlotModifiedUnsaved)
+                    }
+                } else {
+                    updatedList.add(newOrUpdatedSlot)
+                    ToastManager.show(toastSlotAddedUnsaved)
+                }
+                localTimeSlots.clear()
+                localTimeSlots.addAll(updatedList.sortedBy { it.number })
+                onDismiss()
+            }
+        )
+    }
+}
+
+@Composable
+private fun TimeSlotManagementDialogs(
+    uiState: TimeSlotUiState,
+    isSaving: Boolean,
+    localTimeSlots: SnapshotStateList<TimeSlot>,
+    timeSlotViewModel: TimeSlotViewModel,
+    showExitConfirmDialog: Boolean,
+    onSaveAndContinue: () -> Unit,
+    onDismissExitDialog: () -> Unit,
+    onDiscardAndContinue: () -> Unit,
+    pendingDeleteSchemeId: String?,
+    onClearPendingDeleteScheme: () -> Unit,
+    showCreateSchemeDialog: Boolean,
+    onDismissCreateScheme: () -> Unit,
+    showSchemeDatesDialog: Boolean,
+    editingSchemeForDates: String?,
+    onDismissSchemeDates: () -> Unit
+) {
+    val saveFailedText = stringResource(Res.string.toast_save_failed)
+    val toastSchemeNameEmpty = stringResource(Res.string.toast_scheme_name_empty)
+    val toastSchemeNameDuplicate = stringResource(Res.string.toast_scheme_name_duplicate)
+
+    if (showExitConfirmDialog) {
+        AppAlertDialog(
+            onDismissRequest = onDismissExitDialog,
+            title = { Text(text = stringResource(Res.string.common_dialog_title_abandon_changes)) },
+            text = { Text(text = stringResource(Res.string.dialog_unsaved_before_action)) },
+            confirmButton = {
+                Column {
+                    AppDialogActions(
+                        confirmText = stringResource(Res.string.action_save_and_continue),
+                        onConfirm = onSaveAndContinue,
+                        confirmEnabled = !isSaving && localTimeSlots.isNotEmpty(),
+                        dismissText = stringResource(Res.string.common_action_continue_editing),
+                        onDismiss = onDismissExitDialog,
+                    )
+                    TextButton(
+                        enabled = !isSaving,
+                        onClick = onDiscardAndContinue,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(Res.string.action_discard_changes), color = appColors().danger)
+                    }
+                }
+            },
+            dismissButton = {}
+        )
+    }
+
+    if (pendingDeleteSchemeId != null) {
+        AppDangerDialog(
+            onDismissRequest = onClearPendingDeleteScheme,
+            title = stringResource(Res.string.dialog_title_confirm_delete_course),
+            text = stringResource(Res.string.dialog_text_confirm_delete_scheme, pendingDeleteSchemeId),
+            confirmText = stringResource(Res.string.confirm_delete),
+            onConfirm = {
+                onClearPendingDeleteScheme()
+                timeSlotViewModel.onDeleteScheme(pendingDeleteSchemeId) { ToastManager.show(it) }
+            }
+        )
+    }
+
+    if (showCreateSchemeDialog) {
+        CreateSchemeDialog(
+            onDismiss = onDismissCreateScheme,
+            onCreate = { name ->
+                timeSlotViewModel.onCreateScheme(
+                    name = name,
+                    onSuccess = onDismissCreateScheme,
+                    onError = { code ->
+                        when (code) {
+                            "empty" -> ToastManager.show(toastSchemeNameEmpty)
+                            "duplicate" -> ToastManager.show(toastSchemeNameDuplicate)
+                            else -> ToastManager.show(saveFailedText)
+                        }
+                    }
+                )
+            }
+        )
+    }
+
+    if (showSchemeDatesDialog && editingSchemeForDates != null) {
+        val currentMeta = uiState.schemeMetas.firstOrNull { it.schemeId == editingSchemeForDates }
+        SchemeDateRangeDialog(
+            schemeId = editingSchemeForDates,
+            currentMeta = currentMeta,
+            onDismiss = onDismissSchemeDates,
+            onConfirm = { startMonthDay, endMonthDay ->
+                timeSlotViewModel.onSaveSchemeDates(
+                    editingSchemeForDates,
+                    startMonthDay,
+                    endMonthDay,
+                    onSuccess = onDismissSchemeDates,
+                    onError = { ToastManager.show(it) },
+                )
+            }
+        )
     }
 }

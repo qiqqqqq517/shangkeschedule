@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -92,9 +93,10 @@ internal fun DetailRow(label: String, value: String) {
             ),
             color = colors.textSecondary
         )
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.width(16.dp))
         Text(
             text = value,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 14.sp,
                 fontWeight = appType().titleWeight
@@ -204,8 +206,13 @@ internal fun DetailActionRow(
             ),
             color = colors.textSecondary
         )
-        Spacer(modifier = Modifier.weight(1f))
-        value()
+        Spacer(modifier = Modifier.width(12.dp))
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            value()
+        }
         Spacer(modifier = Modifier.size(6.dp))
         Icon(
             imageVector = vectorResource(Res.drawable.chevron_right_24px),
@@ -229,9 +236,9 @@ internal fun DetailSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .heightIn(min = 48.dp)
             .background(colors.cardBgElevated)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

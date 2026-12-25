@@ -57,6 +57,7 @@ import com.shangkeschedule.ui.settings.course.CustomTimeRangePickerBottomSheet
 import com.shangkeschedule.ui.settings.course.DayPickerDialog
 import com.shangkeschedule.ui.settings.course.UiEvent
 import com.shangkeschedule.ui.settings.course.WeekSelectorBottomSheet
+import com.shangkeschedule.ui.theme.LocalIsDarkTheme
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appIconSize
 import com.shangkeschedule.ui.theme.appShapes
@@ -403,7 +404,7 @@ private fun EditableCourseDetailForm(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(appShapes().chip)
-                .border(1.dp, colors.divider, appShapes().chip)
+                .border(0.5.dp, colors.divider, appShapes().chip)
         ) {
             DetailActionRow(
                 label = stringResource(Res.string.today_meta_time),
@@ -411,7 +412,7 @@ private fun EditableCourseDetailForm(
             ) {
                 DetailValueText(text = formatCourseTimeLabel(scheme, uiState.timeSlots, dayNames, sectionSuffix))
             }
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             EditableDetailRow(
                 label = stringResource(Res.string.today_meta_room),
@@ -420,7 +421,7 @@ private fun EditableCourseDetailForm(
                     viewModel.updateScheme(scheme.id) { it.copy(position = newValue) }
                 }
             )
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             EditableDetailRow(
                 label = stringResource(Res.string.today_meta_teacher),
@@ -429,7 +430,7 @@ private fun EditableCourseDetailForm(
                     viewModel.updateScheme(scheme.id) { it.copy(teacher = newValue) }
                 }
             )
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             DetailActionRow(
                 label = stringResource(Res.string.today_meta_weeks),
@@ -437,28 +438,28 @@ private fun EditableCourseDetailForm(
             ) {
                 DetailValueText(text = formatWeeks(scheme.weeks.sorted()))
             }
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             EditableDetailRow(
                 label = stringResource(Res.string.label_credit),
                 value = uiState.credit,
                 onValueChange = viewModel::onCreditChange
             )
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             EditableDetailRow(
                 label = stringResource(Res.string.label_assessment_method),
                 value = uiState.assessmentMethod,
                 onValueChange = viewModel::onAssessmentMethodChange
             )
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             DetailSwitchRow(
                 label = stringResource(Res.string.label_is_lab),
                 checked = uiState.isLab,
                 onCheckedChange = viewModel::onIsLabChange
             )
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             EditableDetailRow(
                 label = stringResource(Res.string.label_remark),
@@ -483,23 +484,23 @@ private fun EditableCourseDetailForm(
                     color = colors.textSecondary
                 )
             }
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             DetailActionRow(
                 label = stringResource(Res.string.label_course_color),
                 onClick = onPickColor
             ) {
+                val colorPair = uiState.courseColorMaps.getOrNull(scheme.colorIndex)
+                val previewColor = if (LocalIsDarkTheme.current) colorPair?.dark else colorPair?.light
                 Box(
                     modifier = Modifier
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(
-                            uiState.courseColorMaps.getOrNull(scheme.colorIndex)?.light
-                                ?: Color.Transparent
-                        )
+                        .background(previewColor ?: Color.Transparent)
+                        .border(0.5.dp, colors.outline, CircleShape)
                 )
             }
-            HorizontalDivider(thickness = 1.dp, color = colors.divider)
+            HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
 
             DetailSwitchRow(
                 label = stringResource(Res.string.label_custom_time),
@@ -511,7 +512,7 @@ private fun EditableCourseDetailForm(
 
             // 自定义时间模式下，星期单独成行（节次行已由时间选择器承担）
             if (scheme.isCustomTime) {
-                HorizontalDivider(thickness = 1.dp, color = colors.divider)
+                HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
                 DetailActionRow(
                     label = stringResource(Res.string.label_day_of_week),
                     onClick = onPickDay

@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -235,10 +234,10 @@ private fun TodayEventRow(
 ) {
     val colors = appColors()
     val categoryColor = when (ScheduleCategory.fromKey(event.category)) {
-        ScheduleCategory.TODO -> if (style.semanticEventColors) colors.success else Color(0xFF4CAF50)
-        ScheduleCategory.ACTIVITY -> if (style.semanticEventColors) colors.warning else Color(0xFFFF9800)
-        ScheduleCategory.EXAM -> if (style.semanticEventColors) colors.danger else Color(0xFFF44336)
-        ScheduleCategory.HOMEWORK -> if (style.semanticEventColors) colors.info else Color(0xFF2196F3)
+        ScheduleCategory.TODO -> colors.success
+        ScheduleCategory.ACTIVITY -> colors.warning
+        ScheduleCategory.EXAM -> colors.danger
+        ScheduleCategory.HOMEWORK -> colors.info
         ScheduleCategory.OTHER -> colors.textSecondary
     }
     val metaLine = listOfNotNull(
@@ -414,7 +413,7 @@ private fun TodayTodoRow(
 ) {
     val colors = appColors()
     val haptics = rememberAppHaptics()
-    val todoAccent = if (style.semanticEventColors) colors.success else Color(0xFF4CAF50)
+    val todoAccent = colors.success
 
     Row(
         modifier = Modifier

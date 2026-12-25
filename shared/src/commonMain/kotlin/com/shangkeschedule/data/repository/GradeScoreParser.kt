@@ -12,9 +12,6 @@ import com.shangkeschedule.data.model.GpaScale
  */
 private val GRADE_FULL_PERCENT_PATTERN = Regex("""^=?\s*(\d{1,3}(?:\.\d+)?)\s*分?$""")
 
-/** 行内分隔：制表符、逗号、分号、竖线、连续空格、单个空格。 */
-private val PASTE_TOKEN_SEPARATOR = Regex("""[\t,，;；]+|\s+""")
-
 /** 明确的「不及格」前缀表（与具体 GPA 制式无关）。 */
 internal val FAIL_GRADE_PREFIXES = listOf("不及格", "不合格", "未通过", "失败", "不通过")
 
@@ -29,12 +26,6 @@ private val VALID_GRADE_PREFIXES = listOf(
     "优", "良", "A", "B", "C", "D", "F"
 )
 
-/** 等级制成绩词（用于粘贴解析时认出成绩列）。 */
-private val PASTE_LEVEL_WORDS = listOf(
-    "优秀", "良好", "中等", "及格", "不及格", "合格", "不合格",
-    "通过", "不通过", "优", "良", "中", "差"
-)
-
 /**
  * 线性 5.0 制的四个常量（取证见 `build_qa/ntu-gpa-rule.md`：南通大学实测 10/10 吻合）。
  */
@@ -45,9 +36,6 @@ internal const val LINEAR_5_PASS = 60.0     // 及格线；低于此计 0
 internal const val LINEAR_5_MAX = 5.0       // 绩点上限（100 分恰好 5.0）
 
 private const val MAX_PERCENT_SCORE = 100.0
-private const val MIN_DECIMAL_PASTE_SCORE = 50.0
-private const val MIN_INT_PASTE_SCORE = 1.0
-private const val MAX_PASTE_CREDIT = 30.0
 private const val REP_SCORE_EXCELLENT = 95.0
 private const val REP_SCORE_GOOD = 85.0
 
@@ -70,6 +58,27 @@ private val SCALE_5_THRESHOLDS = listOf(
     60.0 to 2.0
 )
 
+private data class LevelPointRule(
+    val scale4Point: Double,
+    val scale5Point: Double,
+    val matches: (String) -> Boolean
+)
+
+private val STANDARD_LEVEL_RULES = listOf(
+    LevelPointRule(scale4Point = 4.0, scale5Point = 5.0) {
+        it.startsWith("优秀") || it == "优" || it.startsWith("A")
+    },
+    LevelPointRule(scale4Point = 3.7, scale5Point = 4.0) {
+        it.startsWith("良好") || it == "良" || it.startsWith("B")
+    },
+    LevelPointRule(scale4Point = 2.7, scale5Point = 3.0) {
+        it.startsWith("中等") || it == "中" || it.startsWith("C")
+    },
+    LevelPointRule(scale4Point = 1.5, scale5Point = 2.0) {
+        it.startsWith("及格") || it.startsWith("合格") || it.startsWith("D")
+    }
+)
+
 /** 判断规范化后的大写等级文本是否代表不及格（用于学分判定）。 */
 internal fun isFailGradeText(upperText: String): Boolean =
     FAIL_GRADE_PREFIXES.any { upperText.startsWith(it) } ||
@@ -85,21 +94,20 @@ private fun isGpaFailLevel(upperText: String): Boolean =
         upperText.startsWith("失败")
 
 /** 整串解析百分制成绩（支持任意小数位、可选 "=" 前缀与 "分" 后缀，拒绝局部子串匹配）。 */
-internal fun parseGradePercentScore(scoreText: String?): Double? {
-    val raw = scoreText?.trim().orEmpty()
-    if (raw.isEmpty()) return null
-    val match = GRADE_FULL_PERCENT_PATTERN.matchEntire(raw) ?: return null
-    val value = match.groupValues[1].toDoubleOrNull() ?: return null
-    return value.takeIf { it.isFinite() && it in 0.0..MAX_PERCENT_SCORE }
-}
+internal fun parseGradePercentScore(scoreText: String?): Double? =
+    scoreText
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { GRADE_FULL_PERCENT_PATTERN.matchEntire(it)?.groupValues?.get(1)?.toDoubleOrNull() }
+        ?.takeIf { it.isFinite() && it in 0.0..MAX_PERCENT_SCORE }
 
 /** 统一验证成绩文本（与仓库层解析口径同源）。 */
 internal fun isValidGradeScoreText(text: String): Boolean {
     val raw = text.trim()
-    if (raw.isEmpty()) return false
-    if (parseGradePercentScore(raw) != null) return true
-    val normalized = raw.uppercase()
-    return VALID_GRADE_PREFIXES.any { normalized.startsWith(it) }
+    return raw.isNotEmpty() && (
+        parseGradePercentScore(raw) != null ||
+            VALID_GRADE_PREFIXES.any { raw.uppercase().startsWith(it) }
+        )
 }
 
 /**
@@ -126,22 +134,19 @@ internal fun gpaPointFromPercent(score: Double, scale: GpaScale): Double = when 
  */
 internal fun gpaPointFromLevel(scoreText: String?, scale: GpaScale): Double? {
     val text = scoreText?.trim()?.uppercase().orEmpty()
-    if (text.isEmpty()) return null
-    if (isGpaFailLevel(text)) return 0.0
-    if (scale == GpaScale.LINEAR_5) {
-        return levelRepresentativeScore(text)?.let { gpaPointFromPercent(it, scale) }
+    return when {
+        text.isEmpty() -> null
+        isGpaFailLevel(text) -> 0.0
+        scale == GpaScale.LINEAR_5 ->
+            levelRepresentativeScore(text)?.let { gpaPointFromPercent(it, scale) }
+        else -> mapStandardLevelPoint(text, isScale4 = scale == GpaScale.SCALE_4)
     }
-    return mapStandardLevelPoint(text, isScale4 = scale == GpaScale.SCALE_4)
 }
 
-private fun mapStandardLevelPoint(text: String, isScale4: Boolean): Double? = when {
-    text.startsWith("优秀") || text == "优" || text.startsWith("A") -> if (isScale4) 4.0 else 5.0
-    text.startsWith("良好") || text == "良" || text.startsWith("B") -> if (isScale4) 3.7 else 4.0
-    text.startsWith("中等") || text == "中" || text.startsWith("C") -> if (isScale4) 2.7 else 3.0
-    text.startsWith("及格") || text.startsWith("合格") || text.startsWith("D") -> if (isScale4) 1.5 else 2.0
-    text.startsWith("通过") || text.startsWith("不通过") -> null
-    else -> null
-}
+private fun mapStandardLevelPoint(text: String, isScale4: Boolean): Double? =
+    STANDARD_LEVEL_RULES.firstOrNull { it.matches(text) }?.let { rule ->
+        if (isScale4) rule.scale4Point else rule.scale5Point
+    }
 
 /**
  * 等级 → 「该校线性制里的代表分数」，只认有实测依据的等级（优秀 95 / 良好 85）。
@@ -154,63 +159,6 @@ internal fun levelRepresentativeScore(levelText: String?): Double? {
         else -> null
     }
 }
-
-private fun isNumericScoreToken(token: String): Boolean {
-    val value = token.toDoubleOrNull()
-    return value != null &&
-        value in MIN_INT_PASTE_SCORE..MAX_PERCENT_SCORE &&
-        (!token.contains('.') || value >= MIN_DECIMAL_PASTE_SCORE)
-}
-
-private fun findScoreTokenIndex(tokens: List<String>): Int {
-    for (i in tokens.indices.reversed()) {
-        val token = tokens[i]
-        if (isNumericScoreToken(token) || PASTE_LEVEL_WORDS.any { token.startsWith(it) }) {
-            return i
-        }
-    }
-    return -1
-}
-
-private fun parseSingleGradeLine(rawLine: String): ParsedGrade? {
-    val tokens = rawLine.replace('\u3000', ' ').replace('|', ' ').trim()
-        .split(PASTE_TOKEN_SEPARATOR)
-        .filter { it.isNotBlank() }
-    val scoreIndex = if (tokens.size >= 2) findScoreTokenIndex(tokens) else -1
-    if (scoreIndex <= 0) return null
-
-    val creditMatch = ((scoreIndex - 1) downTo 1)
-        .asSequence()
-        .mapNotNull { i ->
-            val value = tokens[i].toDoubleOrNull()
-            if (value != null && value > 0.0 && value <= MAX_PASTE_CREDIT) i to value else null
-        }
-        .firstOrNull()
-    val credit = creditMatch?.second
-    val nameEnd = creditMatch?.first ?: scoreIndex
-
-    val nameParts = tokens.subList(0, nameEnd).filterNot { token ->
-        token.toDoubleOrNull() != null || token == "学分" || token == "成绩" || token == "分数"
-    }
-    val tailCategory = nameParts.lastOrNull()?.takeIf { CourseCategoryLexicon.matches(it) }
-    val category = tailCategory
-        ?: CourseCategoryLexicon.firstMatch(tokens.subList(nameEnd, scoreIndex))
-    val name = (if (tailCategory != null) nameParts.dropLast(1) else nameParts).joinToString(" ").trim()
-    return name.takeIf { it.isNotEmpty() }?.let {
-        ParsedGrade(
-            courseName = it,
-            credit = credit,
-            scoreText = tokens[scoreIndex],
-            category = category?.trim()?.ifBlank { null }
-        )
-    }
-}
-
-/**
- * 粘贴导入的成绩文本解析（顶层纯函数，脱离 Room 可直接单测）。
- */
-internal fun parsePastedGradeText(text: String): List<ParsedGrade> =
-    text.lineSequence().mapNotNull(::parseSingleGradeLine).toList()
 
 /**
  * 把成绩归位到规范类别再分组（v4.76.16，顶层纯函数以便单测）。

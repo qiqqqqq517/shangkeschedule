@@ -1,9 +1,5 @@
 package com.shangkeschedule.ui.settings.quickactions.tweaks
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shangkeschedule.ui.components.AppTopAppBar
-import com.shangkeschedule.ui.theme.appSpacing
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,16 +31,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shangkeschedule.data.db.main.CourseWithWeeks
 import com.shangkeschedule.data.repository.CourseTableRepository.TweakMode
-import com.shangkeschedule.ui.settings.quickactions.asString
 import com.shangkeschedule.ui.components.AppCard
-import com.shangkeschedule.ui.components.AppEmptyState
 import com.shangkeschedule.ui.components.AppDangerDialog
+import com.shangkeschedule.ui.components.AppEmptyState
+import com.shangkeschedule.ui.components.AppSnackbarHost
+import com.shangkeschedule.ui.components.AppTopAppBar
 import com.shangkeschedule.ui.components.CourseTablePickerDialog
 import com.shangkeschedule.ui.components.DatePickerModal
 import com.shangkeschedule.ui.components.TelegramMenu
 import com.shangkeschedule.ui.components.TelegramMenuItem
+import com.shangkeschedule.ui.settings.quickactions.asString
+import com.shangkeschedule.ui.theme.appSpacing
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
@@ -57,25 +58,24 @@ import shangkeschedule.shared.generated.resources.Res
 import shangkeschedule.shared.generated.resources.a11y_arrow
 import shangkeschedule.shared.generated.resources.a11y_back
 import shangkeschedule.shared.generated.resources.a11y_save_tweak
-import shangkeschedule.shared.generated.resources.confirm_delete
-import shangkeschedule.shared.generated.resources.dialog_title_confirm_tweak
-import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_clear_target
-import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_exchange
-import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_merge
-import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_overwrite
-import shangkeschedule.shared.generated.resources.error_tweak_empty_both
-import shangkeschedule.shared.generated.resources.tweak_action_confirm_clear
 import shangkeschedule.shared.generated.resources.action_select_table
 import shangkeschedule.shared.generated.resources.arrow_back_24px
 import shangkeschedule.shared.generated.resources.arrow_downward_24px
 import shangkeschedule.shared.generated.resources.arrow_drop_down_24px
 import shangkeschedule.shared.generated.resources.arrow_forward_24px
+import shangkeschedule.shared.generated.resources.check_24px
+import shangkeschedule.shared.generated.resources.confirm_delete
 import shangkeschedule.shared.generated.resources.course_time_day_section_details_tweak
 import shangkeschedule.shared.generated.resources.course_time_day_time_details_tweak
 import shangkeschedule.shared.generated.resources.date_format_month_day
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_clear_target
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_exchange
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_merge
+import shangkeschedule.shared.generated.resources.dialog_text_confirm_tweak_overwrite
+import shangkeschedule.shared.generated.resources.dialog_title_confirm_tweak
 import shangkeschedule.shared.generated.resources.dialog_title_select_export_table
-import shangkeschedule.shared.generated.resources.check_24px
 import shangkeschedule.shared.generated.resources.double_arrow_24px
+import shangkeschedule.shared.generated.resources.error_tweak_empty_both
 import shangkeschedule.shared.generated.resources.label_select_tweak_table
 import shangkeschedule.shared.generated.resources.label_tweak_from_date
 import shangkeschedule.shared.generated.resources.label_tweak_to_date
@@ -86,11 +86,11 @@ import shangkeschedule.shared.generated.resources.text_tweak_hint
 import shangkeschedule.shared.generated.resources.title_tweak_from_course
 import shangkeschedule.shared.generated.resources.title_tweak_schedule
 import shangkeschedule.shared.generated.resources.title_tweak_to_course
+import shangkeschedule.shared.generated.resources.tweak_action_confirm_clear
 import shangkeschedule.shared.generated.resources.tweak_mode_exchange
 import shangkeschedule.shared.generated.resources.tweak_mode_merge
 import shangkeschedule.shared.generated.resources.tweak_mode_overwrite
 import shangkeschedule.shared.generated.resources.week_days_full_names
-import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,7 +129,6 @@ fun TweakScheduleScreen(
             viewModel.resetMessages()
         }
     }
-
     LaunchedEffect(successMessageText) {
         successMessageText?.let {
             snackbarHostState.showSnackbar(it)
@@ -138,7 +137,7 @@ fun TweakScheduleScreen(
     }
 
     Scaffold(
-        snackbarHost = { com.shangkeschedule.ui.components.AppSnackbarHost(snackbarHostState) },
+        snackbarHost = { AppSnackbarHost(snackbarHostState) },
         topBar = {
             AppTopAppBar(
                 title = { Text(titleTweakSchedule) },
@@ -152,7 +151,10 @@ fun TweakScheduleScreen(
                 },
                 actions = {
                     IconButton(onClick = { showConfirmMove = true }) {
-                        Icon(imageVector = vectorResource(Res.drawable.check_24px), contentDescription = a11ySaveTweak)
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.check_24px),
+                            contentDescription = a11ySaveTweak
+                        )
                     }
                 }
             )
@@ -165,7 +167,6 @@ fun TweakScheduleScreen(
                 .padding(horizontal = appSpacing().pageHorizontal)
                 .padding(top = appSpacing().pageTop, bottom = appSpacing().contentBottom),
             horizontalAlignment = Alignment.CenterHorizontally,
-            // 微调表单纵向节奏跟随主题卡片间距，减少固定留白差异。
             verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
         ) {
             item {
@@ -189,17 +190,23 @@ fun TweakScheduleScreen(
                     }
                 }
             }
-
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                    DateButton(label = labelTweakFromDate, date = uiState.fromDate, onClick = { showFromDatePicker = true })
-                    DateButton(label = labelTweakToDate, date = uiState.toDate, onClick = { showToDatePicker = true })
+                    DateButton(
+                        label = labelTweakFromDate,
+                        date = uiState.fromDate,
+                        onClick = { showFromDatePicker = true }
+                    )
+                    DateButton(
+                        label = labelTweakToDate,
+                        date = uiState.toDate,
+                        onClick = { showToDatePicker = true }
+                    )
                 }
             }
-
             item {
                 Text(
                     text = textTweakHint,
@@ -207,133 +214,211 @@ fun TweakScheduleScreen(
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
-
             item {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val isLandscape = maxWidth > maxHeight
-                    val (modeIcon, _) = getTweakModeDisplayInfo(uiState.tweakMode)
-
-                    if (isLandscape) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(appSpacing().cardGap),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CourseDisplayCard(modifier = Modifier.weight(1f), title = titleTweakFromCourse, courses = uiState.fromCourses)
-
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                TweakModeSelector(currentMode = uiState.tweakMode, onModeSelected = { viewModel.onTweakModeChanged(it) })
-                                Icon(
-                                    imageVector = modeIcon,
-                                    contentDescription = a11yArrow,
-                                    modifier = Modifier.size(32.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-
-                            CourseDisplayCard(modifier = Modifier.weight(1f), title = titleTweakToCourse, courses = uiState.toCourses)
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
-                        ) {
-                            CourseDisplayCard(title = titleTweakFromCourse, courses = uiState.fromCourses)
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                val verticalIcon = when (uiState.tweakMode) {
-                                    TweakMode.EXCHANGE -> vectorResource(Res.drawable.sync_alt_24px)
-                                    TweakMode.OVERWRITE -> vectorResource(Res.drawable.double_arrow_24px)
-                                    TweakMode.MERGE -> vectorResource(Res.drawable.arrow_downward_24px)
-                                }
-
-                                val rotationAngle = if (uiState.tweakMode != TweakMode.MERGE) 90f else 0f
-
-                                Icon(
-                                    imageVector = verticalIcon,
-                                    contentDescription = a11yArrow,
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .rotate(rotationAngle),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-
-                                TweakModeSelector(
-                                    currentMode = uiState.tweakMode,
-                                    onModeSelected = { viewModel.onTweakModeChanged(it) }
-                                )
-                            }
-
-                            CourseDisplayCard(title = titleTweakToCourse, courses = uiState.toCourses)
-                        }
-                    }
-                }
+                TweakCoursesComparisonSection(
+                    uiState = uiState,
+                    titleFrom = titleTweakFromCourse,
+                    titleTo = titleTweakToCourse,
+                    a11yArrow = a11yArrow,
+                    onModeSelected = viewModel::onTweakModeChanged
+                )
             }
         }
     }
 
-    // 调课执行二次确认（按模式准确列出移动与移除数量，空来源覆盖需明确确认清空）
-    if (showConfirmMove) {
-        val fromCount = uiState.fromCourses.size
-        val toCount = uiState.toCourses.size
-        val isEmptyClearOverwrite = uiState.tweakMode == TweakMode.OVERWRITE && fromCount == 0 && toCount > 0
-        val isNoOp = (fromCount == 0 && toCount == 0) || (uiState.tweakMode == TweakMode.MERGE && fromCount == 0)
-        if (isNoOp) {
-            val emptyMsg = stringResource(Res.string.error_tweak_empty_both)
-            LaunchedEffect(showConfirmMove) {
-                showConfirmMove = false
-                snackbarHostState.showSnackbar(emptyMsg)
-            }
-        } else {
-            val confirmText = when (uiState.tweakMode) {
-                TweakMode.MERGE -> stringResource(Res.string.dialog_text_confirm_tweak_merge, fromCount)
-                TweakMode.OVERWRITE -> if (isEmptyClearOverwrite) {
-                    stringResource(Res.string.dialog_text_confirm_tweak_clear_target, toCount)
-                } else {
-                    stringResource(Res.string.dialog_text_confirm_tweak_overwrite, fromCount, toCount)
-                }
-                TweakMode.EXCHANGE -> stringResource(Res.string.dialog_text_confirm_tweak_exchange, fromCount, toCount)
-            }
-            AppDangerDialog(
-                onDismissRequest = { showConfirmMove = false },
-                title = stringResource(Res.string.dialog_title_confirm_tweak),
-                text = confirmText,
-                confirmText = if (isEmptyClearOverwrite) {
-                    stringResource(Res.string.tweak_action_confirm_clear)
-                } else {
-                    stringResource(Res.string.confirm_delete)
-                },
-                onConfirm = {
-                    showConfirmMove = false
-                    viewModel.moveCourses(
-                        allowClearTarget = isEmptyClearOverwrite,
-                        expectedFromCount = fromCount,
-                        expectedToCount = toCount
+    TweakConfirmAndPickerDialogs(
+        uiState = uiState,
+        viewModel = viewModel,
+        snackbarHostState = snackbarHostState,
+        dialogTitleSelectExportTable = dialogTitleSelectExportTable,
+        showConfirmMove = showConfirmMove,
+        onDismissConfirmMove = { showConfirmMove = false },
+        showCourseTablePicker = showCourseTablePicker,
+        onDismissCourseTablePicker = { showCourseTablePicker = false },
+        showFromDatePicker = showFromDatePicker,
+        onDismissFromDatePicker = { showFromDatePicker = false },
+        showToDatePicker = showToDatePicker,
+        onDismissToDatePicker = { showToDatePicker = false }
+    )
+}
+
+@Composable
+private fun TweakCoursesComparisonSection(
+    uiState: TweakScheduleUiState,
+    titleFrom: String,
+    titleTo: String,
+    a11yArrow: String,
+    onModeSelected: (TweakMode) -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val isLandscape = maxWidth > maxHeight
+        val (modeIcon, _) = getTweakModeDisplayInfo(uiState.tweakMode)
+
+        if (isLandscape) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(appSpacing().cardGap),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CourseDisplayCard(
+                    modifier = Modifier.weight(1f),
+                    title = titleFrom,
+                    courses = uiState.fromCourses
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TweakModeSelector(
+                        currentMode = uiState.tweakMode,
+                        onModeSelected = onModeSelected
+                    )
+                    Icon(
+                        imageVector = modeIcon,
+                        contentDescription = a11yArrow,
+                        modifier = Modifier.size(32.dp),
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
-            )
+                CourseDisplayCard(
+                    modifier = Modifier.weight(1f),
+                    title = titleTo,
+                    courses = uiState.toCourses
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
+            ) {
+                CourseDisplayCard(title = titleFrom, courses = uiState.fromCourses)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    val verticalIcon = when (uiState.tweakMode) {
+                        TweakMode.EXCHANGE -> vectorResource(Res.drawable.sync_alt_24px)
+                        TweakMode.OVERWRITE -> vectorResource(Res.drawable.double_arrow_24px)
+                        TweakMode.MERGE -> vectorResource(Res.drawable.arrow_downward_24px)
+                    }
+                    val rotationAngle = if (uiState.tweakMode != TweakMode.MERGE) 90f else 0f
+                    Icon(
+                        imageVector = verticalIcon,
+                        contentDescription = a11yArrow,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .rotate(rotationAngle),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    TweakModeSelector(
+                        currentMode = uiState.tweakMode,
+                        onModeSelected = onModeSelected
+                    )
+                }
+                CourseDisplayCard(title = titleTo, courses = uiState.toCourses)
+            }
         }
+    }
+}
+
+@Composable
+private fun TweakConfirmAndPickerDialogs(
+    uiState: TweakScheduleUiState,
+    viewModel: TweakScheduleViewModel,
+    snackbarHostState: SnackbarHostState,
+    dialogTitleSelectExportTable: String,
+    showConfirmMove: Boolean,
+    onDismissConfirmMove: () -> Unit,
+    showCourseTablePicker: Boolean,
+    onDismissCourseTablePicker: () -> Unit,
+    showFromDatePicker: Boolean,
+    onDismissFromDatePicker: () -> Unit,
+    showToDatePicker: Boolean,
+    onDismissToDatePicker: () -> Unit
+) {
+    if (showConfirmMove) {
+        TweakConfirmMoveDialog(
+            uiState = uiState,
+            viewModel = viewModel,
+            snackbarHostState = snackbarHostState,
+            onDismiss = onDismissConfirmMove
+        )
     }
 
     if (showCourseTablePicker) {
         CourseTablePickerDialog(
             title = dialogTitleSelectExportTable,
-            onDismissRequest = { showCourseTablePicker = false },
-            onTableSelected = { viewModel.onCourseTableSelected(it); showCourseTablePicker = false }
+            onDismissRequest = onDismissCourseTablePicker,
+            onTableSelected = {
+                viewModel.onCourseTableSelected(it)
+                onDismissCourseTablePicker()
+            }
         )
     }
 
     if (showFromDatePicker) {
-        DatePickerModal(onDateSelected = { it?.let { viewModel.onFromDateSelected(it.toLocalDate()) } }, onDismiss = { showFromDatePicker = false })
+        DatePickerModal(
+            onDateSelected = { it?.let { ms -> viewModel.onFromDateSelected(ms.toLocalDate()) } },
+            onDismiss = onDismissFromDatePicker
+        )
     }
 
     if (showToDatePicker) {
-        DatePickerModal(onDateSelected = { it?.let { viewModel.onToDateSelected(it.toLocalDate()) } }, onDismiss = { showToDatePicker = false })
+        DatePickerModal(
+            onDateSelected = { it?.let { ms -> viewModel.onToDateSelected(ms.toLocalDate()) } },
+            onDismiss = onDismissToDatePicker
+        )
     }
+}
+
+@Composable
+private fun TweakConfirmMoveDialog(
+    uiState: TweakScheduleUiState,
+    viewModel: TweakScheduleViewModel,
+    snackbarHostState: SnackbarHostState,
+    onDismiss: () -> Unit
+) {
+    val fromCount = uiState.fromCourses.size
+    val toCount = uiState.toCourses.size
+    val isEmptyClearOverwrite = uiState.tweakMode == TweakMode.OVERWRITE && fromCount == 0 && toCount > 0
+    val isNoOp = (fromCount == 0 && toCount == 0) || (uiState.tweakMode == TweakMode.MERGE && fromCount == 0)
+    if (isNoOp) {
+        val emptyMsg = stringResource(Res.string.error_tweak_empty_both)
+        LaunchedEffect(Unit) {
+            onDismiss()
+            snackbarHostState.showSnackbar(emptyMsg)
+        }
+        return
+    }
+    val confirmText = when (uiState.tweakMode) {
+        TweakMode.MERGE -> stringResource(Res.string.dialog_text_confirm_tweak_merge, fromCount)
+        TweakMode.OVERWRITE -> if (isEmptyClearOverwrite) {
+            stringResource(Res.string.dialog_text_confirm_tweak_clear_target, toCount)
+        } else {
+            stringResource(Res.string.dialog_text_confirm_tweak_overwrite, fromCount, toCount)
+        }
+        TweakMode.EXCHANGE -> stringResource(
+            Res.string.dialog_text_confirm_tweak_exchange,
+            fromCount,
+            toCount
+        )
+    }
+    AppDangerDialog(
+        onDismissRequest = onDismiss,
+        title = stringResource(Res.string.dialog_title_confirm_tweak),
+        text = confirmText,
+        confirmText = if (isEmptyClearOverwrite) {
+            stringResource(Res.string.tweak_action_confirm_clear)
+        } else {
+            stringResource(Res.string.confirm_delete)
+        },
+        onConfirm = {
+            onDismiss()
+            viewModel.moveCourses(
+                allowClearTarget = isEmptyClearOverwrite,
+                expectedFromCount = fromCount,
+                expectedToCount = toCount
+            )
+        }
+    )
 }
 
 @Composable
@@ -352,7 +437,10 @@ private fun TweakModeSelector(currentMode: TweakMode, onModeSelected: (TweakMode
                 TelegramMenuItem(
                     icon = mIcon,
                     text = mLabel,
-                    onClick = { onModeSelected(mode); expanded = false }
+                    onClick = {
+                        onModeSelected(mode)
+                        expanded = false
+                    }
                 )
             }
         }
@@ -360,12 +448,13 @@ private fun TweakModeSelector(currentMode: TweakMode, onModeSelected: (TweakMode
 }
 
 @Composable
-private fun getTweakModeDisplayInfo(mode: TweakMode): Pair<ImageVector, String> {
-    return when (mode) {
-        TweakMode.MERGE -> vectorResource(Res.drawable.arrow_forward_24px) to stringResource(Res.string.tweak_mode_merge)
-        TweakMode.OVERWRITE -> vectorResource(Res.drawable.double_arrow_24px) to stringResource(Res.string.tweak_mode_overwrite)
-        TweakMode.EXCHANGE -> vectorResource(Res.drawable.sync_alt_24px) to stringResource(Res.string.tweak_mode_exchange)
-    }
+private fun getTweakModeDisplayInfo(mode: TweakMode): Pair<ImageVector, String> = when (mode) {
+    TweakMode.MERGE ->
+        vectorResource(Res.drawable.arrow_forward_24px) to stringResource(Res.string.tweak_mode_merge)
+    TweakMode.OVERWRITE ->
+        vectorResource(Res.drawable.double_arrow_24px) to stringResource(Res.string.tweak_mode_overwrite)
+    TweakMode.EXCHANGE ->
+        vectorResource(Res.drawable.sync_alt_24px) to stringResource(Res.string.tweak_mode_exchange)
 }
 
 @Composable
@@ -391,9 +480,19 @@ fun CourseDisplayCard(title: String, courses: List<CourseWithWeeks>, modifier: M
                         val course = courseWithWeeks.course
                         val dayString = getLocalizedDayString(course.day)
                         val detailsText = if (course.isCustomTime) {
-                            stringResource(customTimeFormatRes, dayString, course.customStartTime ?: "??:??", course.customEndTime ?: "??:??")
+                            stringResource(
+                                customTimeFormatRes,
+                                dayString,
+                                course.customStartTime ?: "??:??",
+                                course.customEndTime ?: "??:??"
+                            )
                         } else {
-                            stringResource(sectionFormatRes, dayString, (course.startSection ?: 0).toString(), (course.endSection ?: 0).toString())
+                            stringResource(
+                                sectionFormatRes,
+                                dayString,
+                                (course.startSection ?: 0).toString(),
+                                (course.endSection ?: 0).toString()
+                            )
                         }
                         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                             Text(text = course.name, style = MaterialTheme.typography.bodyLarge)

@@ -11,7 +11,6 @@
     <ID>CyclomaticComplexMethod:AppMotion.kt:private fun MotionTokens.gatedBy: MotionTokens</ID>
     <ID>CyclomaticComplexMethod:AppSettingsComponents.kt:@Composable fun AppSettingRow</ID>
     <ID>CyclomaticComplexMethod:AppSettingsModel.kt:AppSettingsModel.Companion$fun fromPreferences: AppSettingsModel</ID>
-    <ID>CyclomaticComplexMethod:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$@OptIn(ExperimentalSerializationApi::class) suspend fun restoreAllCourseTablesCbor: Result&lt;Unit&gt;</ID>
     <ID>CyclomaticComplexMethod:BackupRepository.kt:BackupRepository$private suspend fun readWebDavSnapshotsLocked: WebDavStorageSummary</ID>
     <ID>CyclomaticComplexMethod:BackupScreen.kt:@Composable private fun BackupDialogs</ID>
     <ID>CyclomaticComplexMethod:BackupScreen.kt:@Composable private fun BackupServiceConfigCard</ID>
@@ -23,8 +22,6 @@
     <ID>CyclomaticComplexMethod:CoupleScheduleSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CoupleScheduleSettingsScreen</ID>
     <ID>CyclomaticComplexMethod:CourseBlock.kt:@Composable fun CourseBlock</ID>
     <ID>CyclomaticComplexMethod:CourseBlockColorUtil.kt:fun resolveCourseBlockColors: CourseBlockColors</ID>
-    <ID>CyclomaticComplexMethod:CourseConversionRepository.kt:CourseConversionRepository$private suspend fun replaceCoursesPreservingNotes</ID>
-    <ID>CyclomaticComplexMethod:CourseConversionRepository.kt:CourseConversionRepository$suspend fun importCourseTableFromJson</ID>
     <ID>CyclomaticComplexMethod:CourseNameListScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CourseNameListScreen</ID>
     <ID>CyclomaticComplexMethod:CourseNoteScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CourseNoteScreen</ID>
     <ID>CyclomaticComplexMethod:CourseShareCodec.kt:CourseShareCodec$private fun toPayload: SharePayload</ID>
@@ -38,13 +35,11 @@
     <ID>CyclomaticComplexMethod:GeneralSettingsCard.kt:@Composable fun GeneralSettingsCard</ID>
     <ID>CyclomaticComplexMethod:GradeDialogs.kt:@Composable internal fun GradeEditDialog</ID>
     <ID>CyclomaticComplexMethod:GradeRepository.kt:GradeRepository$suspend fun importGrades</ID>
-    <ID>CyclomaticComplexMethod:GradeScoreParser.kt:private fun mapStandardLevelPoint: Double?</ID>
     <ID>CyclomaticComplexMethod:GradeScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun GradeScreen</ID>
     <ID>CyclomaticComplexMethod:IcsExportTool.kt:IcsExportTool$inline fun processCourseInstances</ID>
     <ID>CyclomaticComplexMethod:ImportEntryScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ImportEntryScreen</ID>
     <ID>CyclomaticComplexMethod:ImportPreviewComponents.kt:@Composable internal fun ImportDestinationForm</ID>
     <ID>CyclomaticComplexMethod:LegacyLiquidGlass.kt:@Composable fun Modifier.legacyHazeGlass: Modifier</ID>
-    <ID>CyclomaticComplexMethod:LunarCalendar.kt:LunarCalendar$fun toLunar: LunarDate</ID>
     <ID>CyclomaticComplexMethod:ManageCourseTablesScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ManageCourseTablesScreen</ID>
     <ID>CyclomaticComplexMethod:MoreOptionsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun MoreOptionsScreen</ID>
     <ID>CyclomaticComplexMethod:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$fun project: Result</ID>
@@ -56,7 +51,6 @@
     <ID>CyclomaticComplexMethod:ProjectAuditRegressionTest.kt:ProjectAuditRegressionTest$private suspend fun withCloud</ID>
     <ID>CyclomaticComplexMethod:QuickDeleteViewModel.kt:QuickDeleteViewModel$private fun refreshPreview</ID>
     <ID>CyclomaticComplexMethod:ScheduleGrid.kt:@Suppress("COMPOSE_APPLIER_CALL_MISMATCH") @Composable fun ScheduleGrid</ID>
-    <ID>CyclomaticComplexMethod:ScheduleGridComponents.kt:@Composable fun TimeColumn</ID>
     <ID>CyclomaticComplexMethod:ScheduleGridStyle.kt:fun ScheduleGridStyleProto.toCompose: ScheduleGridStyle</ID>
     <ID>CyclomaticComplexMethod:ScheduleListView.kt:@OptIn(ExperimentalFoundationApi::class) @Composable private fun ScheduleListViewBlock</ID>
     <ID>CyclomaticComplexMethod:SemesterSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun SemesterSettingsScreen</ID>
@@ -71,7 +65,6 @@
     <ID>CyclomaticComplexMethod:TodayScheduleScreen.kt:@Composable private fun TodayThemeContent</ID>
     <ID>CyclomaticComplexMethod:TodaySecondarySections.kt:@Composable private fun TodayEventRow</ID>
     <ID>CyclomaticComplexMethod:TodayTimelineComponents.kt:@Composable internal fun TodayTimelineCard</ID>
-    <ID>CyclomaticComplexMethod:TweakScheduleScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TweakScheduleScreen</ID>
     <ID>CyclomaticComplexMethod:TweakScheduleViewModel.kt:TweakScheduleViewModel$fun moveCourses</ID>
     <ID>CyclomaticComplexMethod:WebBridgeHandler.kt:WebBridgeHandler$fun onMessageReceived</ID>
     <ID>CyclomaticComplexMethod:WebView.android.kt:@SuppressLint("JavascriptInterface", "SetJavaScriptEnabled") @Composable actual fun PlatformWebView</ID>
@@ -119,7 +112,6 @@
     <ID>LongMethod:NumberPicker.kt:@Composable fun &lt;T&gt; NativeNumberPicker</ID>
     <ID>LongMethod:ProfileInfoScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ProfileInfoScreen</ID>
     <ID>LongMethod:ScheduleGrid.kt:@Suppress("COMPOSE_APPLIER_CALL_MISMATCH") @Composable fun ScheduleGrid</ID>
-    <ID>LongMethod:ScheduleGridComponents.kt:@Composable fun TimeColumn</ID>
     <ID>LongMethod:ScheduleListView.kt:@OptIn(ExperimentalFoundationApi::class) @Composable private fun ScheduleListViewBlock</ID>
     <ID>LongMethod:SemesterCards.kt:@Composable internal fun CurrentSemesterCard</ID>
     <ID>LongMethod:SemesterSettingsScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun SemesterSettingsScreen</ID>
@@ -154,17 +146,6 @@
     <ID>MagicNumber:AgendaViewModel.kt:AgendaUiState$2000</ID>
     <ID>MagicNumber:AgendaViewModel.kt:MonthKey$12</ID>
     <ID>MagicNumber:AnimationSettingsScreen.kt:0.45f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:0.22f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:0.32f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:0.40f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:0.42f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:0.5f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:0.60f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:0.68f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:0.78f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:3</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:45f</ID>
-    <ID>MagicNumber:AppBasicComponents.kt:8</ID>
     <ID>MagicNumber:AppColorTokens.kt:AppColorTokens$0xFF79747E</ID>
     <ID>MagicNumber:AppColorTokens.kt:AppColorTokens$0xFFCAC4D0</ID>
     <ID>MagicNumber:AppMotion.kt:260</ID>
@@ -175,28 +156,12 @@
     <ID>MagicNumber:AppSettingsPreferenceWriters.kt:AppSettingsPreferenceWriters$45</ID>
     <ID>MagicNumber:BackupScreen.kt:3</ID>
     <ID>MagicNumber:CalendarAccountManager.android.kt:CalendarAccountManager$4</ID>
-    <ID>MagicNumber:CalendarMath.kt:10</ID>
-    <ID>MagicNumber:CalendarMath.kt:11</ID>
-    <ID>MagicNumber:CalendarMath.kt:12</ID>
-    <ID>MagicNumber:CalendarMath.kt:29</ID>
-    <ID>MagicNumber:CalendarMath.kt:3</ID>
-    <ID>MagicNumber:CalendarMath.kt:30</ID>
-    <ID>MagicNumber:CalendarMath.kt:31</ID>
-    <ID>MagicNumber:CalendarMath.kt:4</ID>
-    <ID>MagicNumber:CalendarMath.kt:5</ID>
-    <ID>MagicNumber:CalendarMath.kt:6</ID>
-    <ID>MagicNumber:CalendarMath.kt:7</ID>
-    <ID>MagicNumber:CalendarMath.kt:8</ID>
-    <ID>MagicNumber:CalendarMath.kt:9</ID>
     <ID>MagicNumber:CoupleFreeTimeCalculator.kt:CoupleFreeTimeCalculator$60</ID>
     <ID>MagicNumber:CoupleFreeTimeViewModel.kt:CoupleFreeTimeViewModel$18</ID>
     <ID>MagicNumber:CoupleFreeTimeViewModel.kt:CoupleFreeTimeViewModel$60</ID>
     <ID>MagicNumber:CoupleFreeTimeViewModel.kt:CoupleFreeTimeViewModel$8</ID>
     <ID>MagicNumber:CourseBlockColorUtil.kt:0.5f</ID>
     <ID>MagicNumber:CourseBlockColorUtil.kt:0.6f</ID>
-    <ID>MagicNumber:CourseConversionRepository.kt:CourseConversionRepository$300</ID>
-    <ID>MagicNumber:CourseConversionRepository.kt:CourseConversionRepository$60</ID>
-    <ID>MagicNumber:CourseConversionRepository.kt:CourseConversionRepository$7</ID>
     <ID>MagicNumber:CourseDetailRows.kt:0.85f</ID>
     <ID>MagicNumber:CourseDetailRows.kt:5</ID>
     <ID>MagicNumber:CourseNoteRepository.kt:CourseNoteRepository$1024</ID>
@@ -228,12 +193,6 @@
     <ID>MagicNumber:GlassPlatform.android.kt:3</ID>
     <ID>MagicNumber:GradeRepository.kt:GradeRepository$100</ID>
     <ID>MagicNumber:GradeRowComponents.kt:10</ID>
-    <ID>MagicNumber:GradeScoreParser.kt:1.5</ID>
-    <ID>MagicNumber:GradeScoreParser.kt:2.7</ID>
-    <ID>MagicNumber:GradeScoreParser.kt:3.0</ID>
-    <ID>MagicNumber:GradeScoreParser.kt:3.7</ID>
-    <ID>MagicNumber:GradeScoreParser.kt:4.0</ID>
-    <ID>MagicNumber:GradeScoreParser.kt:5.0</ID>
     <ID>MagicNumber:GradeScreen.kt:0.5f</ID>
     <ID>MagicNumber:GradeViewModel.kt:GradeViewModel$60.0</ID>
     <ID>MagicNumber:ImageCropper.android.kt:90</ID>
@@ -258,13 +217,6 @@
     <ID>MagicNumber:LiquidGlassTabs.kt:0.2f</ID>
     <ID>MagicNumber:LiquidGlassTabs.kt:1.2f</ID>
     <ID>MagicNumber:LiquidGlassTabs.kt:50</ID>
-    <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$0x10000</ID>
-    <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$0x8</ID>
-    <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$100</ID>
-    <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$12</ID>
-    <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$13</ID>
-    <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$29</ID>
-    <ID>MagicNumber:LunarCalendar.kt:LunarCalendar$30</ID>
     <ID>MagicNumber:ManageCourseTablesViewModel.kt:ManageCourseTablesViewModel$100</ID>
     <ID>MagicNumber:ManageCourseTablesViewModel.kt:SemesterInfo$9</ID>
     <ID>MagicNumber:MorningAlarmMode.kt:MorningAlarmWeeklyTimes$3</ID>
@@ -283,24 +235,9 @@
     <ID>MagicNumber:QuickDeleteScreen.kt:7</ID>
     <ID>MagicNumber:ReminderEngine.kt:ReminderEngine$3600</ID>
     <ID>MagicNumber:ReminderEngine.kt:ReminderEngine$60</ID>
-    <ID>MagicNumber:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$0.01f</ID>
-    <ID>MagicNumber:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$0.1f</ID>
-    <ID>MagicNumber:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$10</ID>
-    <ID>MagicNumber:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$8</ID>
-    <ID>MagicNumber:ScheduleGridComponents.kt:1000</ID>
-    <ID>MagicNumber:ScheduleGridComponents.kt:100f</ID>
-    <ID>MagicNumber:ScheduleGridComponents.kt:5</ID>
-    <ID>MagicNumber:ScheduleGridComponents.kt:7</ID>
-    <ID>MagicNumber:ScheduleGridComponents.kt:700f</ID>
     <ID>MagicNumber:SettingsCardComponents.kt:4</ID>
     <ID>MagicNumber:StyleSettingsComponents.kt:0.05f</ID>
     <ID>MagicNumber:StyleSettingsComponents.kt:0.1f</ID>
-    <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$3</ID>
-    <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$4</ID>
-    <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$5</ID>
-    <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$6</ID>
-    <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$7</ID>
-    <ID>MagicNumber:StyleSettingsViewModel.kt:StyleSettingsViewModel$8</ID>
     <ID>MagicNumber:ThemeIndication.kt:ThemeIndicationNode$0.001f</ID>
     <ID>MagicNumber:ThemeIndication.kt:ThemeIndicationNode$0.45f</ID>
     <ID>MagicNumber:ThemeIndication.kt:ThemeIndicationNode$0.78f</ID>
@@ -383,9 +320,6 @@
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:title = { Text(text = stringResource(Res.string.item_appearance_settings), style = MaterialTheme.typography.titleLarge) }</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:title = { Text(text = stringResource(Res.string.item_schedule_style_settings), style = MaterialTheme.typography.titleLarge) }</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:title = { Text(text = stringResource(Res.string.item_theme_settings), style = MaterialTheme.typography.titleLarge) }</ID>
-    <ID>MaxLineLength:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$appSettingsRepository.insertOrUpdateAppSettings(currentSettings.copy(currentCourseTableId = finalTableId))</ID>
-    <ID>MaxLineLength:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$appSettingsRepository.insertOrUpdateAppSettings(settings.copy(currentCourseTableId = backupCurrentTableId))</ID>
-    <ID>MaxLineLength:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$return@withContext Result.failure(IllegalStateException(getString(Res.string.backup_err_version_too_new)))</ID>
     <ID>MaxLineLength:BackupRepository.kt:BackupRepository$?:</ID>
     <ID>MaxLineLength:BackupViewModel.kt:BackupViewModel$onSuccess = { count -&gt; TestResult.PartialSuccess(getString(Res.string.backup_webdav_prune_done, count)) }</ID>
     <ID>MaxLineLength:BackupViewModel.kt:BackupViewModel$val errMsg = getString(Res.string.error_op_failed, saveResult.exceptionOrNull()?.message ?: "save failed")</ID>
@@ -401,10 +335,6 @@
     <ID>MaxLineLength:CourseBlock.kt:style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth, pathEffect = dashPathEffect)</ID>
     <ID>MaxLineLength:CourseBlock.kt:val customTimeString = if (customStartTime != null &amp;&amp; customEndTime != null) "$customStartTime - $customEndTime" else null</ID>
     <ID>MaxLineLength:CourseColorSettingsScreen.kt:HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = appColors().divider, thickness = 0.5.dp)</ID>
-    <ID>MaxLineLength:CourseConversionRepository.kt:CourseConversionRepository$currentSchemeId = if (restoreMode) it.currentSchemeId else (currentConfig?.currentSchemeId ?: "default")</ID>
-    <ID>MaxLineLength:CourseConversionRepository.kt:CourseConversionRepository$private</ID>
-    <ID>MaxLineLength:CourseConversionRepository.kt:CourseConversionRepository$private val assessmentRegex = Regex("""(?&lt;![A-Za-z])(?:考核(?:方式)?|Assessment|ExamType|ExamMethod|ksfs|KSFS)(?![A-Za-z])\s*[:：=]?\s*([^\s,，;；、\n\r]+)""", RegexOption.IGNORE_CASE)</ID>
-    <ID>MaxLineLength:CourseConversionRepository.kt:CourseConversionRepository$val incomingWeeks = weeks.groupBy { it.courseId }.mapValues { (_, values) -&gt; values.map { it.weekNumber }.toSet() }</ID>
     <ID>MaxLineLength:CourseInstanceListScreen.kt:Icon(vectorResource(Res.drawable.check_24px), contentDescription = stringResource(selectAllStringRes))</ID>
     <ID>MaxLineLength:CourseInstanceListScreen.kt:Icon(vectorResource(Res.drawable.delete_24px), contentDescription = stringResource(Res.string.a11y_delete))</ID>
     <ID>MaxLineLength:CourseInstanceListScreen.kt:Icon(vectorResource(Res.drawable.menu_open_24px), contentDescription = stringResource(descriptionRes))</ID>
@@ -520,52 +450,23 @@
     <ID>MaxLineLength:SaveSafetyRegressionTest.kt:SaveSafetyRegressionTest$private val slots = TimeSlotRepository(db, db.timeSlotDao(), db.timeSlotSchemeDao(), db.courseTableConfigDao(), db.courseDao())</ID>
     <ID>MaxLineLength:SaveSafetyRegressionTest.kt:SaveSafetyRegressionTest$val failingSlots = TimeSlotRepository(db, db.timeSlotDao(), failingMetaDao, db.courseTableConfigDao(), db.courseDao())</ID>
     <ID>MaxLineLength:SaveSafetyRegressionTest.kt:SaveSafetyRegressionTest$vm.onSaveSchemeDates("summer", "05-01", "10-01", onSuccess = { continued = true }, onError = { error.complete(it) })</ID>
-    <ID>MaxLineLength:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$return buildMergedBlocks(courses, parsedSlots, parsedSlotsByTable, gridTableId, currentWeek, mode, showTimeRanges)</ID>
-    <ID>MaxLineLength:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$val maxSection = if (mode == ScheduleModeProto.TIME_24H_MODE) 24f else (parsedSlots.maxOfOrNull { it.slot.number } ?: 0).toFloat()</ID>
-    <ID>MaxLineLength:ScheduleGridComponents.kt:colors = listOf(activeLeftBorderColor.copy(alpha = highlightFraction), Color.Transparent)</ID>
-    <ID>MaxLineLength:ScheduleGridComponents.kt:drawLine(lineColor, Offset(0f, size.height), Offset(size.width, size.height), strokeWidthPx)</ID>
-    <ID>MaxLineLength:ScheduleGridComponents.kt:fontWeight = FontWeight((700f + 100f * highlightFraction).roundToInt().coerceIn(1, 1000))</ID>
     <ID>MaxLineLength:ScheduleGridStyle.kt:courseColorMaps = if (this.course_color_maps.isEmpty()) paletteFallback else this.course_color_maps.map { it.toCompose() }</ID>
     <ID>MaxLineLength:ScheduleListView.kt:text = "${dayDate.month.number.toString().padStart(2, '0')}-${dayDate.day.toString().padStart(2, '0')}"</ID>
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:Column</ID>
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:modifier = Modifier.padding(start = appSpacing().cardInner, end = appSpacing().cardInner, top = appSpacing().sectionTitleGap)</ID>
     <ID>MaxLineLength:SchoolSelectionListScreen.kt:modifier = Modifier.padding(start = appSpacing().cardInner, top = appSpacing().listGap, bottom = 4.dp)</ID>
-    <ID>MaxLineLength:StyleSettingsViewModel.kt:StyleSettingsViewModel$fun updateOuterPadding</ID>
-    <ID>MaxLineLength:StyleSettingsViewModel.kt:StyleSettingsViewModel$tableId = dummyTableId</ID>
     <ID>MaxLineLength:TextImportViewModel.kt:TextImportViewModel$UniversalScheduleParser.ParseResult.Error(getString(Res.string.tivm_error_not_utf8_guidance))</ID>
     <ID>MaxLineLength:TextImportViewModel.kt:TextImportViewModel$UniversalScheduleParser.ParseResult.Error(getString(Res.string.tivm_import_failed_fmt, e.message ?: e.javaClass.simpleName))</ID>
     <ID>MaxLineLength:TextImportViewModel.kt:TextImportViewModel$private suspend</ID>
     <ID>MaxLineLength:TimeSlotComponents.kt:Icon(vectorResource(Res.drawable.delete_24px), contentDescription = a11yDeleteScheme)</ID>
     <ID>MaxLineLength:TimeSlotComponents.kt:style = if (scheme == currentSchemeId) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge</ID>
     <ID>MaxLineLength:TimeSlotEditSheet.kt:Text(":", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp), textAlign = TextAlign.Center)</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:)</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:.</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:if</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:if (schemeId != null) timeSlotViewModel.onDeleteScheme(schemeId, onError = { ToastManager.show(it) })</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:initialNumber = editingTimeSlot?.number ?: (localTimeSlots.maxOfOrNull { it.number }?.plus(1) ?: 1)</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:onDismiss = { if (!timeSlotViewModel.isSaving.value) { showExitConfirmDialog = false; pendingAction = null } }</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:onDismissRequest = { if (!timeSlotViewModel.isSaving.value) { showExitConfirmDialog = false; pendingAction = null } }</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:onToggle = { timeSlotViewModel.onToggleAutoSwitch(it, onError = { message -&gt; ToastManager.show(message) }) }</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:text = if (isSaving) savingText else stringResource(Res.string.timeslot_pending_changes)</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:val clean = !timeSlotViewModel.hasUnsavedChanges(localTimeSlots.toList(), localDefaultClassDuration, localDefaultBreakDuration)</ID>
-    <ID>MaxLineLength:TimeSlotManagementScreen.kt:val editingSchemeName = uiState.schemeMetas.firstOrNull { it.schemeId == uiState.currentSchemeId }?.schemeId</ID>
     <ID>MaxLineLength:TimeSlotRepository.kt:TimeSlotRepository$fun</ID>
     <ID>MaxLineLength:TimeSlotViewModel.kt:TimeSlotViewModel$fun</ID>
     <ID>MaxLineLength:TodayScheduleScreen.kt:data = eventCardData(slot.event, state.today, now, stringResource(Res.string.next_card_label_agenda))</ID>
     <ID>MaxLineLength:TodayScheduleViewModel.kt:TodayScheduleViewModel$createSuccessState(courses, tomorrowCourses, snapshot, today, todos, events, settingsKey.nextCardMode, upcomingEvents)</ID>
     <ID>MaxLineLength:TodayScheduleViewModel.kt:TodayScheduleViewModel$if</ID>
     <ID>MaxLineLength:TodayScheduleViewModel.kt:TodayScheduleViewModel$mergedDayCoursesFlow(settingsKey, tableId, snapshot.tomorrowWeekIndex, tomorrowDayOfWeek, tomorrowDate)</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:CourseDisplayCard(modifier = Modifier.weight(1f), title = titleTweakFromCourse, courses = uiState.fromCourses)</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:CourseDisplayCard(modifier = Modifier.weight(1f), title = titleTweakToCourse, courses = uiState.toCourses)</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:DateButton(label = labelTweakFromDate, date = uiState.fromDate, onClick = { showFromDatePicker = true })</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:DatePickerModal(onDateSelected = { it?.let { viewModel.onFromDateSelected(it.toLocalDate()) } }, onDismiss = { showFromDatePicker = false })</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:DatePickerModal(onDateSelected = { it?.let { viewModel.onToDateSelected(it.toLocalDate()) } }, onDismiss = { showToDatePicker = false })</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:TweakMode.EXCHANGE -&gt; vectorResource(Res.drawable.sync_alt_24px) to stringResource(Res.string.tweak_mode_exchange)</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:TweakMode.MERGE -&gt; vectorResource(Res.drawable.arrow_forward_24px) to stringResource(Res.string.tweak_mode_merge)</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:TweakMode.OVERWRITE -&gt; vectorResource(Res.drawable.double_arrow_24px) to stringResource(Res.string.tweak_mode_overwrite)</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:TweakModeSelector(currentMode = uiState.tweakMode, onModeSelected = { viewModel.onTweakModeChanged(it) })</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:stringResource(customTimeFormatRes, dayString, course.customStartTime ?: "??:??", course.customEndTime ?: "??:??")</ID>
-    <ID>MaxLineLength:TweakScheduleScreen.kt:stringResource(sectionFormatRes, dayString, (course.startSection ?: 0).toString(), (course.endSection ?: 0).toString())</ID>
     <ID>MaxLineLength:TweakScheduleViewModel.kt:TweakScheduleViewModel$val currentFrom = courseTableRepository.getCoursesForDay(state.selectedCourseTable.id, fromWeek, fromDay).first()</ID>
     <ID>MaxLineLength:TweakScheduleViewModel.kt:TweakScheduleViewModel$val currentTo = courseTableRepository.getCoursesForDay(state.selectedCourseTable.id, toWeek, toDay).first()</ID>
     <ID>MaxLineLength:WebBridgeHandler.kt:WebBridgeHandler$if (callbackId != null) rejectJsPromise(callbackId, getString(Res.string.wb_table_cancelled_or_unset))</ID>
@@ -585,8 +486,6 @@
     <ID>MaxLineLength:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel$val originalDurationMinutes = ((origEnd.toSecondOfDay() - origStart.toSecondOfDay()) / 60).coerceAtLeast(1)</ID>
     <ID>MaxLineLength:WidgetDataSynchronizer.kt:WidgetDataSynchronizer$if</ID>
     <ID>MaxLineLength:WidgetDataSynchronizer.kt:WidgetDataSynchronizer$val coursesWithWeeks = if (tableId.isNotEmpty()) courseTableRepository.getCoursesWithWeeksByTableId(tableId).first() else emptyList()</ID>
-    <ID>MaxLineLength:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$component("com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity")</ID>
-    <ID>MaxLineLength:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$component("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")</ID>
     <ID>MaxLineLength:WiringRegressionTest.kt:WiringRegressionTest$private val conversion = CourseConversionRepository(db, db.courseDao(), db.courseWeekDao(), db.timeSlotDao(), settings, style, slots)</ID>
     <ID>MaxLineLength:WiringRegressionTest.kt:WiringRegressionTest$private val settings = AppSettingsRepository(memory, WiringMemoryStore(emptyPreferences()), db.courseTableDao(), db.courseTableConfigDao())</ID>
     <ID>MaxLineLength:WiringRegressionTest.kt:WiringRegressionTest$private val slots = TimeSlotRepository(db, db.timeSlotDao(), db.timeSlotSchemeDao(), db.courseTableConfigDao(), db.courseDao())</ID>
@@ -607,7 +506,6 @@
     <ID>ReturnCount:CalendarOwnerMark.kt:CalendarOwnerMark$fun extractKey: String?</ID>
     <ID>ReturnCount:CalendarOwnerMark.kt:CalendarOwnerMark$fun unmark: String?</ID>
     <ID>ReturnCount:CoupleFreeTimeCalculator.kt:CoupleFreeTimeCalculator$fun parseToMinutes: Int?</ID>
-    <ID>ReturnCount:CourseConversionRepository.kt:CourseConversionRepository$suspend fun syncCurrentTableToSystemCalendar: Boolean</ID>
     <ID>ReturnCount:CourseNameLineBudget.kt:CourseNameLineBudget$fun linesFor: Int</ID>
     <ID>ReturnCount:CourseShareCodec.kt:CourseShareCodec$@OptIn(ExperimentalEncodingApi::class, ExperimentalSerializationApi::class) fun decode: DecodeResult</ID>
     <ID>ReturnCount:DesktopSecretStore.kt:DesktopSecretStore$private fun readDpapiSecret: CharArray?</ID>
@@ -621,15 +519,9 @@
     <ID>ReturnCount:GlassInteractions.kt:private suspend inline fun AwaitPointerEventScope.awaitDragOrUp: PointerInputChange?</ID>
     <ID>ReturnCount:GlassInteractions.kt:private suspend inline fun AwaitPointerEventScope.drag: PointerInputChange?</ID>
     <ID>ReturnCount:GradeRepository.kt:GradeRepository$private fun isCreditEarned: Boolean</ID>
-    <ID>ReturnCount:GradeScoreParser.kt:internal fun gpaPointFromLevel: Double?</ID>
-    <ID>ReturnCount:GradeScoreParser.kt:internal fun isValidGradeScoreText: Boolean</ID>
-    <ID>ReturnCount:GradeScoreParser.kt:internal fun parseGradePercentScore: Double?</ID>
     <ID>ReturnCount:HolidayRange.kt:HolidayRange$fun expand: List&lt;String&gt;?</ID>
     <ID>ReturnCount:ImportIdleWatchdogTest.kt:ImportIdleWatchdogTest$private fun balancedBlockAfter: String</ID>
     <ID>ReturnCount:ImportPreviewComponents.kt:private fun parseWeeksText: List&lt;Int&gt;?</ID>
-    <ID>ReturnCount:LunarCalendar.kt:LunarCalendar$fun dayLabel: String</ID>
-    <ID>ReturnCount:LunarCalendar.kt:LunarCalendar$fun lunarFestival: String?</ID>
-    <ID>ReturnCount:LunarCalendar.kt:LunarCalendar$fun solarTermName: String?</ID>
     <ID>ReturnCount:MorningAlarmRegistry.kt:MorningAlarmRegistry$fun decode: Pair&lt;String, Entry&gt;?</ID>
     <ID>ReturnCount:MorningAlarmSemesterProjection.kt:MorningAlarmSemesterProjection$fun project: Result</ID>
     <ID>ReturnCount:NotificationSettingsViewModel.kt:internal fun morningWeeklyUnsafeDays: Set&lt;Int&gt;</ID>
@@ -638,9 +530,6 @@
     <ID>ReturnCount:ReminderEngine.kt:ReminderEngine$fun islandWindow: IslandWindow?</ID>
     <ID>ReturnCount:ReminderPlan.kt:ReminderPlan$fun select: List&lt;Entry&gt;</ID>
     <ID>ReturnCount:ReminderPlanTest.kt:ReminderPlanTest.FakeCodes$fun codeOf: Int?</ID>
-    <ID>ReturnCount:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$fun timeToGridScale: Float</ID>
-    <ID>ReturnCount:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$private fun formatCourseTimeRange: String?</ID>
-    <ID>ReturnCount:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$private fun normalizeCourse: NormalizedCourse?</ID>
     <ID>ReturnCount:ScheduleListView.kt:private fun buildCourseTimeText: String</ID>
     <ID>ReturnCount:SchoolListEntry.kt:fun resolveEntryById: SchoolListEntry?</ID>
     <ID>ReturnCount:StyleSettingsRepository.kt:StyleSettingsRepository$suspend fun upgradeLegacyPresetPalette</ID>
@@ -666,12 +555,8 @@
     <ID>ReturnCount:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel$private fun calculateCurrentSectionIndex: Int</ID>
     <ID>ReturnCount:WidgetRepository.kt:WidgetRepository$private fun calculateCurrentWeek: Int?</ID>
     <ID>ReturnCount:WidgetRepository.kt:WidgetRepository$suspend fun replaceSnapshotIfChanged: Boolean</ID>
-    <ID>ReturnCount:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$actual fun openOemStartupSettings: Boolean</ID>
-    <ID>ReturnCount:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$actual fun requestPin: WidgetPinOutcome</ID>
     <ID>TooGenericExceptionCaught:ApiDateImporter.kt:ApiDateImporter$e: Exception</ID>
     <ID>TooGenericExceptionCaught:AppSettingsViewModel.kt:SettingsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:BackupCourseAndStyleChannel.kt:BackupCourseAndStyleChannel$rollbackError: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupRepository.kt:BackupRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupSettingsAndUserDataChannel.kt:BackupSettingsAndUserDataChannel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:BackupViewModel.kt:BackupViewModel$e: Exception</ID>
@@ -685,7 +570,6 @@
     <ID>TooGenericExceptionCaught:SchoolRepository.kt:SchoolRepository$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StyleSettingsRepository.kt:ScheduleStyleSerializer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:StyleSettingsRepository.kt:StyleSettingsRepository$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:StyleSettingsViewModel.kt:StyleSettingsViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TextImportViewModel.kt:TextImportViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ThemeModeSync.android.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:TimeSlotViewModel.kt:TimeSlotViewModel$e: Exception</ID>
@@ -695,13 +579,10 @@
     <ID>TooGenericExceptionCaught:WebDavClient.kt:WebDavClient$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WebViewRequestInterceptor.kt:WebViewRequestInterceptor$e: Exception</ID>
     <ID>TooGenericExceptionCaught:WeeklyScheduleViewModel.kt:WeeklyScheduleViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$fallback: Throwable</ID>
-    <ID>TooGenericExceptionCaught:WidgetTroubleshoot.android.kt:WidgetTroubleshootBridge$t: Throwable</ID>
     <ID>TooManyFunctions:AddEditCourseViewModel.kt:AddEditCourseViewModel : ViewModel</ID>
     <ID>TooManyFunctions:AgendaViewModel.kt:AgendaViewModel : ViewModel</ID>
     <ID>TooManyFunctions:AiImportClientTest.kt:AiImportClientTest</ID>
     <ID>TooManyFunctions:AiImportViewModel.kt:AiImportViewModel : ViewModel</ID>
-    <ID>TooManyFunctions:AppBasicComponents.kt:com.shangkeschedule.ui.components.AppBasicComponents.kt</ID>
     <ID>TooManyFunctions:AppComponentTokens.kt:com.shangkeschedule.ui.theme.AppComponentTokens.kt</ID>
     <ID>TooManyFunctions:AppSettingsPreferenceWriters.kt:AppSettingsPreferenceWriters</ID>
     <ID>TooManyFunctions:AppSettingsRepository.kt:AppSettingsRepository</ID>
@@ -710,7 +591,6 @@
     <ID>TooManyFunctions:BackupViewModel.kt:BackupViewModel : ViewModel</ID>
     <ID>TooManyFunctions:CoupleFreeTimeCalculatorTest.kt:CoupleFreeTimeCalculatorTest</ID>
     <ID>TooManyFunctions:CoupleScheduleViewModel.kt:CoupleScheduleViewModel : ViewModel</ID>
-    <ID>TooManyFunctions:CourseConversionRepository.kt:CourseConversionRepository</ID>
     <ID>TooManyFunctions:CourseDao.kt:CourseDao</ID>
     <ID>TooManyFunctions:CourseNoteRepository.kt:CourseNoteRepository</ID>
     <ID>TooManyFunctions:CourseTableRepository.kt:CourseTableRepository</ID>
@@ -719,13 +599,11 @@
     <ID>TooManyFunctions:GlassPlatform.android.kt:com.shangkeschedule.ui.glass.GlassPlatform.android.kt</ID>
     <ID>TooManyFunctions:GradeDao.kt:GradeDao</ID>
     <ID>TooManyFunctions:GradeRepository.kt:GradeRepository</ID>
-    <ID>TooManyFunctions:GradeScoreParser.kt:com.shangkeschedule.data.repository.GradeScoreParser.kt</ID>
     <ID>TooManyFunctions:GradeStudyParsingTest.kt:GradeStudyParsingTest</ID>
     <ID>TooManyFunctions:ManageCourseTablesViewModel.kt:ManageCourseTablesViewModel : ViewModel</ID>
     <ID>TooManyFunctions:NotificationEngineTest.kt:NotificationEngineTest</ID>
     <ID>TooManyFunctions:NotificationSettingsViewModel.kt:NotificationSettingsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:ReminderPlanTest.kt:ReminderPlanTest</ID>
-    <ID>TooManyFunctions:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine</ID>
     <ID>TooManyFunctions:StyleComponents.kt:com.shangkeschedule.ui.components.StyleComponents.kt</ID>
     <ID>TooManyFunctions:StyleSettingsRepository.kt:StyleSettingsRepository</ID>
     <ID>TooManyFunctions:StyleSettingsViewModel.kt:StyleSettingsViewModel : ViewModel</ID>
