@@ -1126,7 +1126,6 @@
     <ID>MaxLineLength:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$return buildMergedBlocks(courses, parsedSlots, parsedSlotsByTable, gridTableId, currentWeek, mode, showTimeRanges)</ID>
     <ID>MaxLineLength:ScheduleCourseLayoutEngine.kt:ScheduleCourseLayoutEngine$val maxSection = if (mode == ScheduleModeProto.TIME_24H_MODE) 24f else (parsedSlots.maxOfOrNull { it.slot.number } ?: 0).toFloat()</ID>
     <ID>MaxLineLength:ScheduleGrid.kt:.</ID>
-    <ID>MaxLineLength:ScheduleGrid.kt:DayHeader(style, displayDays, viewState.dates, viewState.currentYear, viewState.currentWeek, viewState.todayIndex, gridLineColor, pageTextColor, pageSubTextColor, strokeWidthPx)</ID>
     <ID>MaxLineLength:ScheduleGrid.kt:actions.onGridCellClicked(mapDisplayIndexToDay(dayIdx, viewState.firstDayOfWeek), if (is24HourMode) secIdx else (secIdx + 1))</ID>
     <ID>MaxLineLength:ScheduleGrid.kt:drawLine(gridLineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = strokeWidthPx)</ID>
     <ID>MaxLineLength:ScheduleGrid.kt:drawLine(gridLineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokeWidthPx)</ID>
