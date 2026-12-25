@@ -79,6 +79,23 @@ class ExcelMergedCellTest {
         assertEquals("x", grid[1][1])
     }
 
+    @Test
+    fun `xlsx 补充平面 Unicode 实体正确还原不截断`() {
+        val sheet = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <sheetData>
+        <row r="1">
+            <c r="A1" t="inlineStr"><is><t>阅读&#x1F4DA;&#10;第二行&#128218;</t></is></c>
+        </row>
+        </sheetData>
+        </worksheet>
+        """.trimIndent()
+
+        val grid = extractGrid(sheet)
+        assertEquals("阅读📚\n第二行📚", grid[0][0])
+    }
+
     private fun extractGrid(sheetXml: String): List<List<String>> {
         val bytes = buildXlsx(sheetXml)
         assertTrue(ExcelScheduleParser.isZipBytes(bytes), "构造物必须是合法 ZIP")

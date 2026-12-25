@@ -49,9 +49,13 @@ enum class AppThemePreset(
         /** 新装用户的默认主题：冰川。 */
         val default: AppThemePreset get() = GLACIER
 
-        /** 按持久化字符串还原预设；未知或旧值统一回落默认主题。 */
-        fun fromString(value: String?): AppThemePreset =
-            entries.find { it.value == value } ?: default
+        /** 按持久化字符串还原预设，兼容历史版本枚举名与旧分享串；未知值回落默认主题。 */
+        fun fromString(value: String?): AppThemePreset = when (value) {
+            "GLACIER", "IOS", "ORIGINAL", "SLEEPY", "TIMETABLE", "AIRY" -> GLACIER
+            "MIST", "SOFT" -> MIST
+            "INK", "CLAUDE" -> INK
+            else -> entries.find { it.value == value } ?: default
+        }
     }
 }
 

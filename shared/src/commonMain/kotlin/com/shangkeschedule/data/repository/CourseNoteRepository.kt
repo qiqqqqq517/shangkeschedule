@@ -100,14 +100,16 @@ class CourseNoteRepository(
         ?.mapNotNull { ownedImagePath(it.trim())?.toString() }
         ?.distinct()?.takeIf { it.isNotEmpty() }?.joinToString("\n")
 
-    /** 校验头像路径位于应用私有 filesDir 根目录或 notes 之外的合法常规文件（阻止 .. 与符号链接越界）。 */
+    /** 校验头像路径位于应用私有 filesDir 根目录且以 avatar_ 开头的常规文件（阻止 .. 与误判壁纸/配置）。 */
     internal fun ownedAvatarPath(value: String?): Path? = runCatching {
         val raw = value?.trim().orEmpty()
         if (raw.isEmpty()) return@runCatching null
         val target = fileSystem.canonicalize(raw.toPath())
         val baseDir = fileSystem.canonicalize(filesDir)
         target.takeIf {
-            it.parent == baseDir && fileSystem.metadata(it).isRegularFile
+            it.parent == baseDir &&
+                it.name.startsWith(AVATAR_FILE_PREFIX) &&
+                fileSystem.metadata(it).isRegularFile
         }
     }.getOrNull()
 
@@ -125,7 +127,7 @@ class CourseNoteRepository(
             if (bytes.isEmpty() || bytes.size.toLong() > maxBytes) return@withContext null
             runSuspendCatching {
                 fileSystem.createDirectories(filesDir)
-                val target = filesDir / "avatar_${Uuid.random()}.jpg"
+                val target = filesDir / "${AVATAR_FILE_PREFIX}${Uuid.random()}.jpg"
                 try {
                     fileSystem.write(target) { write(bytes) }
                 } catch (e: IOException) {
@@ -214,5 +216,8 @@ class CourseNoteRepository(
 
         /** 头像附件备份容量上限（8 MiB）。 */
         const val MAX_AVATAR_BYTES = 8L * 1024 * 1024
+
+        /** 头像文件名前缀（与 SettingsViewModel 归属校验同源）。 */
+        const val AVATAR_FILE_PREFIX = "avatar_"
     }
 }

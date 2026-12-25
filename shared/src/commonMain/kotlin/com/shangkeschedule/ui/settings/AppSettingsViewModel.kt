@@ -14,6 +14,7 @@ import com.shangkeschedule.data.model.StartScreen
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.StyleSettingsRepository
 import com.shangkeschedule.tool.AppLog
+import com.shangkeschedule.tool.runSuspendCatching
 import com.shangkeschedule.ui.glass.GlassRefractionSettings
 import com.shangkeschedule.ui.theme.MotionSpeed
 import com.shangkeschedule.ui.theme.AnimationGroup
@@ -52,6 +53,18 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 private const val TAG = "AppSettingsViewModel"
+private const val AVATAR_FILE_PREFIX = "avatar_"
+
+private fun ownedAvatarFile(fileSystem: FileSystem, filesDir: Path, rawPath: String): Path? = runCatching {
+    if (rawPath.isBlank()) return@runCatching null
+    val target = fileSystem.canonicalize(rawPath.toPath())
+    val baseDir = fileSystem.canonicalize(filesDir)
+    target.takeIf {
+        it.parent == baseDir &&
+            it.name.startsWith(AVATAR_FILE_PREFIX) &&
+            fileSystem.metadata(it).isRegularFile
+    }
+}.getOrNull()
 
 /**
  * 界面原子状态类：包含设置页渲染所需的全部数据包
@@ -208,18 +221,21 @@ class SettingsViewModel(
         }
     }
 
+    /** 获取可编辑的课表配置；若异常缺失记录但存在当前课表 ID，则以默认模板兜底。 */
+    private fun resolveEditableCourseConfig(): CourseTableConfig? {
+        val state = uiState.value
+        return state.courseConfig ?: state.appSettings.currentCourseTableId
+            .takeIf { it.isNotBlank() }
+            ?.let { CourseTableConfig(courseTableId = it) }
+    }
+
     /**
      * 更新周末显示
      */
     fun onShowWeekendsChanged(show: Boolean) {
         viewModelScope.launch {
-            uiState.value.courseConfig?.let { currentConfig ->
-                val update = if (!show) {
-                    currentConfig.copy(showWeekends = false)
-                } else {
-                    currentConfig.copy(showWeekends = true)
-                }
-                appSettingsRepository.insertOrUpdateCourseConfig(update)
+            resolveEditableCourseConfig()?.let { currentConfig ->
+                appSettingsRepository.insertOrUpdateCourseConfig(currentConfig.copy(showWeekends = show))
             }
         }
     }
@@ -230,13 +246,13 @@ class SettingsViewModel(
     fun onSemesterStartDateSelected(selectedDateMillis: Long?) {
         viewModelScope.launch {
             val dateMillis = selectedDateMillis ?: return@launch
-            uiState.value.courseConfig?.let { currentConfig ->
+            resolveEditableCourseConfig()?.let { currentConfig ->
+                // M3 DatePicker 返回选中日在 UTC 的零点毫秒，按本地时区换算会在西半球整体偏移前一天
                 val selectedDate = Instant.fromEpochMilliseconds(dateMillis)
-                    .toLocalDateTime(TimeZone.currentSystemDefault()).date
-                val newConfig = currentConfig.copy(
-                    semesterStartDate = selectedDate.toString()
+                    .toLocalDateTime(TimeZone.UTC).date
+                appSettingsRepository.insertOrUpdateCourseConfig(
+                    currentConfig.copy(semesterStartDate = selectedDate.toString())
                 )
-                appSettingsRepository.insertOrUpdateCourseConfig(newConfig)
             }
         }
     }
@@ -246,7 +262,7 @@ class SettingsViewModel(
      */
     fun onSemesterTotalWeeksSelected(totalWeeks: Int) {
         viewModelScope.launch {
-            uiState.value.courseConfig?.let {
+            resolveEditableCourseConfig()?.let {
                 appSettingsRepository.insertOrUpdateCourseConfig(it.copy(semesterTotalWeeks = totalWeeks))
             }
         }
@@ -266,7 +282,7 @@ class SettingsViewModel(
      */
     fun onFirstDayOfWeekSelected(dayOfWeekInt: Int) {
         viewModelScope.launch {
-            uiState.value.courseConfig?.let { currentConfig ->
+            resolveEditableCourseConfig()?.let { currentConfig ->
                 appSettingsRepository.insertOrUpdateCourseConfig(currentConfig.copy(firstDayOfWeek = dayOfWeekInt))
             }
         }
@@ -426,41 +442,46 @@ class SettingsViewModel(
      * 与壁纸同一套"先写新、再删旧"的垃圾回收顺序，避免中途失败丢失头像。
      */
     fun saveProfileAvatar(imageBytes: ByteArray) {
+        if (imageBytes.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
+            val newFile = filesDir / "${AVATAR_FILE_PREFIX}${Uuid.random()}.jpg"
+            var writtenNew = false
+            var committed = false
             try {
-                val oldPathStr = uiState.value.appSettings.profileAvatarPath
-                val newFile = filesDir / "avatar_${Uuid.random()}.jpg"
-                fileSystem.write(newFile) { write(imageBytes) }
-
-                appSettingsRepository.updateProfileAvatarPath(newFile.toString())
-
-                if (oldPathStr.isNotEmpty()) {
-                    val oldPath = oldPathStr.toPath()
-                    if (fileSystem.exists(oldPath)) fileSystem.delete(oldPath)
+                runSuspendCatching {
+                    val oldPathStr = appSettingsRepository.getAppSettingsOnce().profileAvatarPath
+                    fileSystem.createDirectories(filesDir)
+                    fileSystem.write(newFile) { write(imageBytes) }
+                    writtenNew = true
+                    appSettingsRepository.updateProfileAvatarPath(newFile.toString())
+                    committed = true
+                    val oldFile = ownedAvatarFile(fileSystem, filesDir, oldPathStr)
+                    if (oldFile != null && oldFile != newFile) {
+                        runCatching { fileSystem.delete(oldFile) }
+                    }
+                }.onFailure { e ->
+                    AppLog.e(TAG, "保存头像失败", e)
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                AppLog.e(TAG, "保存头像失败", e)
+            } finally {
+                if (writtenNew && !committed) {
+                    runCatching { fileSystem.delete(newFile) }
+                }
             }
         }
     }
 
     /**
-     * 移除头像：删除物理文件并清空路径（「我的」页回落为首字母圆形头像）。
+     * 移除头像：先清空路径引用，再删除经归属校验的旧头像文件（「我的」页回落为首字母圆形头像）。
      */
     fun removeProfileAvatar() {
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val pathStr = uiState.value.appSettings.profileAvatarPath
-                if (pathStr.isNotEmpty()) {
-                    val path = pathStr.toPath()
-                    if (fileSystem.exists(path)) fileSystem.delete(path)
-                }
+            runSuspendCatching {
+                val pathStr = appSettingsRepository.getAppSettingsOnce().profileAvatarPath
                 appSettingsRepository.updateProfileAvatarPath("")
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
+                ownedAvatarFile(fileSystem, filesDir, pathStr)?.let { oldFile ->
+                    runCatching { fileSystem.delete(oldFile) }
+                }
+            }.onFailure { e ->
                 AppLog.e(TAG, "移除头像失败", e)
             }
         }

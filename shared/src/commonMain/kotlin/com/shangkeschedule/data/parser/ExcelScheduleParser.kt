@@ -65,6 +65,14 @@ object ExcelScheduleParser {
     //FIX:单个内部 XML（sharedStrings.xml / sheetN.xml）解压后超过上限即中止，防 zip 炸弹式 xlsx 占满内存
     private const val MAX_XML_BYTES = 64L * 1024 * 1024
     private const val XML_READ_CHUNK_BYTES = 64L * 1024
+    private const val UNICODE_BMP_MAX = 0xFFFF
+    private const val UNICODE_MAX_CODE_POINT = 0x10FFFF
+    private const val UNICODE_SURROGATE_MIN = 0xD800
+    private const val UNICODE_SURROGATE_MAX = 0xDFFF
+    private const val UNICODE_SURROGATE_LOW_BASE = 0xDC00
+    private const val UNICODE_SUPPLEMENTARY_BASE = 0x10000
+    private const val UNICODE_SURROGATE_SHIFT = 10
+    private const val UNICODE_SURROGATE_MASK = 0x3FF
 
     /** ZIP 魔数判断（xlsx 本质是 ZIP 容器） */
     fun isZipBytes(bytes: ByteArray): Boolean =
@@ -238,9 +246,9 @@ object ExcelScheduleParser {
         }
 
     private fun isValidMergeBounds(c1: Int, r1: Int, c2: Int, r2: Int): Boolean {
-        val ordered = c1 >= 0 && c2 >= 0 && c1 <= c2 && r1 <= r2
-        val inLimits = r2 <= MAX_SHEET_ROWS && c2 < MAX_SHEET_COLS
-        return ordered && inLimits
+        val colsValid = c1 in 0..c2 && c2 < MAX_SHEET_COLS
+        val rowsValid = r1 in 1..r2 && r2 <= MAX_SHEET_ROWS
+        return colsValid && rowsValid
     }
 
     private fun applyMergeCells(xml: String, grid: MutableList<MutableList<String>>) {
@@ -301,15 +309,26 @@ object ExcelScheduleParser {
         return if (RE_TRAILING_ZERO.matches(t)) t.substringBefore('.') else t
     }
 
+    private fun decodeXmlCodePoint(cp: Int): String? = when {
+        cp <= 0 || cp > UNICODE_MAX_CODE_POINT || cp in UNICODE_SURROGATE_MIN..UNICODE_SURROGATE_MAX -> null
+        cp <= UNICODE_BMP_MAX -> cp.toChar().toString()
+        else -> {
+            val offset = cp - UNICODE_SUPPLEMENTARY_BASE
+            val high = (UNICODE_SURROGATE_MIN + (offset ushr UNICODE_SURROGATE_SHIFT)).toChar()
+            val low = (UNICODE_SURROGATE_LOW_BASE + (offset and UNICODE_SURROGATE_MASK)).toChar()
+            charArrayOf(high, low).concatToString()
+        }
+    }
+
     private fun unescapeXml(s: String): String {
         if (!s.contains('&')) return s
         var out = s
-        // 数字实体（含 &#10; 换行）
+        // 数字实体（含 &#10; 换行及补充平面 Unicode 代理对还原）
         RE_HEX_ENTITY.findAll(out).toList().forEach { m ->
-            m.groupValues[1].toIntOrNull(16)?.let { out = out.replace(m.value, it.toChar().toString()) }
+            m.groupValues[1].toIntOrNull(16)?.let(::decodeXmlCodePoint)?.let { out = out.replace(m.value, it) }
         }
         RE_DEC_ENTITY.findAll(out).toList().forEach { m ->
-            m.groupValues[1].toIntOrNull()?.let { out = out.replace(m.value, it.toChar().toString()) }
+            m.groupValues[1].toIntOrNull()?.let(::decodeXmlCodePoint)?.let { out = out.replace(m.value, it) }
         }
         return out
             .replace("&lt;", "<")

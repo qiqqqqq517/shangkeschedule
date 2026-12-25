@@ -32,6 +32,17 @@ class ThemeRenewalTest {
     }
 
     @Test
+    fun fromStringMigratesLegacyPresetValues() {
+        assertEquals(AppThemePreset.MIST, AppThemePreset.fromString("SOFT"))
+        assertEquals(AppThemePreset.INK, AppThemePreset.fromString("CLAUDE"))
+        for (legacyGlacier in listOf("IOS", "ORIGINAL", "SLEEPY", "TIMETABLE", "AIRY")) {
+            assertEquals(AppThemePreset.GLACIER, AppThemePreset.fromString(legacyGlacier), "value=$legacyGlacier")
+        }
+        assertEquals(AppThemePreset.GLACIER, AppThemePreset.fromString("UNKNOWN_PRESET"))
+        assertEquals(AppThemePreset.GLACIER, AppThemePreset.fromString(null))
+    }
+
+    @Test
     fun threeThemesMaintainDistinctIdentitiesAndGradients() {
         val presets = AppThemePreset.entries
         assertTrue(presets.size == 3, "expected 3 theme presets, got ${presets.size}")

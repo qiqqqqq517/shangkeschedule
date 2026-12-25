@@ -74,7 +74,7 @@ class CourseConversionRepository(
     suspend fun importCoursesFromList(
         tableId: String,
         coursesJsonModel: List<ImportCourseJsonModel>
-    ) {
+    ): Int {
         // 空结果保护：若解析结果为 0 门课，直接拒绝，避免静默清空原课表。
         require(coursesJsonModel.isNotEmpty()) { "解析结果为空，已保留原有课表" }
         coursesJsonModel.forEach { CourseConversionValidator.validateCustomCourseTimeOrThrow(it) }
@@ -99,6 +99,7 @@ class CourseConversionRepository(
                 courseDao, courseWeekDao, tableId, courseEntities, courseWeekEntities
             )
         }
+        return importableCourses.size
     }
 
     /**

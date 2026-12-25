@@ -10,6 +10,7 @@ import com.shangkeschedule.data.repository.GradeRepository
 import com.shangkeschedule.data.repository.GradeSummary
 import com.shangkeschedule.data.model.StudyProgress
 import com.shangkeschedule.data.repository.ParsedGrade
+import com.shangkeschedule.data.repository.isFailedGrade
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -198,10 +199,5 @@ class GradeViewModel(
      * 不能用 `scoreValue ?: 100.0` 判断 —— 纯文本等级成绩没有百分制分数，
      * 那样写会把「不及格」当成 100 分，徽标永远不出现。
      */
-    fun isFailed(grade: Grade): Boolean {
-        val percent = grade.scoreValue ?: gradeRepository.scoreValueOf(grade.scoreText)
-        if (percent != null) return percent < 60.0
-        // pointFromLevel 对不及格类等级词返回 0.0，对无法识别的文本返回 null
-        return gradeRepository.pointFromLevel(grade.scoreText, GpaScale.SCALE_4) == 0.0
-    }
+    fun isFailed(grade: Grade): Boolean = isFailedGrade(grade)
 }

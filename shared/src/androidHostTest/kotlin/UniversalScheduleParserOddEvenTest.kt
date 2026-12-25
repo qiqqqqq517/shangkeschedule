@@ -53,4 +53,44 @@ class UniversalScheduleParserOddEvenTest {
         assertEquals((1..15 step 2).toList(), byName.getValue("高等数学").weeks)
         assertEquals((2..16 step 2).toList(), byName.getValue("大学英语").weeks)
     }
+
+    @Test
+    fun `无表头 CSV 含周一列不得被误判为周次列`() {
+        val result = UniversalScheduleParser.parseWithFormat(
+            "高等数学,张三,教5-101,周一,1-2节,1-12",
+            TextImportFormat.CSV
+        )
+        assertTrue(result is UniversalScheduleParser.ParseResult.Success, "解析应成功，实际：$result")
+        val course = result.model.courses.single()
+        assertEquals(1, course.day)
+        assertEquals((1..12).toList(), course.weeks)
+    }
+
+    @Test
+    fun `CSV 引号内含逗号的周次与课名正确解析`() {
+        val csv = """
+            $header
+            "高等数学, A",张三,教5-101,周一,1-2节,"1,3,5周"
+        """.trimIndent()
+        val result = UniversalScheduleParser.parseWithFormat(csv, TextImportFormat.CSV)
+        assertTrue(result is UniversalScheduleParser.ParseResult.Success, "解析应成功，实际：$result")
+        val course = result.model.courses.single()
+        assertEquals("高等数学, A", course.name)
+        assertEquals(listOf(1, 3, 5), course.weeks)
+    }
+
+    @Test
+    fun `异常超大周次区间与倒序节次不会崩溃或 OOM`() {
+        val csv = "$header\n高数,张三,A101,周一,4-3节,1-99999999\n线代,李四,A102,周二,1-2节,2025-2026"
+        val csvResult = UniversalScheduleParser.parseWithFormat(csv, TextImportFormat.CSV)
+        assertTrue(csvResult is UniversalScheduleParser.ParseResult.Success, "解析应成功，实际：$csvResult")
+        val math = csvResult.model.courses.first { it.name == "高数" }
+        assertEquals(3, math.startSection)
+        assertEquals(4, math.endSection)
+
+        val wakeupJson = """{"courses":[{"name":"物理","day":1,"startSection":1,"endSection":2,"weeks":[1,"bad",3]}]}"""
+        val jsonResult = UniversalScheduleParser.parseWithFormat(wakeupJson, TextImportFormat.JSON)
+        assertTrue(jsonResult is UniversalScheduleParser.ParseResult.Success, "解析应成功，实际：$jsonResult")
+        assertEquals(listOf(1, 3), jsonResult.model.courses.single().weeks)
+    }
 }

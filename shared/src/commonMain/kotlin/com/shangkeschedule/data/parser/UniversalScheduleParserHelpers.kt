@@ -12,11 +12,13 @@ import kotlinx.serialization.json.jsonPrimitive
 
 internal const val PARSER_DAYS_PER_WEEK = 7
 internal const val PARSER_CSV_MIN_COLUMNS = 3
+internal const val PARSER_CSV_COLUMN_COUNT = 6
 internal const val PARSER_CSV_HEADER_MAX_LENGTH = 500
 internal const val PARSER_DEFAULT_POSITION_COL = 2
 internal const val PARSER_DEFAULT_DAY_COL = 3
 internal const val PARSER_DEFAULT_SECTION_COL = 4
 internal const val PARSER_DEFAULT_WEEKS_COL = 5
+private const val MAX_PARSED_WEEK = 100
 
 private val RE_PARSER_WHITESPACE = Regex("""\s+""")
 private val RE_PARSER_HTML_CELL = Regex("""(?is)<t[dh][^>]*>(.*?)</t[dh]>""")
@@ -39,7 +41,7 @@ internal fun parseWakeUpJsonCourseList(obj: JsonObject): List<ImportCourseJsonMo
             day = co["day"]?.jsonPrimitive?.intOrNull ?: 0,
             startSection = co["startSection"]?.jsonPrimitive?.intOrNull,
             endSection = co["endSection"]?.jsonPrimitive?.intOrNull,
-            weeks = co["weeks"]?.jsonArray?.map { it.jsonPrimitive.int } ?: emptyList(),
+            weeks = co["weeks"]?.jsonArray?.mapNotNull { it.jsonPrimitive.intOrNull } ?: emptyList(),
             color = co["color"]?.jsonPrimitive?.intOrNull,
             remark = co["remark"]?.jsonPrimitive?.content,
             credit = co["credit"]?.jsonPrimitive?.content,
@@ -60,7 +62,7 @@ internal fun parseWakeUpJsonTimeSlotList(obj: JsonObject): List<TimeSlotJsonMode
     }?.filter { it.number > 0 }.orEmpty()
 
 internal fun parseCsvCourseRow(line: String, headerIndices: List<Int>): ImportCourseJsonModel? {
-    val cols = line.split(",").map { it.trim() }
+    val cols = splitCsvLine(line).map { it.trim() }
     val name = cols.getOrElse(if (headerIndices[0] >= 0) headerIndices[0] else 0) { "" }
     val dayStr = cols.getOrElse(if (headerIndices[3] >= 0) headerIndices[3] else PARSER_DEFAULT_DAY_COL) { "" }
     val day = parseDayValue(dayStr)
@@ -161,9 +163,12 @@ internal fun parseDayValue(s: String): Int {
 internal fun parseSectionRangeValue(s: String): Pair<Int?, Int?> {
     val range = if (s.isNotBlank()) RE_PARSER_INT_RANGE_DASH.find(s) else null
     val single = if (s.isNotBlank() && range == null) RE_PARSER_DIGITS_CAPTURE.find(s) else null
+    val rangeStart = range?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
+    val rangeEnd = range?.groupValues?.get(2)?.toIntOrNull()?.takeIf { it > 0 }
+    val singleValue = single?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
     return when {
-        range != null -> range.groupValues[1].toInt() to range.groupValues[2].toInt()
-        single != null -> single.groupValues[1].toInt().let { it to it }
+        rangeStart != null && rangeEnd != null -> minOf(rangeStart, rangeEnd) to maxOf(rangeStart, rangeEnd)
+        singleValue != null -> singleValue to singleValue
         else -> null to null
     }
 }
@@ -173,12 +178,18 @@ internal fun parseWeeksSimpleValue(s: String): List<Int> {
     val weeks = mutableSetOf<Int>()
     s.split(",", "，", "、", ";", " ").forEach { seg ->
         val trimmed = seg.trim()
-        RE_PARSER_INT_RANGE_DASH.find(trimmed)?.let {
-            val start = it.groupValues[1].toInt()
-            val end = it.groupValues[2].toInt()
-            weeks.addAll(applyOddEvenWeekFilter((minOf(start, end)..maxOf(start, end)).toList(), trimmed))
-        } ?: RE_PARSER_DIGITS_CAPTURE.find(trimmed)?.let {
-            weeks.addAll(applyOddEvenWeekFilter(listOf(it.groupValues[1].toInt()), trimmed))
+        val rangeMatch = RE_PARSER_INT_RANGE_DASH.find(trimmed)
+        if (rangeMatch != null) {
+            val start = rangeMatch.groupValues[1].toIntOrNull()?.takeIf { it in 1..MAX_PARSED_WEEK }
+            val end = rangeMatch.groupValues[2].toIntOrNull()?.takeIf { it in 1..MAX_PARSED_WEEK }
+            if (start != null && end != null) {
+                weeks.addAll(applyOddEvenWeekFilter((minOf(start, end)..maxOf(start, end)).toList(), trimmed))
+            }
+        } else {
+            val singleWeek = RE_PARSER_DIGITS_CAPTURE.find(trimmed)?.groupValues?.get(1)?.toIntOrNull()
+            if (singleWeek != null && singleWeek in 1..MAX_PARSED_WEEK) {
+                weeks.addAll(applyOddEvenWeekFilter(listOf(singleWeek), trimmed))
+            }
         }
     }
     return weeks.sorted()

@@ -359,7 +359,9 @@ private fun WeeksDaysFilterSummary(
         )
         // 列表分隔符随语言变化（zh 顿号 / en 半角逗号+空格），不得写死
         val daySeparator = stringResource(Res.string.list_separator)
-        val daysContent = selectedDays.sorted().joinToString(daySeparator) { weekDays[it - 1] }
+        val daysContent = selectedDays.sorted().joinToString(daySeparator) {
+            weekDays.getOrNull(it - 1).orEmpty()
+        }
         Text(
             text = stringResource(Res.string.quick_delete_label_days_prefix, daysContent),
             style = MaterialTheme.typography.bodySmall,
@@ -442,7 +444,7 @@ fun FilterBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                for (week in 1..20) {
+                for (week in 1..uiState.semesterTotalWeeks.coerceAtLeast(1)) {
                     FilterChip(
                         selected = uiState.selectedWeeks.contains(week),
                         onClick = { viewModel.toggleWeek(week) },
@@ -483,7 +485,7 @@ fun FilterBottomSheet(
                         onClick = { viewModel.toggleDay(day) },
                         label = {
                             Box(modifier = Modifier.width(48.dp), contentAlignment = Alignment.Center) {
-                                Text(weekDays[day - 1])
+                                Text(weekDays.getOrNull(day - 1).orEmpty())
                             }
                         }
                     )
@@ -525,7 +527,7 @@ fun DeletePreviewCard(
                 )
 
                 val weekText = stringResource(Res.string.title_current_week, targetWeek.toString())
-                val dayString = weekDays[course.day - 1]
+                val dayString = weekDays.getOrNull(course.day - 1).orEmpty()
                 val detailsText = if (course.isCustomTime) {
                     stringResource(
                         Res.string.course_time_day_time_details_tweak,

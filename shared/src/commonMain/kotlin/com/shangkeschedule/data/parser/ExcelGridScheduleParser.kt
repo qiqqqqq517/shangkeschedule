@@ -8,7 +8,6 @@ import com.shangkeschedule.data.parser.UniversalScheduleParser.ParseResult
 
 private const val MIN_HEADER_DAY_COLUMNS = 2
 private const val MAX_DAY_HEADER_LENGTH = 5
-private const val EN_DAY_PREFIX_LEN = 3
 private const val MAX_COURSE_NAME_LENGTH = 30
 private const val MAX_SECTION_LABEL_LENGTH = 8
 private const val CHINESE_TEN = 10
@@ -39,7 +38,13 @@ private val RE_DIGITS_ALL = Regex("""\d+""")
 
 private val CN_DAY_MAP = mapOf("一" to 1, "二" to 2, "三" to 3, "四" to 4, "五" to 5, "六" to 6, "日" to 7, "天" to 7)
 private val EN_DAY_MAP = mapOf(
-    "mon" to 1, "tue" to 2, "wed" to 3, "thu" to 4, "fri" to 5, "sat" to 6, "sun" to 7
+    "mon" to 1, "monday" to 1,
+    "tue" to 2, "tues" to 2, "tuesday" to 2,
+    "wed" to 3, "wednesday" to 3,
+    "thu" to 4, "thur" to 4, "thurs" to 4, "thursday" to 4,
+    "fri" to 5, "friday" to 5,
+    "sat" to 6, "saturday" to 6,
+    "sun" to 7, "sunday" to 7
 )
 private val CHINESE_DIGITS = mapOf(
     '一' to 1, '二' to 2, '三' to 3, '四' to 4, '五' to 5, '六' to 6, '七' to 7, '八' to 8, '九' to 9
@@ -118,9 +123,9 @@ internal object ExcelGridScheduleParser {
         val t = s.trim()
         val cnMatch = if (t.isNotEmpty() && t.length <= MAX_DAY_HEADER_LENGTH) RE_DAY_HEADER_CN.find(t) else null
         return when {
-            t.isEmpty() || t.length > MAX_DAY_HEADER_LENGTH -> null
-            cnMatch != null -> CN_DAY_MAP[cnMatch.groupValues[1]] ?: 0
-            else -> EN_DAY_MAP[t.lowercase().take(EN_DAY_PREFIX_LEN)]
+            t.isEmpty() -> null
+            cnMatch != null -> CN_DAY_MAP[cnMatch.groupValues[1]]
+            else -> EN_DAY_MAP[t.lowercase().trimEnd('.')]
         }
     }
 

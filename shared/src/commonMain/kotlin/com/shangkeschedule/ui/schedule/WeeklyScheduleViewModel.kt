@@ -3,6 +3,7 @@ package com.shangkeschedule.ui.schedule
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shangkeschedule.tool.runSuspendCatching
+import com.shangkeschedule.data.db.main.Course
 import com.shangkeschedule.data.db.main.CourseTable
 import com.shangkeschedule.data.db.main.CourseWithWeeks
 import com.shangkeschedule.data.db.main.TimeSlot
@@ -51,6 +52,58 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 private const val TAG = "WeeklyScheduleViewModel"
+private const val DEFAULT_FLOATING_DURATION_MINUTES = 60
+private const val SECONDS_PER_MINUTE = 60
+private const val HOURS_PER_DAY = 24
+
+/**
+ * 将 24H 模式结束时间映射为 1..24 的结束节次（整点落在前一小时格，非整点落在当前小时格）。
+ */
+internal fun resolve24HourEndSection(
+    endTime: LocalTime,
+    isTruncatedToMidnight: Boolean = false
+): Int {
+    val raw = when {
+        isTruncatedToMidnight -> HOURS_PER_DAY
+        endTime.minute > 0 -> endTime.hour + 1
+        endTime.hour == 0 -> HOURS_PER_DAY
+        else -> endTime.hour
+    }
+    return raw.coerceIn(1, HOURS_PER_DAY)
+}
+
+/**
+ * 解析课程在 24H 跨周浮窗调课时的原始时长（分钟）：
+ * 优先使用自定义起止时间，其次按节次对应作息时间计算，无法解析时回落默认 60 分钟。
+ */
+internal fun resolveOriginalCourseDurationMinutes(
+    course: Course,
+    parsedSlots: List<ParsedTimeSlot>
+): Int {
+    val customDuration = if (course.isCustomTime) {
+        runCatching {
+            val start = course.customStartTime?.let(LocalTime::parse)
+            val end = course.customEndTime?.let(LocalTime::parse)
+            if (start != null && end != null) {
+                (end.toSecondOfDay() - start.toSecondOfDay()) / SECONDS_PER_MINUTE
+            } else {
+                null
+            }
+        }.getOrNull()?.takeIf { it > 0 }
+    } else {
+        null
+    }
+    val slotDuration = run {
+        val startSlot = course.startSection?.let { num -> parsedSlots.find { it.slot.number == num } }
+        val endSlot = course.endSection?.let { num -> parsedSlots.find { it.slot.number == num } }
+        if (startSlot != null && endSlot != null && endSlot.endTime > startSlot.startTime) {
+            (endSlot.endTime.toSecondOfDay() - startSlot.startTime.toSecondOfDay()) / SECONDS_PER_MINUTE
+        } else {
+            null
+        }
+    }
+    return customDuration ?: slotDuration ?: DEFAULT_FLOATING_DURATION_MINUTES
+}
 
 /**
  * 周课表视图模型：负责状态流编排、手势调课持久化与双人叠加。
@@ -492,9 +545,7 @@ class WeeklyScheduleViewModel(
                 val updatedCourseForTime = if (mode == ScheduleModeProto.TIME_24H_MODE) {
                     val parsedSlots = slots.sortedParsedTimeSlots()
                     val baseStartTime = ScheduleCourseLayoutEngine.gridScaleToTime(startSection, parsedSlots, mode)
-                    val origStart = LocalTime.parse(originalCourse.customStartTime ?: TimeTextUtils.DEFAULT_CUSTOM_START_TIME)
-                    val origEnd = LocalTime.parse(originalCourse.customEndTime ?: "09:00")
-                    val originalDurationMinutes = ((origEnd.toSecondOfDay() - origStart.toSecondOfDay()) / 60).coerceAtLeast(1)
+                    val originalDurationMinutes = resolveOriginalCourseDurationMinutes(originalCourse, parsedSlots)
                     val newStartTime = baseStartTime
                     val startMinutesFromMidnight = newStartTime.hour * 60 + newStartTime.minute
                     val rawEndMinutes = startMinutesFromMidnight + originalDurationMinutes
@@ -506,25 +557,20 @@ class WeeklyScheduleViewModel(
                         LocalTime(endSec / 3600, (endSec % 3600) / 60) to false
                     }
                     val calcStartSection = newStartTime.hour + 1
-
-                    val finalEndSection = if (isTruncatedToMidnight) {
-                        24
-                    } else {
-                        val calcEndSection = if (finalEndTime.minute > 0) finalEndTime.hour + 1 else finalEndTime.hour
-                        if (calcEndSection == 0) 24 else calcEndSection
-                    }
+                    val finalEndSection = resolve24HourEndSection(finalEndTime, isTruncatedToMidnight)
 
                     originalCourse.copy(
                         day = targetDay,
                         isCustomTime = true,
                         customStartTime = newStartTime.formatToHHmm(),
                         customEndTime = finalEndTime.formatToHHmm(),
-                        startSection = calcStartSection.coerceIn(1, 24),
-                        endSection = finalEndSection.coerceIn(1, 24)
+                        startSection = calcStartSection.coerceIn(1, HOURS_PER_DAY),
+                        endSection = finalEndSection
                     )
                 } else {
-                    val newStartSection = startSection.toInt().coerceIn(1, slots.maxOf { it.number })
-                    val newEndSection = endSection.toInt().coerceIn(1, slots.maxOf { it.number })
+                    val maxSlotNumber = slots.maxOfOrNull { it.number } ?: return@launch
+                    val newStartSection = startSection.toInt().coerceIn(1, maxSlotNumber)
+                    val newEndSection = endSection.toInt().coerceIn(1, maxSlotNumber)
                     if (newStartSection > newEndSection ||
                         slots.none { it.number == newStartSection } || slots.none { it.number == newEndSection }) return@launch
 
@@ -554,10 +600,13 @@ class WeeklyScheduleViewModel(
                     val remainingWeeks = courseWrapper.weeks
                         .map { it.weekNumber }
                         .filter { it != sourceWeek }
-                    courseTableRepository.upsertCourse(originalCourse, remainingWeeks)
-
                     val finalClonedCourse = updatedCourseForTime.copy(id = Uuid.random().toString())
-                    courseTableRepository.upsertCourse(finalClonedCourse, listOf(targetWeek))
+                    courseTableRepository.moveCourseSingleWeekOccurrence(
+                        originalCourse = originalCourse,
+                        remainingWeeks = remainingWeeks,
+                        movedCourse = finalClonedCourse,
+                        targetWeek = targetWeek
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -602,18 +651,20 @@ class WeeklyScheduleViewModel(
                     val parsedSlots = slots.sortedParsedTimeSlots()
                     val newStartTime = ScheduleCourseLayoutEngine.gridScaleToTime(startSection, parsedSlots, mode)
                     val newEndTime = ScheduleCourseLayoutEngine.gridScaleToTime(endSection, parsedSlots, mode)
+                    if (newEndTime <= newStartTime) return@launch
 
                     originalCourse.copy(
                         day = targetDay,
                         isCustomTime = true,
                         customStartTime = newStartTime.formatToHHmm(),
                         customEndTime = newEndTime.formatToHHmm(),
-                        startSection = (startSection.toInt() + 1).coerceIn(1, 24),
-                        endSection = (endSection.toInt() + 1).coerceIn(1, 24)
+                        startSection = (newStartTime.hour + 1).coerceIn(1, HOURS_PER_DAY),
+                        endSection = resolve24HourEndSection(newEndTime)
                     )
                 } else {
-                    val newStartSection = (startSection.toInt() + 1).coerceIn(1, slots.maxOf { it.number })
-                    val newEndSection = endSection.toInt().coerceIn(1, slots.maxOf { it.number })
+                    val maxSlotNumber = slots.maxOfOrNull { it.number } ?: return@launch
+                    val newStartSection = (startSection.toInt() + 1).coerceIn(1, maxSlotNumber)
+                    val newEndSection = endSection.toInt().coerceIn(1, maxSlotNumber)
                     if (newStartSection > newEndSection ||
                         slots.none { it.number == newStartSection } || slots.none { it.number == newEndSection }) return@launch
 
@@ -643,10 +694,13 @@ class WeeklyScheduleViewModel(
                     val remainingWeeks = targetWrapper.weeks
                         .map { it.weekNumber }
                         .filter { it != currentWeek }
-                    courseTableRepository.upsertCourse(originalCourse, remainingWeeks)
-
                     val finalClonedCourse = updatedCourseForTime.copy(id = Uuid.random().toString())
-                    courseTableRepository.upsertCourse(finalClonedCourse, listOf(currentWeek))
+                    courseTableRepository.moveCourseSingleWeekOccurrence(
+                        originalCourse = originalCourse,
+                        remainingWeeks = remainingWeeks,
+                        movedCourse = finalClonedCourse,
+                        targetWeek = currentWeek
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e

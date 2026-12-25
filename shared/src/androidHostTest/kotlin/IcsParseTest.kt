@@ -176,4 +176,40 @@ class IcsParseTest {
         val name = result.model.courses.first().name
         assertEquals("高等数学 A", name)
     }
+
+    @Test
+    fun earlyMorningIcsBeforeEightClampsFallbackSectionsToPositive() {
+        val ics = """
+            BEGIN:VCALENDAR
+            VERSION:2.0
+            BEGIN:VEVENT
+            SUMMARY:早读训练
+            DTSTART:20250901T070000
+            DTEND:20250901T084000
+            RRULE:FREQ=WEEKLY;COUNT=2;INTERVAL=1
+            LOCATION:操场
+            END:VEVENT
+            BEGIN:VEVENT
+            SUMMARY:晨跑打卡
+            DTSTART:20250902T060000
+            DTEND:20250902T070000
+            RRULE:FREQ=WEEKLY;COUNT=2;INTERVAL=1
+            LOCATION:田径场
+            END:VEVENT
+            END:VCALENDAR
+        """.trimIndent()
+
+        val result = UniversalScheduleParser.parseAuto(ics)
+        assertTrue(result is UniversalScheduleParser.ParseResult.Success, "got: $result")
+        val early = result.model.courses.first { it.name == "早读训练" }
+        val dawn = result.model.courses.first { it.name == "晨跑打卡" }
+        val earlyStart = checkNotNull(early.startSection)
+        val earlyEnd = checkNotNull(early.endSection)
+        val dawnStart = checkNotNull(dawn.startSection)
+        val dawnEnd = checkNotNull(dawn.endSection)
+        assertTrue(earlyStart >= 1, "startSection must be >= 1, got $earlyStart")
+        assertTrue(earlyEnd >= earlyStart, "endSection must be >= startSection, got $earlyEnd < $earlyStart")
+        assertTrue(dawnStart >= 1, "startSection must be >= 1, got $dawnStart")
+        assertTrue(dawnEnd >= dawnStart, "endSection must be >= startSection, got $dawnEnd < $dawnStart")
+    }
 }

@@ -44,14 +44,12 @@ import com.shangkeschedule.ui.components.CourseTablePickerDialog
 import com.shangkeschedule.ui.components.DatePickerModal
 import com.shangkeschedule.ui.components.TelegramMenu
 import com.shangkeschedule.ui.components.TelegramMenuItem
+import com.shangkeschedule.ui.components.toUtcLocalDate
 import com.shangkeschedule.ui.settings.quickactions.asString
 import com.shangkeschedule.ui.theme.appColors
 import com.shangkeschedule.ui.theme.appSpacing
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -361,14 +359,14 @@ private fun TweakConfirmAndPickerDialogs(
 
     if (showFromDatePicker) {
         DatePickerModal(
-            onDateSelected = { it?.let { ms -> viewModel.onFromDateSelected(ms.toLocalDate()) } },
+            onDateSelected = { it?.let { ms -> viewModel.onFromDateSelected(ms.toUtcLocalDate()) } },
             onDismiss = onDismissFromDatePicker
         )
     }
 
     if (showToDatePicker) {
         DatePickerModal(
-            onDateSelected = { it?.let { ms -> viewModel.onToDateSelected(ms.toLocalDate()) } },
+            onDateSelected = { it?.let { ms -> viewModel.onToDateSelected(ms.toUtcLocalDate()) } },
             onDismiss = onDismissToDatePicker
         )
     }
@@ -530,11 +528,6 @@ private fun DateButton(label: String, date: LocalDate, onClick: () -> Unit) {
         TextButton(onClick = onClick) { Text(text = dateDisplay, style = MaterialTheme.typography.titleMedium) }
     }
 }
-
-private fun Long.toLocalDate(): LocalDate =
-    Instant.fromEpochMilliseconds(this)
-        .toLocalDateTime(TimeZone.currentSystemDefault())
-        .date
 
 @Composable
 private fun getLocalizedDayString(day: Int): String {

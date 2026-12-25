@@ -10,9 +10,11 @@ import com.shangkeschedule.data.model.AppThemeMode
 import com.shangkeschedule.data.model.AppThemePreset
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.StyleSettingsRepository
+import com.shangkeschedule.data.repository.migrateStyleProtoBytes
 import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +72,7 @@ class ThemeShareViewModel(
 
     private val _uiState = MutableStateFlow(ThemeShareUiState())
     val uiState: StateFlow<ThemeShareUiState> = _uiState.asStateFlow()
+    private var loadJob: Job? = null
 
     init {
         load()
@@ -96,7 +99,8 @@ class ThemeShareViewModel(
         }
 
     fun load() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val snapshot = currentSnapshot()
             if (snapshot == null) {
                 _uiState.update { it.copy(isLoading = false, code = "") }
@@ -120,69 +124,67 @@ class ThemeShareViewModel(
      * @param text 可能夹带聊天软件加的说明文字与换行，[ThemeShareCodec.decode] 会先做规整。
      */
     fun apply(text: String) {
-        if (_uiState.value.applyState == ThemeApplyState.APPLYING) return
-        if (text.isBlank()) {
-            _uiState.update { it.copy(applyState = ThemeApplyState.INVALID_CODE) }
-            return
+        var started = false
+        _uiState.update { state ->
+            when {
+                state.applyState == ThemeApplyState.APPLYING -> state
+                text.isBlank() -> state.copy(applyState = ThemeApplyState.INVALID_CODE)
+                else -> {
+                    started = true
+                    state.copy(applyState = ThemeApplyState.APPLYING)
+                }
+            }
         }
+        if (!started) return
+        loadJob?.cancel()
         viewModelScope.launch {
-            _uiState.update { it.copy(applyState = ThemeApplyState.APPLYING) }
             // 粘贴内容可能夹带几 MB 垃圾文本：解码（剥空白 + Base64 + CBOR）不能占主线程。
             val result = withContext(Dispatchers.Default) { ThemeShareCodec.decode(text) }
-            if (result !is ThemeShareCodec.DecodeResult.Success) {
-                _uiState.update { it.copy(applyState = ThemeApplyState.INVALID_CODE) }
-                return@launch
+            val content = (result as? ThemeShareCodec.DecodeResult.Success)?.content
+            val migratedBytes = content?.let {
+                migrateStyleProtoBytes(
+                    appVersionCode = it.styleSchemaVersion,
+                    currentVersion = StyleSettingsRepository.STYLE_SCHEMA_VERSION,
+                    protoBytes = it.styleBytes
+                ).getOrNull()
             }
-            val content = result.content
-            // 对方样式协议比本机新：拒绝，而不是按老结构硬写。
-            if (content.styleSchemaVersion > StyleSettingsRepository.STYLE_SCHEMA_VERSION) {
+            if (content == null || migratedBytes == null) {
                 _uiState.update { it.copy(applyState = ThemeApplyState.INVALID_CODE) }
-                return@launch
-            }
-            val ok = applyThemeContentAtomically(content)
-            if (!ok) {
+            } else if (!applyThemeContentAtomically(content, migratedBytes)) {
                 _uiState.update { it.copy(applyState = ThemeApplyState.FAILED) }
-                return@launch
-            }
-            // 应用成功后本机主题已经变了，顺手刷新「当前主题」与分享串，别让页面停留在旧值上。
-            val refreshed = currentSnapshot()
-            val refreshedCode = refreshed?.let { encodeSnapshot(it.first) }
-            _uiState.update {
-                it.copy(
-                    applyState = ThemeApplyState.APPLIED,
-                    code = refreshedCode ?: it.code,
-                    preset = refreshed?.second?.themePreset ?: it.preset,
-                    themeMode = refreshed?.second?.themeMode ?: it.themeMode
-                )
+            } else {
+                // 应用成功后本机主题已经变了，顺手刷新「当前主题」与分享串，别让页面停留在旧值上。
+                val refreshed = currentSnapshot()
+                val refreshedCode = refreshed?.let { encodeSnapshot(it.first) }
+                _uiState.update {
+                    it.copy(
+                        applyState = ThemeApplyState.APPLIED,
+                        code = refreshedCode ?: it.code,
+                        preset = refreshed?.second?.themePreset ?: it.preset,
+                        themeMode = refreshed?.second?.themeMode ?: it.themeMode
+                    )
+                }
             }
         }
     }
 
-    /** 写入预设、深浅模式与样式字节；若样式恢复失败则回滚预设与深浅模式，防止主题半损坏。 */
-    private suspend fun applyThemeContentAtomically(content: ThemeShareContent): Boolean {
+    /** 写入预设、深浅模式与经迁移校验的样式字节；若样式恢复失败则回滚预设与深浅模式，防止主题半损坏。 */
+    private suspend fun applyThemeContentAtomically(content: ThemeShareContent, styleBytes: ByteArray): Boolean {
         return withContext(Dispatchers.IO) {
             val previousSettings = runSuspendCatching { appSettingsRepository.getAppSettingsOnce() }.getOrNull()
             runSuspendCatching {
                 // 1) 先落预设：骨架与「配色为空时」的回落色板都以它为准。
                 appSettingsRepository.updateThemePreset(AppThemePreset.fromString(content.preset))
-                // 2) 深浅模式（仓库没有单独的 setter，按既有做法整包写回）。
+                // 2) 使用原子 setter 写深浅模式，避免整包覆盖并发变更的其它设置字段。
                 val mode = AppThemeMode.fromString(content.themeMode) ?: AppThemeMode.FOLLOW_SYSTEM
-                val current = appSettingsRepository.getAppSettingsOnce()
-                if (current.themeMode != mode) {
-                    appSettingsRepository.insertOrUpdateAppSettings(current.copy(themeMode = mode))
-                }
-                // 3) 再用分享串里的样式覆盖配色与细节（保留本机壁纸）。
-                styleSettingsRepository.restoreRawStyleBytes(content.styleBytes).getOrThrow()
+                appSettingsRepository.updateThemeMode(mode)
+                // 3) 再用迁移后的样式字节覆盖配色与细节（保留本机壁纸）。
+                styleSettingsRepository.restoreRawStyleBytes(styleBytes).getOrThrow()
             }.onFailure {
                 if (previousSettings != null) {
                     runSuspendCatching {
                         appSettingsRepository.updateThemePreset(previousSettings.themePreset)
-                        val afterRollbackPreset = appSettingsRepository.getAppSettingsOnce()
-                        if (afterRollbackPreset.themeMode != previousSettings.themeMode) {
-                            appSettingsRepository.insertOrUpdateAppSettings(
-                                afterRollbackPreset.copy(themeMode = previousSettings.themeMode)
-                            )
-                        }
+                        appSettingsRepository.updateThemeMode(previousSettings.themeMode)
                     }
                 }
             }.isSuccess

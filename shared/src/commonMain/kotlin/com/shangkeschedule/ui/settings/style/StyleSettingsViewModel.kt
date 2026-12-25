@@ -36,6 +36,18 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 private const val TAG = "StyleSettingsViewModel"
+private const val WALLPAPER_FILE_PREFIX = "wallpaper_"
+
+private fun ownedWallpaperFile(fileSystem: FileSystem, filesDir: Path, rawPath: String): Path? = runCatching {
+    if (rawPath.isBlank()) return@runCatching null
+    val target = fileSystem.canonicalize(rawPath.toPath())
+    val baseDir = fileSystem.canonicalize(filesDir)
+    target.takeIf {
+        it.parent == baseDir &&
+            it.name.startsWith(WALLPAPER_FILE_PREFIX) &&
+            fileSystem.metadata(it).isRegularFile
+    }
+}.getOrNull()
 
 @OptIn(ExperimentalUuidApi::class)
 @KoinViewModel
@@ -93,50 +105,44 @@ class StyleSettingsViewModel(
      * 优化：直接接收裁切/压缩后的图片字节数组 (ByteArray)，避免在 ViewModel 中处理 UI 层的 ImageBitmap
      */
     fun saveCroppedWallpaper(imageBytes: ByteArray) = viewModelScope.launch(Dispatchers.IO) {
-        runSuspendCatching {
-            val currentStyle = styleRepository.getStyleOnce()
-            val currentPath = currentStyle.backgroundImagePath ?: ""
-
-            val newFileName = "wallpaper_${Uuid.random()}.jpg"
-            val newFile = filesDir / newFileName
-
-            // 先写新文件 → 更新路径 → 最后删旧文件，与 saveProfileAvatar 是同一套
-            // "先写新、再删旧"顺序。原实现先删旧：一旦写入抛异常、或进程在这两步之间被杀，
-            // 用户原有壁纸会被永久销毁，而数据库里仍指向已删除的旧路径（背景变空白）。
-            // 直接将字节写入文件
-            fileSystem.write(newFile) {
-                write(imageBytes)
-            }
-
-            styleRepository.setBackgroundImagePath(newFile.toString())
-
-            if (currentPath.isNotEmpty()) {
-                val oldPath = currentPath.toPath()
-                if (fileSystem.exists(oldPath)) {
-                    fileSystem.delete(oldPath)
+        if (imageBytes.isEmpty()) return@launch
+        val newFile = filesDir / "${WALLPAPER_FILE_PREFIX}${Uuid.random()}.jpg"
+        var writtenNew = false
+        var committed = false
+        try {
+            runSuspendCatching {
+                val currentStyle = styleRepository.getStyleOnce()
+                val currentPath = currentStyle.backgroundImagePath ?: ""
+                fileSystem.createDirectories(filesDir)
+                // 先写新文件 → 更新路径 → 最后删经归属校验的旧文件，避免中途失败销毁原壁纸。
+                fileSystem.write(newFile) { write(imageBytes) }
+                writtenNew = true
+                styleRepository.setBackgroundImagePath(newFile.toString())
+                committed = true
+                val oldFile = ownedWallpaperFile(fileSystem, filesDir, currentPath)
+                if (oldFile != null && oldFile != newFile) {
+                    runCatching { fileSystem.delete(oldFile) }
                 }
+            }.onFailure { e ->
+                AppLog.e(TAG, "保存壁纸失败", e)
             }
-        }.onFailure { e ->
-            AppLog.e(TAG, "保存壁纸失败", e)
+        } finally {
+            if (writtenNew && !committed) {
+                runCatching { fileSystem.delete(newFile) }
+            }
         }
     }
 
     /**
-     * 彻底移除壁纸
-     * 逻辑：根据数据库记录的路径删除物理文件，然后清空记录。
+     * 彻底移除壁纸：先清空路径引用，再删除经归属校验的旧壁纸文件。
      */
     fun removeWallpaper() = viewModelScope.launch(Dispatchers.IO) {
         runSuspendCatching {
-            val currentStyle = styleRepository.getStyleOnce()
-            val pathStr = currentStyle.backgroundImagePath ?: ""
-
-            if (pathStr.isNotEmpty()) {
-                val path = pathStr.toPath()
-                if (fileSystem.exists(path)) {
-                    fileSystem.delete(path)
-                }
-            }
+            val pathStr = styleRepository.getStyleOnce().backgroundImagePath ?: ""
             styleRepository.setBackgroundImagePath("")
+            ownedWallpaperFile(fileSystem, filesDir, pathStr)?.let { oldFile ->
+                runCatching { fileSystem.delete(oldFile) }
+            }
         }.onFailure { e ->
             AppLog.e(TAG, "移除壁纸失败", e)
         }
@@ -255,6 +261,7 @@ class StyleSettingsViewModel(
      * @param isDark 是否为深色模式下的颜色
      */
     fun updatePrimaryColor(index: Int, color: Color, isDark: Boolean) = viewModelScope.launch {
+        if (index < 0) return@launch
         // 1. 获取当前 Repository 中最新的样式快照
         val currentStyle = styleRepository.getStyleOnce()
         // 2. 将 Proto 转出的 List 转换为 MutableList 以便修改

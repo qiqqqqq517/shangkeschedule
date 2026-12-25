@@ -504,7 +504,6 @@ class WebBridgeHandler(
             val result = runSuspendCatching {
                 val importedCoursesList = json.decodeFromString<List<CourseImportExport.ImportCourseJsonModel>>(coursesJsonString)
                 courseConversionRepository.importCoursesFromList(tableId, importedCoursesList)
-                importedCoursesList.size
             }
 
             coroutineScope.launch(Dispatchers.Main) {

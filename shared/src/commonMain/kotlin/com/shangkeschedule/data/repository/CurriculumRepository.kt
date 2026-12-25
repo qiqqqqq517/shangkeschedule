@@ -149,15 +149,18 @@ class CurriculumRepository(
         val now = Clock.System.now().toEpochMilliseconds()
         database.withWriteTransaction {
             items.forEach { incoming ->
-                val name = incoming.courseName.trim()
+                val name = incoming.courseName.trim().take(CurriculumCourse.MAX_COURSE_NAME_LENGTH)
                 if (name.isEmpty()) return@forEach
+                val cleanCategory = incoming.category?.trim()?.ifBlank { null }
+                val cleanCredit = incoming.credit?.takeIf { it > 0.0 }
+                val cleanTerm = incoming.suggestedTerm?.trim()?.ifBlank { null }
                 val existing = dao.findByNameOnce(name)
                 if (existing != null) {
                     dao.update(
                         existing.copy(
-                            category = incoming.category ?: existing.category,
-                            credit = incoming.credit ?: existing.credit,
-                            suggestedTerm = incoming.suggestedTerm ?: existing.suggestedTerm,
+                            category = cleanCategory ?: existing.category,
+                            credit = cleanCredit ?: existing.credit,
+                            suggestedTerm = cleanTerm ?: existing.suggestedTerm,
                             updatedAt = now
                         )
                     )
@@ -166,6 +169,9 @@ class CurriculumRepository(
                         listOf(
                             incoming.copy(
                                 courseName = name,
+                                category = cleanCategory,
+                                credit = cleanCredit,
+                                suggestedTerm = cleanTerm,
                                 createdAt = now,
                                 updatedAt = now
                             )

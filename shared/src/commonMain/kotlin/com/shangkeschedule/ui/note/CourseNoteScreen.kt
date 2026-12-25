@@ -63,6 +63,7 @@ import com.shangkeschedule.ui.components.AppTopAppBar
 import com.shangkeschedule.ui.components.DatePickerModal
 import com.shangkeschedule.ui.components.ToastManager
 import com.shangkeschedule.ui.components.cropImageBitmapNative
+import com.shangkeschedule.ui.components.toUtcLocalDate
 import com.shangkeschedule.ui.settings.SectionCard
 import com.shangkeschedule.ui.settings.SettingItem
 import com.shangkeschedule.ui.theme.appColors
@@ -105,7 +106,6 @@ import shangkeschedule.shared.generated.resources.note_save_failed
 import shangkeschedule.shared.generated.resources.note_saved
 import shangkeschedule.shared.generated.resources.title_course_notes
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 private const val NOTE_IMAGE_REMOVE_SCRIM_ALPHA = 0.62f
 
@@ -483,10 +483,7 @@ fun CourseNoteScreen(
         DatePickerModal(
             onDateSelected = { millis ->
                 if (millis != null) {
-                    editorDate = Instant.fromEpochMilliseconds(millis)
-                        .toLocalDateTime(TimeZone.currentSystemDefault())
-                        .date
-                        .toString()
+                    editorDate = millis.toUtcLocalDate().toString()
                 }
             },
             onDismiss = { showDatePicker = false }

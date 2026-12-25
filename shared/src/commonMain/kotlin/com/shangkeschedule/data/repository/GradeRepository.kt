@@ -124,7 +124,7 @@ class GradeRepository(
             credit = credit,
             scoreText = scoreText?.trim()?.ifBlank { null },
             scoreValue = scoreValueOf(scoreText),
-            gradePoint = gradePoint?.takeIf { it >= 0.0 },
+            gradePoint = gradePoint.sanitizeGradePoint(),
             category = category?.trim()?.ifBlank { null },
             isRetake = isRetake,
             note = note?.trim()?.ifBlank { null },
@@ -165,7 +165,7 @@ class GradeRepository(
                 courseName = grade.courseName.trim().take(100),
                 scoreText = newScoreText,
                 scoreValue = newScoreValue,
-                gradePoint = if (scoreChanged) null else grade.gradePoint?.takeIf { it.isFinite() && it >= 0.0 },
+                gradePoint = if (scoreChanged) null else grade.gradePoint.sanitizeGradePoint(),
                 category = grade.category?.trim()?.ifBlank { null },
                 note = grade.note?.trim()?.ifBlank { null },
                 updatedAt = Clock.System.now().toEpochMilliseconds()
@@ -208,11 +208,17 @@ class GradeRepository(
                 val courseName = incoming.courseName.trim().take(100)
                 if (semester.isEmpty() || courseName.isEmpty()) return@forEach
                 val existing = gradeDao.findByNameOnce(semester, courseName)
+                val incomingScoreText = incoming.scoreText?.trim()?.ifBlank { null }
+                val incomingGradePoint = incoming.gradePoint.sanitizeGradePoint()
+                val incomingCategory = incoming.category?.trim()?.ifBlank { null }
+                val incomingNote = incoming.note?.trim()?.ifBlank { null }
                 if (existing != null) {
-                    val scoreText = (incoming.scoreText ?: existing.scoreText)?.trim()?.ifBlank { null }
-                    val scoreValue = if (incoming.scoreText != null || incoming.scoreValue != null) {
-                        scoreValueOf(incoming.scoreText) ?: incoming.scoreValue
-                    } else existing.scoreValue
+                    val scoreText = incomingScoreText ?: existing.scoreText
+                    val scoreValue = if (incomingScoreText != null || incoming.scoreValue != null) {
+                        scoreValueOf(incomingScoreText) ?: incoming.scoreValue
+                    } else {
+                        existing.scoreValue
+                    }
                     val scoreChanged = isScoreChanged(
                         oldScoreText = existing.scoreText,
                         oldScoreValue = existing.scoreValue,
@@ -224,10 +230,11 @@ class GradeRepository(
                             credit = incoming.credit ?: existing.credit,
                             scoreText = scoreText,
                             scoreValue = scoreValue,
-                            category = incoming.category ?: existing.category,
+                            category = incomingCategory ?: existing.category,
+                            note = incomingNote ?: existing.note,
                             // 本校绩点：教务这次给了就以教务为准（补考/成绩更正后绩点会变），
                             // 未给且实际分数不变才保留旧绩点；补考/更正分数后作废旧值。
-                            gradePoint = incoming.gradePoint ?: existing.gradePoint.takeUnless { scoreChanged },
+                            gradePoint = incomingGradePoint ?: existing.gradePoint.takeUnless { scoreChanged },
                             // N11（2026-10-07）：原实现**漏写 isRetake**，导致重修标记永远落不到已存在的那行上。
                             // 而 GPA / 平均分统计按 `!it.isRetake` 过滤（见本文件 GPA 与平均分计算），
                             // 于是「同名同学期的重修课」会被**永久排除在 GPA 之外**且毫无提示 —— 用户看到的是
@@ -243,7 +250,11 @@ class GradeRepository(
                             incoming.copy(
                                 semester = semester,
                                 courseName = courseName,
-                                scoreValue = incoming.scoreValue ?: scoreValueOf(incoming.scoreText),
+                                scoreText = incomingScoreText,
+                                scoreValue = incoming.scoreValue ?: scoreValueOf(incomingScoreText),
+                                gradePoint = incomingGradePoint,
+                                category = incomingCategory,
+                                note = incomingNote,
                                 createdAt = now,
                                 updatedAt = now
                             )
@@ -253,6 +264,8 @@ class GradeRepository(
             }
         }
     }
+
+    private fun Double?.sanitizeGradePoint(): Double? = this?.takeIf { it.isFinite() && it >= 0.0 }
 
     /**
      * 构造一条待导入的成绩记录（供粘贴导入 / 抓取导入复用）。
@@ -281,7 +294,7 @@ class GradeRepository(
             credit = credit,
             scoreText = scoreText?.trim()?.ifBlank { null },
             scoreValue = scoreValueOf(scoreText),
-            gradePoint = gradePoint?.takeIf { it >= 0.0 },
+            gradePoint = gradePoint.sanitizeGradePoint(),
             category = category?.trim()?.ifBlank { null },
             source = source,
             createdAt = now,
@@ -328,15 +341,9 @@ class GradeRepository(
                     if (schoolPoint != null) schoolPointCount++ else convertedPointCount++
                 }
                 if (point > 0.0) totalCredits += credit
-            } else if (isCreditEarned(grade.scoreText, grade.scoreValue)) {
-                // 不计绩点但**已及格**：仍应计入已修学分。
-                // R40-08：旧判据是 isPassed（只认「通过 / 合格 / 达标」）。线性 5.0 制下
-                // 「中等 / 及格」被 levelRepresentativeScore 归为 null（无实测依据、刻意不猜），
-                // 于是走进这条 else 分支却又不命中 isPassed ⇒ **既不计绩点、也不计学分**，
-                // 用户仅仅切换绩点制式分段控件，同一份数据的「已修学分」就少掉若干门
-                //（4.0 制下中等→2.7 / 及格→1.5，学分正常计入）。
-                // ⇒ 「是否折算绩点」与「是否获得学分」在该制式下不再等价，必须解耦。
-                totalCredits += credit
+            } else {
+                totalCredits += earnedCreditWithoutPoint(grade)
+                if (isUnpointedFailure(grade)) failedCount++
             }
             val percent = grade.scoreValue
             if (percent != null) {
@@ -436,8 +443,8 @@ class GradeRepository(
                 when {
                     // 及格：只累加学分，不作为「差了多少」的负担
                     passed -> earned += grade.credit ?: 0.0
-                    // 有成绩但没及格：记一笔挂科，提示这类还差在哪
-                    hasScore -> failed++
+                    // 仅明确判定为挂科（不及格/不通过/<60/绩点<=0）才计入挂科数，与 computeSummary / isFailedGrade 口径一致
+                    hasScore && isFailedGrade(grade) -> failed++
                 }
             }
             val planItems = curriculumByCategory[key].orEmpty()
@@ -520,6 +527,12 @@ class GradeRepository(
      * 允许 "92"、"92.5"、"=92"、"92分" 这类常见写法。
      */
     fun scoreValueOf(scoreText: String?): Double? = parseGradePercentScore(scoreText)
+
+    private fun earnedCreditWithoutPoint(grade: Grade): Double =
+        if (isCreditEarned(grade.scoreText, grade.scoreValue)) grade.credit ?: 0.0 else 0.0
+
+    private fun isUnpointedFailure(grade: Grade): Boolean =
+        !isCreditEarned(grade.scoreText, grade.scoreValue) && isFailGradeText(normalizeLevelText(grade.scoreText))
 
     private fun isGraded(grade: Grade): Boolean {
         val percent = grade.scoreValue ?: scoreValueOf(grade.scoreText)

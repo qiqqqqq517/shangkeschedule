@@ -430,35 +430,28 @@ class AddEditCourseViewModel(
     }
 
     fun onDelete() {
-        if (uiState.value.isSaving) return
+        val state = uiState.value
+        if (state.isSaving) return
+        if (!_uiState.compareAndSet(state, state.copy(isSaving = true))) return
         viewModelScope.launch {
-            val tableId = uiState.value.currentCourseTableId.orEmpty()
-            originalDbIds.forEach { id ->
-                courseTableRepository.deleteCourse(createEmptyCourseForDelete(id, tableId))
+            var result: UiEvent? = null
+            try {
+                courseTableRepository.deleteCoursesByIds(originalDbIds.toList())
+                result = UiEvent.DeleteSuccess
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                result = UiEvent.SaveError(getString(Res.string.toast_save_failed))
+            } finally {
+                _uiState.update { it.copy(isSaving = false) }
             }
-            _uiEvent.send(UiEvent.DeleteSuccess)
+            _uiEvent.send(result)
         }
     }
 
     fun onCancel() {
         viewModelScope.launch { _uiEvent.send(UiEvent.Cancel) }
     }
-
-    private fun createEmptyCourseForDelete(id: String, tableId: String) = Course(
-        id = id,
-        courseTableId = tableId,
-        name = "",
-        teacher = "",
-        position = "",
-        remark = null,
-        day = 1,
-        startSection = null,
-        endSection = null,
-        isCustomTime = false,
-        customStartTime = null,
-        customEndTime = null,
-        colorInt = 0
-    )
 
     private fun schemeComparator() = compareBy<CourseScheme>(
         { it.day },

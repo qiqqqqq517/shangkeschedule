@@ -152,59 +152,56 @@ class BackupViewModel(
         rootPath: String,
         allowInsecureHttp: Boolean = false
     ) {
-        if (_uiState.value.isTesting || _uiState.value.isBusy) return
+        if (!_uiState.tryAcquireTesting()) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isTesting = true, testResult = TestResult.Idle) }
-            val trimmedUrl = baseUrl.trim()
-            val validation = validateWebDavUrl(trimmedUrl, allowInsecureHttp)
-            if (validation is WebDavUrlValidation.Invalid ||
-                validation is WebDavUrlValidation.RequiresInsecureConfirmation
-            ) {
-                val msg = if (validation is WebDavUrlValidation.RequiresInsecureConfirmation) {
-                    getString(Res.string.backup_webdav_legacy_insecure_warning)
-                } else {
-                    getString(Res.string.backup_webdav_invalid_url)
-                }
-                _uiState.update { it.copy(isTesting = false, testResult = TestResult.Error(msg)) }
-                return@launch
-            }
-            val finalPassword = if (pwd.isEmpty()) cachedConfig?.password ?: "" else pwd.trim()
-            val processedRootPath = rootPath.trim().removeSuffix("/")
-
-            val testConfig = WebDavConfig(
-                baseUrl = trimmedUrl,
-                username = username.trim(),
-                password = finalPassword,
-                rootPath = processedRootPath,
-                allowInsecureHttp = allowInsecureHttp
-            )
-            val testClient = apiConfigRepository.createWebDavClient(testConfig)
-
-            val isConnected = testClient?.ensureRootDirectoryExists() ?: false
-            testClient?.close()
-
-            if (isConnected) {
-                val saveResult = apiConfigRepository.saveWebDavConfig(testConfig)
-                if (saveResult.isSuccess) {
-                    _uiState.update { it.copy(isTesting = false, testResult = TestResult.Success) }
-                } else {
-                    // 连接成功但本地保存失败（如加密服务异常）：必须明确提示，不能静默
-                    val errMsg = getString(Res.string.error_op_failed, saveResult.exceptionOrNull()?.message ?: "save failed")
-                    _uiState.update {
-                        it.copy(
-                            isTesting = false,
-                            testResult = TestResult.Error(errMsg)
-                        )
+            try {
+                val trimmedUrl = baseUrl.trim()
+                val validation = validateWebDavUrl(trimmedUrl, allowInsecureHttp)
+                if (validation is WebDavUrlValidation.Invalid ||
+                    validation is WebDavUrlValidation.RequiresInsecureConfirmation
+                ) {
+                    val msg = if (validation is WebDavUrlValidation.RequiresInsecureConfirmation) {
+                        getString(Res.string.backup_webdav_legacy_insecure_warning)
+                    } else {
+                        getString(Res.string.backup_webdav_invalid_url)
                     }
+                    _uiState.update { it.copy(testResult = TestResult.Error(msg)) }
+                    return@launch
                 }
-            } else {
-                val errMsg = getString(Res.string.backup_err_connect_failed)
-                _uiState.update {
-                    it.copy(
-                        isTesting = false,
-                        testResult = TestResult.Error(errMsg)
-                    )
+                val finalPassword = if (pwd.isEmpty()) cachedConfig?.password ?: "" else pwd.trim()
+                val processedRootPath = rootPath.trim().removeSuffix("/")
+
+                val testConfig = WebDavConfig(
+                    baseUrl = trimmedUrl,
+                    username = username.trim(),
+                    password = finalPassword,
+                    rootPath = processedRootPath,
+                    allowInsecureHttp = allowInsecureHttp
+                )
+                val testClient = apiConfigRepository.createWebDavClient(testConfig)
+                val isConnected = try {
+                    testClient?.ensureRootDirectoryExists() ?: false
+                } finally {
+                    testClient?.close()
                 }
+
+                if (isConnected) {
+                    val saveResult = apiConfigRepository.saveWebDavConfig(testConfig)
+                    if (saveResult.isSuccess) {
+                        _uiState.update { it.copy(testResult = TestResult.Success) }
+                    } else {
+                        val errMsg = getString(
+                            Res.string.error_op_failed,
+                            saveResult.exceptionOrNull()?.message ?: "save failed"
+                        )
+                        _uiState.update { it.copy(testResult = TestResult.Error(errMsg)) }
+                    }
+                } else {
+                    val errMsg = getString(Res.string.backup_err_connect_failed)
+                    _uiState.update { it.copy(testResult = TestResult.Error(errMsg)) }
+                }
+            } finally {
+                _uiState.update { it.copy(isTesting = false) }
             }
         }
     }
@@ -237,18 +234,22 @@ class BackupViewModel(
      * 将全量应用数据打包并上传备份至 WebDAV 服务器
      */
     fun backupToWebDav() {
-        if (_uiState.value.isBusy || _uiState.value.isTesting) return
+        if (!_uiState.tryAcquireBusy()) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
-            val result = backupRepository.uploadFullBackupToWebDav()
-            _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    testResult = result.fold(
-                        onSuccess = { TestResult.Success },
-                        onFailure = { TestResult.Error(it.message ?: getString(Res.string.backup_err_upload_failed)) }
+            try {
+                val result = backupRepository.uploadFullBackupToWebDav()
+                _uiState.update {
+                    it.copy(
+                        testResult = result.fold(
+                            onSuccess = { TestResult.Success },
+                            onFailure = {
+                                TestResult.Error(it.message ?: getString(Res.string.backup_err_upload_failed))
+                            }
+                        )
                     )
-                )
+                }
+            } finally {
+                _uiState.update { it.copy(isBusy = false) }
             }
         }
     }
@@ -257,110 +258,94 @@ class BackupViewModel(
      * 从 WebDAV 服务器拉取备份数据并恢复应用数据
      */
     fun restoreFromWebDav() {
-        if (_uiState.value.isBusy || _uiState.value.isTesting) return
+        if (!_uiState.tryAcquireBusy()) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
-
-            val client = apiConfigRepository.createWebDavClient() ?: run {
-                val errMsg = getString(Res.string.error_webdav_unconfigured)
-                _uiState.update { it.copy(isBusy = false, testResult = TestResult.Error(errMsg)) }
-                return@launch
-            }
-
+            var client: com.shangkeschedule.data.api.webdav.WebDavClient? = null
             // P1-15 静默降级显性化：云端个别模块下载失败被跳过的 key，完成后提示用户
             val skippedModuleKeys = mutableListOf<String>()
-            // R40-05：整段「下载 + 落库」纳入与云端上传同一把锁。
-            // 旧实现只锁了落库（restoreFullSoftwareBackup 内部），全部网络 I/O 在锁外
-            // ⇒ 恢复期间触发的自动上传会把云端改写为更新版本，而恢复仍按旧元数据回填
-            // ⇒ 本机与云端静默分叉，且用户全程无感。
-            val result = backupRepository.restoreFullSoftwareBackup {
-                withContext(Dispatchers.IO) {
-                // P2-16：下载落地的 meta_restore.json / *_restore.cbor 是**未加密的用户数据
-                // 明文副本**，原先从不删除 —— 与同文件 importFromLocalZip 已确立的 zip 清理
-                // 纪律不一致。临时路径声明在 try 之外，finally 才能看到。
-                val tempDir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "shangke-restore-${Random.nextLong().toULong()}"
-                FileSystem.SYSTEM.createDirectories(tempDir)
-                val tempFiles = mutableListOf<Path>()
-                try {
-                    val metaPath = tempDir / "meta_restore.json"
-                    tempFiles.add(metaPath)
-
-                    val corruptedMsg = getString(Res.string.backup_err_corrupted)
-                    check(client.downloadFile("$fixedBackupDir/meta.json", metaPath)) { corruptedMsg }
-
-                    // 读取并解析元数据
-                    val metaText = FileSystem.SYSTEM.read(metaPath) { readUtf8() }
-                    val meta = Json.decodeFromString(BackupMeta.serializer(), metaText)
-
-                    // 批量下载并校验各模块数据文件
-                    val payloadMap = mutableMapOf<String, ByteArray>()
-                    for (module in meta.modules) {
-                        // 远端 meta.json 完全由服务器控制，module.key 不可直接用于本地路径拼接：
-                        // 形如 "../../files/xxx" 的 key 会写到临时目录之外（okio 的 Path / String
-                        // 不做 `..` 归一化）。此处按本 App 已知模块 key 白名单收口。
-                        if (BackupModule.entries.none { it.key == module.key }) {
-                            skippedModuleKeys.add(module.key)
-                            continue
-                        }
-                        val modulePath = tempDir / "${module.key}_restore.cbor"
-                        tempFiles.add(modulePath)
-                        if (client.downloadFile(meta.moduleRemotePath(module.key), modulePath)) {
-                            val bytes = FileSystem.SYSTEM.read(modulePath) { readByteArray() }
-                            payloadMap[module.key] = bytes
-                        } else {
-                            // 新快照要求模块完整，不能恢复跨模块引用不一致的半份数据。
-                            check(meta.snapshotId == null) { corruptedMsg }
-                            skippedModuleKeys.add(module.key)
-                        }
-                    }
-
-                    check(payloadMap.isNotEmpty()) { corruptedMsg }
-
-                    val availableModules = meta.modules.filter { payloadMap.containsKey(it.key) }
-                    val safeMeta = meta.copy(modules = availableModules)
-
-                    val packageObj = AppBackupPackage(safeMeta, payloadMap)
-                    packageObj
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // 原为静默 `Result.failure(e)`：失败原因只在 UI 里以 message 出现一次，
-                    // 日志无痕。补日志，便于用户反馈时定位。
-                    AppLog.e(TAG, "云端备份恢复失败", e)
-                    throw e
-                } finally {
-                    // P2-16：无论成功、失败还是中途 return，都必须删净明文临时副本。
-                    tempFiles.forEach { path ->
-                        try {
-                            FileSystem.SYSTEM.delete(path)
-                        } catch (cleanupError: IOException) {
-                            AppLog.w(TAG, "删除临时备份文件失败: ${path.name}", cleanupError)
-                        }
-                    }
-                    runCatching { FileSystem.SYSTEM.delete(tempDir) }
+            try {
+                val activeClient = apiConfigRepository.createWebDavClient()
+                if (activeClient == null) {
+                    val errMsg = getString(Res.string.error_webdav_unconfigured)
+                    _uiState.update { it.copy(testResult = TestResult.Error(errMsg)) }
+                    return@launch
                 }
-            }
-            }
+                client = activeClient
+                val result = backupRepository.restoreFullSoftwareBackup {
+                    withContext(Dispatchers.IO) {
+                        val tempDir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY /
+                            "shangke-restore-${Random.nextLong().toULong()}"
+                        FileSystem.SYSTEM.createDirectories(tempDir)
+                        val tempFiles = mutableListOf<Path>()
+                        try {
+                            val metaPath = tempDir / "meta_restore.json"
+                            tempFiles.add(metaPath)
 
-            client.close()
-            val exception = result.exceptionOrNull()
-            val failPrefix = getString(Res.string.backup_err_restore_failed_prefix, exception?.message ?: "")
-            val partialWarning = if (result.isSuccess && skippedModuleKeys.isNotEmpty()) {
-                getString(Res.string.backup_warn_restore_partial, skippedModuleKeys.joinToString(", "))
-            } else {
-                null
-            }
-            _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    testResult = when {
-                        result.isSuccess && partialWarning != null -> TestResult.PartialSuccess(partialWarning)
-                        result.isSuccess -> TestResult.Success
-                        else -> TestResult.Error(failPrefix)
+                            val corruptedMsg = getString(Res.string.backup_err_corrupted)
+                            check(activeClient.downloadFile("$fixedBackupDir/meta.json", metaPath)) { corruptedMsg }
+
+                            val metaText = FileSystem.SYSTEM.read(metaPath) { readUtf8() }
+                            val meta = Json.decodeFromString(BackupMeta.serializer(), metaText)
+
+                            val payloadMap = mutableMapOf<String, ByteArray>()
+                            for (module in meta.modules) {
+                                if (BackupModule.entries.none { it.key == module.key }) {
+                                    skippedModuleKeys.add(module.key)
+                                    continue
+                                }
+                                val modulePath = tempDir / "${module.key}_restore.cbor"
+                                tempFiles.add(modulePath)
+                                if (activeClient.downloadFile(meta.moduleRemotePath(module.key), modulePath)) {
+                                    val bytes = FileSystem.SYSTEM.read(modulePath) { readByteArray() }
+                                    payloadMap[module.key] = bytes
+                                } else {
+                                    check(meta.snapshotId == null) { corruptedMsg }
+                                    skippedModuleKeys.add(module.key)
+                                }
+                            }
+
+                            check(payloadMap.isNotEmpty()) { corruptedMsg }
+                            val availableModules = meta.modules.filter { payloadMap.containsKey(it.key) }
+                            val safeMeta = meta.copy(modules = availableModules)
+                            AppBackupPackage(safeMeta, payloadMap)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            AppLog.e(TAG, "云端备份恢复失败", e)
+                            throw e
+                        } finally {
+                            tempFiles.forEach { path ->
+                                try {
+                                    FileSystem.SYSTEM.delete(path)
+                                } catch (cleanupError: IOException) {
+                                    AppLog.w(TAG, "删除临时备份文件失败: ${path.name}", cleanupError)
+                                }
+                            }
+                            runCatching { FileSystem.SYSTEM.delete(tempDir) }
+                        }
                     }
-                )
+                }
+                val exception = result.exceptionOrNull()
+                val failPrefix = getString(Res.string.backup_err_restore_failed_prefix, exception?.message ?: "")
+                val partialWarning = if (result.isSuccess && skippedModuleKeys.isNotEmpty()) {
+                    getString(Res.string.backup_warn_restore_partial, skippedModuleKeys.joinToString(", "))
+                } else {
+                    null
+                }
+                _uiState.update {
+                    it.copy(
+                        testResult = when {
+                            result.isSuccess && partialWarning != null -> TestResult.PartialSuccess(partialWarning)
+                            result.isSuccess -> TestResult.Success
+                            else -> TestResult.Error(failPrefix)
+                        }
+                    )
+                }
+            } finally {
+                skippedModuleKeys.clear()
+                client?.close()
+                _uiState.update { it.copy(isBusy = false) }
             }
-            skippedModuleKeys.clear()
         }
     }
 
@@ -376,20 +361,26 @@ class BackupViewModel(
 
     /** 按默认保留策略手动清理多余的 WebDAV 历史快照。 */
     fun pruneWebDavSnapshots() {
-        if (_uiState.value.isBusy || _uiState.value.isTesting) return
+        if (!_uiState.tryAcquireBusy()) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, testResult = TestResult.Idle) }
-            val result = backupRepository.pruneOldWebDavSnapshots()
-            val updatedSummary = backupRepository.listWebDavSnapshots().getOrNull()
-            _uiState.update { state ->
-                state.copy(
-                    isBusy = false,
-                    snapshotSummary = updatedSummary ?: state.snapshotSummary,
-                    testResult = result.fold(
-                        onSuccess = { count -> TestResult.PartialSuccess(getString(Res.string.backup_webdav_prune_done, count)) },
-                        onFailure = { TestResult.Error(it.message ?: getString(Res.string.backup_err_upload_failed)) }
+            try {
+                val result = backupRepository.pruneOldWebDavSnapshots()
+                val updatedSummary = backupRepository.listWebDavSnapshots().getOrNull()
+                _uiState.update { state ->
+                    state.copy(
+                        snapshotSummary = updatedSummary ?: state.snapshotSummary,
+                        testResult = result.fold(
+                            onSuccess = { count ->
+                                TestResult.PartialSuccess(getString(Res.string.backup_webdav_prune_done, count))
+                            },
+                            onFailure = {
+                                TestResult.Error(it.message ?: getString(Res.string.backup_err_upload_failed))
+                            }
+                        )
                     )
-                )
+                }
+            } finally {
+                _uiState.update { it.copy(isBusy = false) }
             }
         }
     }
@@ -447,6 +438,7 @@ class BackupViewModel(
             _uiState.update { it.copy(isBusy = false, testResult = TestResult.Idle) }
             true
         } catch (e: kotlinx.coroutines.CancellationException) {
+            _uiState.update { it.copy(isBusy = false) }
             throw e
         } catch (e: Exception) {
             AppLog.e(TAG, "本地导出失败", e)
@@ -465,6 +457,7 @@ class BackupViewModel(
             check(fileSize <= MAX_BACKUP_ZIP_BYTES) { getString(Res.string.backup_err_local_zip_too_large) }
             restoreFromZipFileLocked(tempZipPath)
         } catch (e: kotlinx.coroutines.CancellationException) {
+            _uiState.update { it.copy(isBusy = false) }
             throw e
         } catch (e: Exception) {
             val errMsg = e.message ?: ""
@@ -514,6 +507,7 @@ class BackupViewModel(
             }
             restoreFromZipFileLocked(tempZipPath)
         } catch (e: kotlinx.coroutines.CancellationException) {
+            _uiState.update { it.copy(isBusy = false) }
             throw e
         } catch (e: Exception) {
             val errMsg = e.message ?: ""
@@ -608,6 +602,32 @@ private const val TAG = "BackupViewModel"
 
 /** 分块读取块大小。 */
 private const val BACKUP_READ_CHUNK_BYTES = 64L * 1024
+
+private fun MutableStateFlow<BackupUiState>.tryAcquireTesting(): Boolean {
+    var acquired = false
+    update { state ->
+        if (state.isTesting || state.isBusy) {
+            state
+        } else {
+            acquired = true
+            state.copy(isTesting = true, testResult = TestResult.Idle)
+        }
+    }
+    return acquired
+}
+
+private fun MutableStateFlow<BackupUiState>.tryAcquireBusy(): Boolean {
+    var acquired = false
+    update { state ->
+        if (state.isBusy || state.isTesting) {
+            state
+        } else {
+            acquired = true
+            state.copy(isBusy = true, testResult = TestResult.Idle)
+        }
+    }
+    return acquired
+}
 
 /** 带上限读取 ZIP 内的单个条目，防止 Zip 炸弹 OOM。 */
 private fun FileSystem.readBoundedZipEntry(

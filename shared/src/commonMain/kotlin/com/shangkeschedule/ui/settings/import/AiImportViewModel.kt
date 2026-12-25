@@ -9,6 +9,7 @@ import com.shangkeschedule.data.api.AiRecognitionResult
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.tool.ExternalTextImport
 import com.shangkeschedule.tool.ExternalTextSource
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -199,19 +200,30 @@ class AiImportViewModel(
      * 「文本/文件导入」页复核解析，再走原本地导入流程；失败只在本页展示原因，不吞掉。
      */
     fun onRecognize(onRecognized: () -> Unit) {
-        val state = _uiState.value
-        if (state.busy) return
-        _uiState.update { it.copy(busy = true, failure = null) }
+        var snapshot: AiImportUiState? = null
+        _uiState.update { state ->
+            if (state.busy) {
+                state
+            } else {
+                snapshot = state
+                state.copy(busy = true, failure = null)
+            }
+        }
+        val state = snapshot ?: return
         viewModelScope.launch {
-            val result = aiImportClient.recognize(
-                config = AiApiConfig(
-                    baseUrl = state.baseUrl,
-                    model = state.model,
-                    apiKey = state.apiKey,
-                ),
-                userText = state.inputText.trim().ifBlank { null },
-                imageBytes = state.imageBytes,
-            )
+            val result = runSuspendCatching {
+                aiImportClient.recognize(
+                    config = AiApiConfig(
+                        baseUrl = state.baseUrl,
+                        model = state.model,
+                        apiKey = state.apiKey,
+                    ),
+                    userText = state.inputText.trim().ifBlank { null },
+                    imageBytes = state.imageBytes,
+                )
+            }.getOrElse { error ->
+                AiRecognitionResult.Failure(AiFailureKind.NETWORK, detail = error.message.orEmpty())
+            }
             when (result) {
                 is AiRecognitionResult.Success -> {
                     _uiState.update { it.copy(busy = false, failure = null) }

@@ -11,9 +11,11 @@ import com.shangkeschedule.data.parser.TextImportFormat
 import com.shangkeschedule.data.parser.UniversalScheduleParser
 import com.shangkeschedule.data.repository.CourseConversionRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import com.shangkeschedule.tool.runSuspendCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +72,19 @@ import shangkeschedule.shared.generated.resources.tivm_import_failed_fmt
  * 支持：粘贴文本、选择文件（Excel/JSON/CSV/ICS/HTML/TXT）、预览、导入新课表/已有课表
  * 保留 remark 字段以便自动提取学分/考核方式/实验课
  */
+private fun MutableStateFlow<TextImportUiState>.tryAcquireLoading(): Boolean {
+    var acquired = false
+    update { state ->
+        if (state.isLoading) {
+            state
+        } else {
+            acquired = true
+            state.copy(isLoading = true)
+        }
+    }
+    return acquired
+}
+
 @KoinViewModel
 class TextImportViewModel(
     private val courseConversionRepository: CourseConversionRepository,
@@ -265,38 +280,44 @@ class TextImportViewModel(
         onError: (String) -> Unit,
         fallbackTableName: String = ""
     ) {
-        if (_uiState.value.isLoading) return
+        if (!_uiState.tryAcquireLoading()) return
         viewModelScope.launch {
-            val model = _uiState.value.parseResult
-            if (model == null) {
-                onError(getString(Res.string.tivm_error_parse_first))
-                return@launch
-            }
-            // 空结果保护：预览页可逐条删除条目（P1-6），删空后不许再落库
-            if (model.courses.isEmpty()) {
-                onError(getString(Res.string.tivm_error_no_courses))
-                return@launch
-            }
-            validateWeeksError(model.courses)?.let { msg ->
-                onError(msg)
-                return@launch
-            }
-            val resolvedName = tableName.trim().ifBlank { fallbackTableName.trim() }
-            if (resolvedName.isBlank()) {
-                onError(getString(Res.string.tivm_error_table_name_empty))
-                return@launch
-            }
-            _uiState.update { it.copy(isLoading = true) }
+            var createdTableId: String? = null
+            var imported = false
             try {
-                val tableId = courseTableRepository.createNewCourseTable(resolvedName)
-                courseConversionRepository.importCourseTableFromJson(tableId, model)
-                _uiState.update { it.copy(importSuccess = true) }
-                onSuccess(tableId)
+                val model = _uiState.value.parseResult
+                val resolvedName = tableName.trim().ifBlank { fallbackTableName.trim() }
+                val validationError = when {
+                    model == null -> getString(Res.string.tivm_error_parse_first)
+                    model.courses.isEmpty() -> getString(Res.string.tivm_error_no_courses)
+                    else -> validateWeeksError(model.courses)
+                        ?: if (resolvedName.isBlank()) getString(Res.string.tivm_error_table_name_empty) else null
+                }
+                if (validationError != null) {
+                    onError(validationError)
+                } else {
+                    val tableId = courseTableRepository.createNewCourseTable(resolvedName)
+                    createdTableId = tableId
+                    courseConversionRepository.importCourseTableFromJson(tableId, checkNotNull(model))
+                    imported = true
+                    _uiState.update { it.copy(importSuccess = true) }
+                    onSuccess(tableId)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 onError(getString(Res.string.tivm_import_failed_fmt, e.message ?: ""))
             } finally {
+                val orphanId = createdTableId
+                if (orphanId != null && !imported) {
+                    withContext(NonCancellable) {
+                        runSuspendCatching {
+                            courseTableRepository.getCourseTableById(orphanId)?.let { orphan ->
+                                courseTableRepository.deleteCourseTableAndResolveCurrent(orphan)
+                            }
+                        }
+                    }
+                }
                 _uiState.update { it.copy(isLoading = false) }
             }
         }
@@ -304,27 +325,22 @@ class TextImportViewModel(
 
     /** 导入到已有表（预览确认后） */
     fun importToExistingTable(tableId: String, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
-        if (_uiState.value.isLoading) return
+        if (!_uiState.tryAcquireLoading()) return
         viewModelScope.launch {
-            val model = _uiState.value.parseResult
-            if (model == null) {
-                onError(getString(Res.string.tivm_error_parse_first))
-                return@launch
-            }
-            // 空结果保护：预览页可逐条删除条目（P1-6），删空后不许再落库（会清空目标表）
-            if (model.courses.isEmpty()) {
-                onError(getString(Res.string.tivm_error_no_courses))
-                return@launch
-            }
-            validateWeeksError(model.courses)?.let { msg ->
-                onError(msg)
-                return@launch
-            }
-            _uiState.update { it.copy(isLoading = true) }
             try {
-                courseConversionRepository.importCourseTableFromJson(tableId, model)
-                _uiState.update { it.copy(importSuccess = true) }
-                onSuccess(tableId)
+                val model = _uiState.value.parseResult
+                val validationError = when {
+                    model == null -> getString(Res.string.tivm_error_parse_first)
+                    model.courses.isEmpty() -> getString(Res.string.tivm_error_no_courses)
+                    else -> validateWeeksError(model.courses)
+                }
+                if (validationError != null) {
+                    onError(validationError)
+                } else {
+                    courseConversionRepository.importCourseTableFromJson(tableId, checkNotNull(model))
+                    _uiState.update { it.copy(importSuccess = true) }
+                    onSuccess(tableId)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

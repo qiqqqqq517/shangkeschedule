@@ -11,6 +11,7 @@ import com.shangkeschedule.data.model.GpaScale
  * 从 [GradeRepository] 拆出，保持同包 `internal` 顶层可见性，确保全仓与单测零破坏。
  */
 private val GRADE_FULL_PERCENT_PATTERN = Regex("""^=?\s*(\d{1,3}(?:\.\d+)?)\s*分?$""")
+private val GRADE_WHITESPACE = Regex("""\s+""")
 
 /** 明确的「不及格」前缀表（与具体 GPA 制式无关）。 */
 internal val FAIL_GRADE_PREFIXES = listOf("不及格", "不合格", "未通过", "失败", "不通过")
@@ -85,9 +86,21 @@ internal fun isFailGradeText(upperText: String): Boolean =
         upperText == "F" ||
         upperText.startsWith("F ")
 
+/** 统一判定单条成绩是否挂科（百分制 < 60，或无百分制时本校绩点 <= 0，或命中不及格/不通过词表）。 */
+internal fun isFailedGrade(grade: Grade): Boolean {
+    val percent = grade.scoreValue ?: parseGradePercentScore(grade.scoreText)
+    val normalized = grade.scoreText?.trim()?.replace(GRADE_WHITESPACE, " ")?.uppercase().orEmpty()
+    return when {
+        percent != null -> percent < LINEAR_5_PASS
+        grade.gradePoint != null -> grade.gradePoint <= 0.0
+        else -> isFailGradeText(normalized)
+    }
+}
+
 /** 判断规范化后的大写等级文本是否用于 GPA 归零的失败等级。 */
 private fun isGpaFailLevel(upperText: String): Boolean =
-    upperText.startsWith("F") ||
+    upperText == "F" ||
+        upperText.startsWith("F ") ||
         upperText.startsWith("不及格") ||
         upperText.startsWith("不合格") ||
         upperText.startsWith("未通过") ||

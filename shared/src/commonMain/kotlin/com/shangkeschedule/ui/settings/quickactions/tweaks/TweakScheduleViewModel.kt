@@ -6,6 +6,7 @@ import com.shangkeschedule.data.db.main.CourseTable
 import com.shangkeschedule.data.db.main.CourseWithWeeks
 import com.shangkeschedule.data.repository.AppSettingsRepository
 import com.shangkeschedule.data.repository.CourseTableRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,11 +14,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.until
 import kotlinx.datetime.todayIn
 import com.shangkeschedule.ui.settings.quickactions.UiTextRes
 import org.koin.core.annotation.KoinViewModel
@@ -74,11 +73,15 @@ class TweakScheduleViewModel(
     private val _fromDate = MutableStateFlow(todayLocalDate())
     private val _toDate = MutableStateFlow(todayLocalDate())
     private val _selectedCourseTableByUser = MutableStateFlow<CourseTable?>(null)
+    private var refreshJob: Job? = null
 
     init {
-        viewModelScope.launch {
-            refreshUiState(isInitialLoad = true)
-        }
+        scheduleRefresh(isInitialLoad = true)
+    }
+
+    private fun scheduleRefresh(isInitialLoad: Boolean = false) {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch { refreshUiState(isInitialLoad = isInitialLoad) }
     }
 
     /**
@@ -169,17 +172,30 @@ class TweakScheduleViewModel(
 
     fun onCourseTableSelected(courseTable: CourseTable) {
         _selectedCourseTableByUser.value = courseTable
-        viewModelScope.launch { refreshUiState() }
+        scheduleRefresh()
     }
 
     fun onFromDateSelected(date: LocalDate) {
         _fromDate.value = date
-        viewModelScope.launch { refreshUiState() }
+        scheduleRefresh()
     }
 
     fun onToDateSelected(date: LocalDate) {
         _toDate.value = date
-        viewModelScope.launch { refreshUiState() }
+        scheduleRefresh()
+    }
+
+    private fun tryBeginMove(): Boolean {
+        var started = false
+        _uiState.update { state ->
+            if (state.isLoading) {
+                state
+            } else {
+                started = true
+                state.copy(isLoading = true, errorMessage = null, successMessage = null)
+            }
+        }
+        return started
     }
 
     /**
@@ -193,10 +209,10 @@ class TweakScheduleViewModel(
         expectedFromCount: Int? = null,
         expectedToCount: Int? = null
     ) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
-
-            val state = _uiState.value
+        if (tryBeginMove()) {
+            refreshJob?.cancel()
+            viewModelScope.launch {
+                val state = _uiState.value
 
             if (state.selectedCourseTable == null || state.semesterStartDate == null) {
                 _uiState.update {
@@ -319,6 +335,7 @@ class TweakScheduleViewModel(
                     )
                 }
             }
+        }
         }
     }
 

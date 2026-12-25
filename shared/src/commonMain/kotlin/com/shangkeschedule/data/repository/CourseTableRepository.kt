@@ -454,6 +454,32 @@ class CourseTableRepository(
         database.withWriteTransaction { upsertCourseInTransaction(course, weekNumbers) }
     }
 
+    /** 原子拆分单周课次：同一写事务内从原课程移除该周（无剩余周则删课），并将新克隆课次写入目标周。 */
+    suspend fun moveCourseSingleWeekOccurrence(
+        originalCourse: Course,
+        remainingWeeks: List<Int>,
+        movedCourse: Course,
+        targetWeek: Int
+    ) {
+        database.withWriteTransaction {
+            if (remainingWeeks.isEmpty()) {
+                courseDao.deleteById(originalCourse.id)
+            } else {
+                upsertCourseInTransaction(originalCourse, remainingWeeks)
+            }
+            upsertCourseInTransaction(movedCourse, listOf(targetWeek))
+        }
+    }
+
+    private suspend fun pruneOrphanCoursesInTransaction(candidateIds: Collection<String>) {
+        val orphanIds = candidateIds
+            .distinct()
+            .filter { courseWeekDao.getWeekNumbersByCourseId(it).isEmpty() }
+        if (orphanIds.isNotEmpty()) {
+            courseDao.deleteCoursesByIds(orphanIds)
+        }
+    }
+
     /** 一门课的方案增删与周次必须整批提交；失败时连同级联删除的笔记一起回滚。 */
     suspend fun saveCourseSchemes(
         courseTableId: String,
@@ -570,12 +596,15 @@ class CourseTableRepository(
                 }
 
                 TweakMode.OVERWRITE -> {
-                    // 先删目标日期的周次，再移动 A -> B
-                    if (targetList.isNotEmpty()) {
-                        val targetIds = targetList.map { it.course.id }
+                    // 先删目标日期的周次，再移动 A -> B，并清理已无任何周次的孤儿目标课程
+                    val targetIds = targetList.map { it.course.id }.distinct()
+                    if (targetIds.isNotEmpty()) {
                         courseWeekDao.deleteCourseWeeksForCourseAndWeek(targetIds, toWeek)
                     }
                     executeMoveInternal(sourceList, toWeek, toDay, fromWeek)
+                    if (targetIds.isNotEmpty()) {
+                        pruneOrphanCoursesInTransaction(targetIds)
+                    }
                 }
 
                 TweakMode.EXCHANGE -> {
@@ -652,8 +681,8 @@ class CourseTableRepository(
     }
 
     /**
-     * 快速删除：仅移除特定周次的记录，不物理删除课程定义。
-     * * @param tableId 课表唯一 ID
+     * 快速删除：移除特定周次的记录；若某门课全部周次均被移除，则同事务清理其课程本体，避免残留 0 周次孤儿行。
+     * @param tableId 课表唯一 ID
      * @param weekDayPairs 周次与星期的组合列表 (Pair<周次, 星期>)
      */
     suspend fun deleteCoursesOnDates(
@@ -661,27 +690,26 @@ class CourseTableRepository(
         weekDayPairs: List<Pair<Int, Int>>
     ) {
         if (weekDayPairs.isEmpty()) return
-        // 一次全量拉取后内存按 (周,日) 匹配，替代此前逐组合全表查询（v3.54.0）
-        val allCourses = getCoursesWithWeeksOnce(tableId)
-        val deletions: List<Pair<List<String>, Int>> = allCourses
-            .flatMap { courseWithWeeks ->
-                weekDayPairs
-                    .filter { (week, day) ->
-                        courseWithWeeks.course.day == day &&
-                            courseWithWeeks.weeks.any { it.weekNumber == week }
-                    }
-                    .map { it.first to courseWithWeeks.course.id }
-            }
-            .groupBy({ it.first }, { it.second })
-            .map { (week, ids) -> ids.distinct() to week }
-
-        if (deletions.isEmpty()) return
-
-        // 真事务：整批周次关联删除原子化
+        // 真事务：在同一个写事务内完成「全量读取—切断周次—清理孤儿课程」
         database.withWriteTransaction {
-            deletions.forEach { (ids, week) ->
-                // 仅仅从 course_weeks 表中移除对应周次的关联，不触动 course 表
-                courseWeekDao.deleteCourseWeeksForCourseAndWeek(ids, week)
+            val allCourses = getCoursesWithWeeksOnce(tableId)
+            val deletions: List<Pair<List<String>, Int>> = allCourses
+                .flatMap { courseWithWeeks ->
+                    weekDayPairs
+                        .filter { (week, day) ->
+                            courseWithWeeks.course.day == day &&
+                                courseWithWeeks.weeks.any { it.weekNumber == week }
+                        }
+                        .map { it.first to courseWithWeeks.course.id }
+                }
+                .groupBy({ it.first }, { it.second })
+                .map { (week, ids) -> ids.distinct() to week }
+
+            if (deletions.isNotEmpty()) {
+                deletions.forEach { (ids, week) ->
+                    courseWeekDao.deleteCourseWeeksForCourseAndWeek(ids, week)
+                }
+                pruneOrphanCoursesInTransaction(deletions.flatMap { it.first })
             }
         }
     }

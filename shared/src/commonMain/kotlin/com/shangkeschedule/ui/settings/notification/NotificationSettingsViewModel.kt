@@ -342,15 +342,26 @@ class NotificationSettingsViewModel(
     // R59-01：改用 Result<Int> 携带实际导入条数；旧实现内部吞异常且不重抛，外层 runCatching 恒得 Success，
     // UI 无法区分「导入成功」与「远端不可达、什么都没导入」。
     fun updateHolidays(onResult: (Result<Int>) -> Unit = {}) {
-        if (_uiState.value.isLoading) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            val result = runSuspendCatching {
-                withContext(Dispatchers.IO) {
-                    ApiDateImporter.importAndSaveSkippedDates(appSettingsRepository)
-                }
+        var started = false
+        _uiState.update { state ->
+            if (state.isLoading) {
+                state
+            } else {
+                started = true
+                state.copy(isLoading = true)
             }
-            _uiState.update { it.copy(isLoading = false) }
+        }
+        if (!started) return
+        viewModelScope.launch {
+            val result = try {
+                runSuspendCatching {
+                    withContext(Dispatchers.IO) {
+                        ApiDateImporter.importAndSaveSkippedDates(appSettingsRepository)
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(isLoading = false) }
+            }
             refreshMorningAlarmPreview()
             onResult(result)
         }

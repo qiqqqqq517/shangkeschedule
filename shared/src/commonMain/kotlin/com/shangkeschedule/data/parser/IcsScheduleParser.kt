@@ -149,18 +149,21 @@ private fun parseEventSections(desc: String, startStr: String, endStr: String): 
     val descSections = RE_ICS_DESC_SECTIONS.find(desc)
     val parsedStart = descSections?.groupValues?.get(1)?.toIntOrNull()
     val parsedEnd = descSections?.groupValues?.get(2)?.toIntOrNull()
-    return if (parsedStart != null && parsedEnd != null) {
-        parsedStart to parsedEnd
+    val hasValidDescSections = parsedStart != null && parsedEnd != null && minOf(parsedStart, parsedEnd) >= 1
+    return if (hasValidDescSections) {
+        minOf(parsedStart, parsedEnd) to maxOf(parsedStart, parsedEnd)
     } else {
         val startMinutes = parseIcsMinutes(startStr)
         val endMinutes = parseIcsMinutes(endStr)
         val startSec = if (startMinutes >= 0) {
-            ((startMinutes - DEFAULT_CLASS_START_MINUTES) / FALLBACK_SECTION_DURATION_MIN) + 1
+            (((startMinutes - DEFAULT_CLASS_START_MINUTES) / FALLBACK_SECTION_DURATION_MIN) + 1).coerceAtLeast(1)
         } else {
             null
         }
         val endSec = if (endMinutes >= 0) {
-            ((endMinutes - DEFAULT_CLASS_START_MINUTES) / FALLBACK_SECTION_DURATION_MIN) + 1
+            val rawEnd = (((endMinutes - DEFAULT_CLASS_START_MINUTES) / FALLBACK_SECTION_DURATION_MIN) + 1)
+                .coerceAtLeast(1)
+            if (startSec != null) rawEnd.coerceAtLeast(startSec) else rawEnd
         } else {
             null
         }

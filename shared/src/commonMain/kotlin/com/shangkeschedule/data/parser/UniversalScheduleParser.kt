@@ -209,7 +209,33 @@ private fun parseWakeUpJson(jsonStr: String): UniversalScheduleParser.ParseResul
 
 private fun isCsvContent(content: String): Boolean {
     val firstLine = content.lines().firstOrNull() ?: return false
-    return firstLine.split(",").size >= PARSER_CSV_MIN_COLUMNS && firstLine.length < PARSER_CSV_HEADER_MAX_LENGTH
+    return splitCsvLine(firstLine).size >= PARSER_CSV_MIN_COLUMNS && firstLine.length < PARSER_CSV_HEADER_MAX_LENGTH
+}
+
+/** 按 RFC 4180 引号规则拆分单行 CSV（支持引号内逗号与 `""` 转义）。 */
+internal fun splitCsvLine(line: String): List<String> {
+    val result = mutableListOf<String>()
+    val current = StringBuilder()
+    var inQuotes = false
+    var i = 0
+    while (i < line.length) {
+        val ch = line[i]
+        when {
+            ch == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> {
+                current.append('"')
+                i++
+            }
+            ch == '"' -> inQuotes = !inQuotes
+            ch == ',' && !inQuotes -> {
+                result.add(current.toString())
+                current.clear()
+            }
+            else -> current.append(ch)
+        }
+        i++
+    }
+    result.add(current.toString())
+    return result
 }
 
 private fun parseCsv(content: String): UniversalScheduleParser.ParseResult =
@@ -219,17 +245,17 @@ private fun parseCsv(content: String): UniversalScheduleParser.ParseResult =
         errorCode = UniversalScheduleParser.ParseErrorCode.CSV_FAILED
     ) {
         val lines = content.lines().filter { it.isNotBlank() }
-        val header = lines.firstOrNull()?.split(",")?.map { it.trim().lowercase() }.orEmpty()
+        val header = lines.firstOrNull()?.let(::splitCsvLine)?.map { it.trim().lowercase() }.orEmpty()
         val hasHeader = header.any {
             it.contains("课程") || it.contains("name") || it.contains("教师") || it.contains("teacher")
         }
         val dataLines = if (hasHeader) lines.drop(1) else lines
-        val headerIndices = if (header.isNotEmpty()) resolveCsvHeaderIndices(header) else emptyList()
-        val courses = if (headerIndices.isNotEmpty()) {
-            dataLines.mapNotNull { line -> parseCsvCourseRow(line, headerIndices) }
+        val headerIndices = if (hasHeader) {
+            resolveCsvHeaderIndices(header)
         } else {
-            emptyList()
+            List(PARSER_CSV_COLUMN_COUNT) { -1 }
         }
+        val courses = dataLines.mapNotNull { line -> parseCsvCourseRow(line, headerIndices) }
         when {
             lines.isEmpty() ->
                 UniversalScheduleParser.ParseResult.Error(

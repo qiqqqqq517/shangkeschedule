@@ -137,4 +137,38 @@ class ScheduleCourseLayoutEngineTest {
         assertFalse(blocks.first { it.courses.single().course.id == "active" }.isVisualDemoted)
         assertTrue(blocks.first { it.courses.single().course.id == "ghost_free" }.isVisualDemoted)
     }
+
+    @Test
+    fun `resolveOriginalCourseDurationMinutes handles section custom and fallback courses`() {
+        val parsed = defaultSlots.sortedParsedTimeSlots()
+        val sectionCourse = courseWithWeeks("s1", "t1", day = 1, startSection = 1, endSection = 2, weeks = listOf(1))
+            .course
+        assertEquals(100, resolveOriginalCourseDurationMinutes(sectionCourse, parsed))
+
+        val customCourse = sectionCourse.copy(
+            isCustomTime = true,
+            customStartTime = "14:00",
+            customEndTime = "15:15"
+        )
+        assertEquals(75, resolveOriginalCourseDurationMinutes(customCourse, parsed))
+
+        val fallbackCourse = sectionCourse.copy(
+            startSection = 99,
+            endSection = 100,
+            isCustomTime = false,
+            customStartTime = null,
+            customEndTime = null
+        )
+        assertEquals(60, resolveOriginalCourseDurationMinutes(fallbackCourse, parsed))
+    }
+
+    @Test
+    fun `resolve24HourEndSection handles exact hours minutes and midnight`() {
+        assertEquals(10, resolve24HourEndSection(LocalTime(10, 0)))
+        assertEquals(11, resolve24HourEndSection(LocalTime(10, 30)))
+        assertEquals(1, resolve24HourEndSection(LocalTime(0, 30)))
+        assertEquals(24, resolve24HourEndSection(LocalTime(0, 0)))
+        assertEquals(24, resolve24HourEndSection(LocalTime(23, 59)))
+        assertEquals(24, resolve24HourEndSection(LocalTime(1, 0), isTruncatedToMidnight = true))
+    }
 }
