@@ -728,7 +728,6 @@
     <ID>MaxLineLength:AppSettingsModel.kt:AppSettingsModel.Companion$nextClassNotificationEnabled = prefs[KEY_NEXT_CLASS_NOTIFICATION_ENABLED] ?: d.nextClassNotificationEnabled</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:HorizontalDivider(modifier = Modifier.padding(vertical = appSpacing().sectionTitleGap), color = appColors().divider, thickness = 0.5.dp)</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:Icon(vectorResource(Res.drawable.arrow_back_24px), contentDescription = stringResource(Res.string.a11y_back))</ID>
-    <ID>MaxLineLength:AppearanceSettingsScreen.kt:modifier = Modifier.fillMaxWidth().padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop)</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:modifier = modifier.fillMaxWidth().padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop)</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:title = { Text(text = stringResource(Res.string.item_appearance_settings), style = MaterialTheme.typography.titleLarge) }</ID>
     <ID>MaxLineLength:AppearanceSettingsScreen.kt:title = { Text(text = stringResource(Res.string.item_schedule_style_settings), style = MaterialTheme.typography.titleLarge) }</ID>
