@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import com.shangkeschedule.ui.components.AppAlertDialog
+import com.shangkeschedule.ui.components.AppDialogActions
 import com.shangkeschedule.ui.components.CourseTablePickerDialog
 import com.shangkeschedule.ui.components.NativeNumberPicker
 import com.shangkeschedule.ui.theme.appSpacing
@@ -101,15 +102,14 @@ fun IcsExportDialog(
                 }
             },
             confirmButton = {
-                Button(onClick = { showTablePicker = true }) {
-                    Text(stringResource(Res.string.action_next_step))
-                }
+                AppDialogActions(
+                    confirmText = stringResource(Res.string.action_next_step),
+                    onConfirm = { showTablePicker = true },
+                    dismissText = stringResource(Res.string.action_cancel),
+                    onDismiss = onDismissRequest
+                )
             },
-            dismissButton = {
-                TextButton(onClick = onDismissRequest) {
-                    Text(stringResource(Res.string.action_cancel))
-                }
-            }
+            dismissButton = {}
         )
     } else {
         CourseTablePickerDialog(

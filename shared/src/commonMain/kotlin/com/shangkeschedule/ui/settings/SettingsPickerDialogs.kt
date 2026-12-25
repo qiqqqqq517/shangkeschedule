@@ -1,7 +1,6 @@
 package com.shangkeschedule.ui.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.shangkeschedule.ui.components.AppAlertDialog
+import com.shangkeschedule.ui.components.AppDialogActions
 import com.shangkeschedule.ui.components.NativeNumberPicker
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.isoDayNumber
@@ -62,22 +62,21 @@ fun ManualWeekPickerDialog(
             )
         },
         confirmButton = {
-            Button(onClick = {
-                val weekNumber = if (dialogSelectedValue == optionOnVacationText) {
-                    null
-                } else {
-                    dialogSelectedValue.filter { it.isDigit() }.toIntOrNull()
-                }
-                onConfirm(weekNumber)
-            }) {
-                Text(stringResource(Res.string.action_confirm))
-            }
+            AppDialogActions(
+                confirmText = stringResource(Res.string.action_confirm),
+                onConfirm = {
+                    val weekNumber = if (dialogSelectedValue == optionOnVacationText) {
+                        null
+                    } else {
+                        dialogSelectedValue.filter { it.isDigit() }.toIntOrNull()
+                    }
+                    onConfirm(weekNumber)
+                },
+                dismissText = stringResource(Res.string.action_cancel),
+                onDismiss = onDismiss
+            )
         },
-        dismissButton = {
-            Button(onClick = onDismiss) {
-                Text(stringResource(Res.string.action_cancel))
-            }
-        }
+        dismissButton = {}
     )
 }
 
@@ -118,18 +117,17 @@ fun DayOfWeekPickerDialog(
             )
         },
         confirmButton = {
-            Button(onClick = {
-                val selectedDayInt = dayOptionsMap[dialogSelectedText] ?: DayOfWeek.MONDAY.isoDayNumber
-                onConfirm(selectedDayInt)
-            }) {
-                Text(stringResource(Res.string.action_confirm))
-            }
+            AppDialogActions(
+                confirmText = stringResource(Res.string.action_confirm),
+                onConfirm = {
+                    val selectedDayInt = dayOptionsMap[dialogSelectedText] ?: DayOfWeek.MONDAY.isoDayNumber
+                    onConfirm(selectedDayInt)
+                },
+                dismissText = stringResource(Res.string.action_cancel),
+                onDismiss = onDismiss
+            )
         },
-        dismissButton = {
-            Button(onClick = onDismiss) {
-                Text(stringResource(Res.string.action_cancel))
-            }
-        }
+        dismissButton = {}
     )
 }
 
@@ -164,14 +162,13 @@ internal fun NumberPickerDialog(
             )
         },
         confirmButton = {
-            Button(onClick = { onConfirm(dialogSelectedValue) }) {
-                Text(stringResource(Res.string.action_confirm))
-            }
+            AppDialogActions(
+                confirmText = stringResource(Res.string.action_confirm),
+                onConfirm = { onConfirm(dialogSelectedValue) },
+                dismissText = stringResource(Res.string.action_cancel),
+                onDismiss = onDismiss
+            )
         },
-        dismissButton = {
-            Button(onClick = onDismiss) {
-                Text(stringResource(Res.string.action_cancel))
-            }
-        }
+        dismissButton = {}
     )
 }

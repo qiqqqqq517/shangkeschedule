@@ -473,7 +473,12 @@ fun SearchBarWithTitle(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().cardGap),
+                    contentPadding = PaddingValues(
+                        start = appSpacing().pageHorizontal,
+                        end = appSpacing().pageHorizontal,
+                        top = appSpacing().cardGap,
+                        bottom = appSpacing().contentBottom
+                    ),
                     verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
                 ) {
                     items(filteredEntries, key = { it.id }) { entry ->

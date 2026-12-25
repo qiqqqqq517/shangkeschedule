@@ -99,6 +99,7 @@ fun LanguageSettingScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
+                .padding(bottom = appSpacing().contentBottom)
         ) {
             // 语言选项卡片顶部留白采用主题卡片间距。
             Spacer(Modifier.height(appSpacing().cardGap))

@@ -1,6 +1,7 @@
 package com.shangkeschedule.ui.schoolselection.web
 
 import com.shangkeschedule.ui.components.AppAlertDialog
+import com.shangkeschedule.ui.components.AppDialogActions
 import com.shangkeschedule.ui.theme.appColors
 
 import com.shangkeschedule.ui.components.AppRadioRow
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -108,11 +108,14 @@ private fun AlertHost(data: AlertDialogData, onConfirm: () -> Unit, onDismiss: (
         title = { Text(data.title) },
         text = { Text(data.content) },
         confirmButton = {
-            Button(onClick = onConfirm) { Text(data.confirmText) }
+            AppDialogActions(
+                confirmText = data.confirmText,
+                onConfirm = onConfirm,
+                dismissText = stringResource(Res.string.action_cancel),
+                onDismiss = onDismiss
+            )
         },
-        dismissButton = {
-            Button(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) }
-        }
+        dismissButton = {}
     )
 }
 
@@ -155,13 +158,14 @@ private fun PromptHost(
             }
         },
         confirmButton = {
-            Button(
-                onClick = { onRequestValidation(inputText) }
-            ) { Text(stringResource(Res.string.action_confirm)) }
+            AppDialogActions(
+                confirmText = stringResource(Res.string.action_confirm),
+                onConfirm = { onRequestValidation(inputText) },
+                dismissText = stringResource(Res.string.action_cancel),
+                onDismiss = onCancel
+            )
         },
-        dismissButton = {
-            Button(onClick = onCancel) { Text(stringResource(Res.string.action_cancel)) }
-        }
+        dismissButton = {}
     )
 }
 
@@ -185,13 +189,14 @@ private fun SingleSelectionHost(data: SingleSelectionDialogData, onResult: (Int?
             }
         },
         confirmButton = {
-            Button(
-                onClick = { onResult(selectedIndex) },
-                enabled = selectedIndex != -1
-            ) { Text(stringResource(Res.string.action_confirm)) }
+            AppDialogActions(
+                confirmText = stringResource(Res.string.action_confirm),
+                onConfirm = { onResult(selectedIndex) },
+                dismissText = stringResource(Res.string.action_cancel),
+                onDismiss = { onResult(null) },
+                confirmEnabled = selectedIndex != -1
+            )
         },
-        dismissButton = {
-            Button(onClick = { onResult(null) }) { Text(stringResource(Res.string.action_cancel)) }
-        }
+        dismissButton = {}
     )
 }

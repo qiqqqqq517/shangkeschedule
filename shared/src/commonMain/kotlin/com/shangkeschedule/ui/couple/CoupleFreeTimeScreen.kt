@@ -145,7 +145,12 @@ private fun CoupleFreeTimeContent(
             .fillMaxSize()
             .padding(innerPadding)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = appSpacing().pageHorizontal),
+            .padding(
+                start = appSpacing().pageHorizontal,
+                end = appSpacing().pageHorizontal,
+                top = appSpacing().pageTop,
+                bottom = appSpacing().contentBottom
+            ),
         verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
     ) {
         if (!uiState.isReady) return@Column

@@ -120,8 +120,10 @@ fun CertExamScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(
-                horizontal = appSpacing().pageHorizontal,
-                vertical = appSpacing().cardGap
+                start = appSpacing().pageHorizontal,
+                end = appSpacing().pageHorizontal,
+                top = appSpacing().cardGap,
+                bottom = appSpacing().contentBottom
             )
         ) {
             item(key = "cert-intro") {

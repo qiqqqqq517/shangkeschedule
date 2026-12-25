@@ -204,8 +204,10 @@ fun AdapterSelectionScreen(
                     LazyColumn(
                         // 适配器列表使用主题页面边距与卡片间距，保持三套主题的舒适节奏。
                         contentPadding = PaddingValues(
-                            horizontal = appSpacing().pageHorizontal,
-                            vertical = appSpacing().cardGap
+                            start = appSpacing().pageHorizontal,
+                            end = appSpacing().pageHorizontal,
+                            top = appSpacing().cardGap,
+                            bottom = appSpacing().contentBottom
                         ),
                         verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
                     ) {

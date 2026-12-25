@@ -94,15 +94,15 @@ fun CourseSchemeCard(
                     Text(
                         stringResource(Res.string.label_custom_time),
                         style = MaterialTheme.typography.labelMedium,
-                        color = appColors().textSecondary
+                        color = appColors().textSecondary,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(modifier = Modifier.width(appSpacing().listGap))
                     com.shangkeschedule.ui.components.AppSwitch(
                         checked = scheme.isCustomTime,
                         onCheckedChange = onToggleCustomTime
                     )
-                    Spacer(modifier = Modifier.weight(1f))
                     if (showRemoveButton) {
+                        Spacer(modifier = Modifier.width(4.dp))
                         IconButton(onClick = onRemoveClick) {
                             Icon(vectorResource(Res.drawable.delete_24px), null, tint = appColors().danger)
                         }

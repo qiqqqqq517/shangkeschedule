@@ -129,8 +129,10 @@ fun StudyProgressScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(
-                horizontal = appSpacing().pageHorizontal,
-                vertical = appSpacing().cardGap
+                start = appSpacing().pageHorizontal,
+                end = appSpacing().pageHorizontal,
+                top = appSpacing().cardGap,
+                bottom = appSpacing().contentBottom
             ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
         ) {

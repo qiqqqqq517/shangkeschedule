@@ -162,8 +162,10 @@ fun ThemeShareScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    horizontal = appSpacing().pageHorizontal,
-                    vertical = appSpacing().pageTop
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().pageTop,
+                    bottom = appSpacing().contentBottom
                 ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
         ) {

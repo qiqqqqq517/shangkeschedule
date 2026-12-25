@@ -231,8 +231,13 @@ fun BackupScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = SettingsPageMaxWidth)
-                .padding(horizontal = appSpacing().pageHorizontal, vertical = appSpacing().pageTop)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().pageTop,
+                    bottom = appSpacing().contentBottom
+                ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
         ) {
             if (state.isBusy || state.isTesting) {

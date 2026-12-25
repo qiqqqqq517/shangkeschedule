@@ -167,44 +167,25 @@ private fun ReadOnlyCourseDetailSheet(
             )
             Spacer(modifier = Modifier.height(appSpacing().cardGap))
 
+            val detailRows = buildCourseDetailRows(
+                course = course,
+                timeStr = timeStr,
+                weeksDisplayStr = weeksDisplayStr
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(appShapes().chip)
-                    .border(1.dp, colors.divider, appShapes().chip)
+                    .border(0.5.dp, colors.divider, appShapes().chip)
             ) {
-                DetailRow(label = stringResource(Res.string.today_meta_time), value = timeStr)
-                HorizontalDivider(thickness = 1.dp, color = colors.divider)
-                if (course.position.isNotBlank()) {
-                    DetailRow(label = stringResource(Res.string.today_meta_room), value = course.position)
-                    HorizontalDivider(thickness = 1.dp, color = colors.divider)
+                detailRows.forEachIndexed { index, (label, value) ->
+                    if (index > 0) {
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
+                    }
+                    DetailRow(label = label, value = value)
                 }
-                if (course.teacher.isNotBlank()) {
-                    DetailRow(label = stringResource(Res.string.today_meta_teacher), value = course.teacher)
-                    HorizontalDivider(thickness = 1.dp, color = colors.divider)
-                }
-                if (weeksDisplayStr.isNotEmpty()) {
-                    DetailRow(label = stringResource(Res.string.today_meta_weeks), value = weeksDisplayStr)
-                    HorizontalDivider(thickness = 1.dp, color = colors.divider)
-                }
-                if (!course.credit.isNullOrBlank()) {
-                    DetailRow(label = stringResource(Res.string.label_credit), value = course.credit)
-                    HorizontalDivider(thickness = 1.dp, color = colors.divider)
-                }
-                if (!course.assessmentMethod.isNullOrBlank()) {
-                    DetailRow(
-                        label = stringResource(Res.string.label_assessment_method),
-                        value = course.assessmentMethod
-                    )
-                }
-                if (course.isLab) {
-                    DetailRow(label = stringResource(Res.string.label_is_lab), value = "✓")
-                }
-                if (!course.remark.isNullOrBlank()) {
-                    DetailRow(label = stringResource(Res.string.label_remark), value = course.remark)
-                }
+                HorizontalDivider(thickness = 0.5.dp, color = colors.divider)
                 // 课堂笔记入口：与上方 DetailRow 一致的 16dp 横向内边距对齐
-                Spacer(modifier = Modifier.height(appSpacing().listGap))
                 SettingItem(
                     title = stringResource(Res.string.title_course_notes),
                     subtitle = stringResource(Res.string.desc_course_notes),
@@ -288,5 +269,31 @@ private fun EditableCourseDetailSheet(
             onDeleteOccurrence = onDeleteOccurrence,
             onCancelEditing = onCancelEditing
         )
+    }
+}
+
+@Composable
+private fun buildCourseDetailRows(
+    course: Course,
+    timeStr: String,
+    weeksDisplayStr: String
+): List<Pair<String, String>> {
+    val labelTime = stringResource(Res.string.today_meta_time)
+    val labelRoom = stringResource(Res.string.today_meta_room)
+    val labelTeacher = stringResource(Res.string.today_meta_teacher)
+    val labelWeeks = stringResource(Res.string.today_meta_weeks)
+    val labelCredit = stringResource(Res.string.label_credit)
+    val labelAssessment = stringResource(Res.string.label_assessment_method)
+    val labelIsLab = stringResource(Res.string.label_is_lab)
+    val labelRemark = stringResource(Res.string.label_remark)
+    return buildList {
+        add(labelTime to timeStr)
+        if (course.position.isNotBlank()) add(labelRoom to course.position)
+        if (course.teacher.isNotBlank()) add(labelTeacher to course.teacher)
+        if (weeksDisplayStr.isNotEmpty()) add(labelWeeks to weeksDisplayStr)
+        course.credit?.takeIf { it.isNotBlank() }?.let { add(labelCredit to it) }
+        course.assessmentMethod?.takeIf { it.isNotBlank() }?.let { add(labelAssessment to it) }
+        if (course.isLab) add(labelIsLab to "✓")
+        course.remark?.takeIf { it.isNotBlank() }?.let { add(labelRemark to it) }
     }
 }

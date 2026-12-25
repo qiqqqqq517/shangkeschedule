@@ -57,7 +57,7 @@ private const val SHORT_LOCATION_NO_BREAK_LEN = 5
 private const val NARROW_LOCATION_LETTER_SPACING_EM = -0.03f
 private const val NARROW_SHORT_LOCATION_LETTER_SPACING_EM = -0.05f
 private const val NARROW_SHORT_LOCATION_SCALE = 0.88f
-private const val NARROW_LOCATION_MAX_WIDTH_DP = 74f
+private const val NARROW_CONTENT_WIDTH_DP = 66f
 private const val ULTRA_NARROW_CONTENT_WIDTH_DP = 34f
 private const val ULTRA_NARROW_MIN_SCALE = 0.72f
 private const val DEFAULT_MIN_SCALE = 0.82f
@@ -286,6 +286,7 @@ fun CourseBlock(
 private data class CourseBlockMetrics(
     val innerPadding: Dp,
     val timetableStartPadding: Dp,
+    val contentWidth: Dp,
     val nameFontSize: androidx.compose.ui.unit.TextUnit,
     val metaFontSize: androidx.compose.ui.unit.TextUnit,
     val nameMaxLines: Int,
@@ -340,6 +341,7 @@ private fun computeCourseBlockMetrics(
     return CourseBlockMetrics(
         innerPadding = innerPadding,
         timetableStartPadding = timetableStartPadding,
+        contentWidth = contentWidth,
         nameFontSize = nameFontSize,
         metaFontSize = metaFontSize,
         nameMaxLines = nameMaxLines,
@@ -433,7 +435,7 @@ private fun CourseBlockInnerContent(
             CourseLocationText(
                 position = course.position,
                 removeLocationAt = style.removeLocationAt,
-                maxWidth = maxWidth,
+                contentWidth = metrics.contentWidth,
                 fontSize = metrics.metaFontSize,
                 color = effectiveTextColor.copy(alpha = effectiveTextColor.alpha * META_SECONDARY_ALPHA),
                 textAlign = textAlign
@@ -453,42 +455,48 @@ private fun CourseBlockInnerContent(
     }
 }
 
+private fun formatCourseLocation(
+    position: String,
+    removeLocationAt: Boolean,
+    contentWidth: Dp
+): Pair<String, Boolean> {
+    val isShortPlain = position.length <= SHORT_LOCATION_NO_BREAK_LEN &&
+        !LOCATION_HAS_DELIM_REGEX.containsMatchIn(position)
+    val omitAt = removeLocationAt || (isShortPlain && contentWidth.value < ULTRA_NARROW_CONTENT_WIDTH_DP)
+    val prefix = if (omitAt) "" else if (isShortPlain) "@" else "@\u200B"
+    val body = if (isShortPlain) {
+        position
+    } else {
+        position.replace(LOCATION_BREAK_AFTER_REGEX, "$1\u200B").replace(LOCATION_BREAK_BEFORE_REGEX, "\u200B$1")
+    }
+    return "$prefix$body" to isShortPlain
+}
+
 @Composable
 private fun CourseLocationText(
     position: String,
     removeLocationAt: Boolean,
-    maxWidth: Dp,
+    contentWidth: Dp,
     fontSize: androidx.compose.ui.unit.TextUnit,
     color: Color,
     textAlign: TextAlign
 ) {
-    val isShortPlainLocation = position.length <= SHORT_LOCATION_NO_BREAK_LEN &&
-        !LOCATION_HAS_DELIM_REGEX.containsMatchIn(position)
-    val prefix = when {
-        removeLocationAt -> ""
-        isShortPlainLocation -> "@"
-        else -> "@\u200B"
-    }
-    val breakablePosition = if (isShortPlainLocation) {
-        position
+    val (displayText, isShortPlainLocation) = formatCourseLocation(position, removeLocationAt, contentWidth)
+    val isNarrowBlock = contentWidth.value < NARROW_CONTENT_WIDTH_DP
+    val locationLetterSpacing = if (isNarrowBlock && isShortPlainLocation) {
+        NARROW_SHORT_LOCATION_LETTER_SPACING_EM.em
+    } else if (isNarrowBlock) {
+        NARROW_LOCATION_LETTER_SPACING_EM.em
     } else {
-        position
-            .replace(LOCATION_BREAK_AFTER_REGEX, "$1\u200B")
-            .replace(LOCATION_BREAK_BEFORE_REGEX, "\u200B$1")
+        0.em
     }
-    val isNarrowBlock = maxWidth.value < NARROW_LOCATION_MAX_WIDTH_DP
-    val locationLetterSpacing = when {
-        isShortPlainLocation && isNarrowBlock -> NARROW_SHORT_LOCATION_LETTER_SPACING_EM.em
-        isNarrowBlock -> NARROW_LOCATION_LETTER_SPACING_EM.em
-        else -> 0.em
-    }
-    val effectiveFontSize = if (isShortPlainLocation && isNarrowBlock) {
+    val effectiveFontSize = if (isNarrowBlock && isShortPlainLocation) {
         fontSize * NARROW_SHORT_LOCATION_SCALE
     } else {
         fontSize
     }
     Text(
-        text = "$prefix$breakablePosition",
+        text = displayText,
         fontSize = effectiveFontSize,
         color = color,
         textAlign = textAlign,

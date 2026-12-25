@@ -180,7 +180,12 @@ fun CoupleScheduleSettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
-                .padding(horizontal = appSpacing().pageHorizontal),
+                .padding(
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().pageTop,
+                    bottom = appSpacing().contentBottom
+                ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
         ) {
             // --- 关联情侣课表 ---

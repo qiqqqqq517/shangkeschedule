@@ -154,8 +154,10 @@ fun WidgetTroubleshootScreen(
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
                 .padding(
-                    horizontal = appSpacing().pageHorizontal,
-                    vertical = appSpacing().listGap,
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().listGap,
+                    bottom = appSpacing().contentBottom,
                 ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().listGap),
         ) {

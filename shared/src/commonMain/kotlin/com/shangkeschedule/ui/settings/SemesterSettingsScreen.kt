@@ -133,7 +133,12 @@ fun SemesterSettingsScreen(
                 .fillMaxWidth()
                 .widthIn(max = SettingsPageMaxWidth)
                 .verticalScroll(scrollState)
-                .padding(horizontal = appSpacing().pageHorizontal),
+                .padding(
+                    start = appSpacing().pageHorizontal,
+                    end = appSpacing().pageHorizontal,
+                    top = appSpacing().pageTop,
+                    bottom = appSpacing().contentBottom
+                ),
             verticalArrangement = Arrangement.spacedBy(appSpacing().listGap)
         ) {
             SectionCard {
