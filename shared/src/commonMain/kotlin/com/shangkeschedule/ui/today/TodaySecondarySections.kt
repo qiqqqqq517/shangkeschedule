@@ -30,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -82,7 +85,8 @@ internal fun TodayTomorrowCard(
     model: CourseDisplayModel,
     gridStyle: ScheduleGridStyle,
     isDark: Boolean,
-    style: TodayCardStyle
+    style: TodayCardStyle,
+    onClick: (() -> Unit)? = null
 ) {
     val colors = appColors()
     val accent = todayAccentColor(
@@ -91,57 +95,62 @@ internal fun TodayTomorrowCard(
         isDark = isDark,
         palette = appCourseBlock().palette
     )
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             .appSurface(shape = appShapes().card, elevation = 6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .width(TodayTomorrowAccentWidth)
-                .fillMaxHeight()
-                .background(accent)
-        )
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                text = model.course.name,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontSize = 15.sp,
-                    fontWeight = appType().titleWeight,
-                    lineHeight = 19.sp
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .drawBehind {
+                drawRect(
+                    color = accent,
+                    topLeft = Offset.Zero,
+                    size = Size(TodayTomorrowAccentWidth.toPx(), size.height)
+                )
+            }
+            .padding(
+                start = TodayTomorrowAccentWidth + 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = 12.dp
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    ) {
+        Text(
+            text = model.course.name,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontSize = 15.sp,
+                fontWeight = appType().titleWeight,
+                lineHeight = 19.sp
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = todayTimeRange(model),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 12.sp,
+                    fontWeight = appType().captionWeight
+                ),
+                color = colors.textSecondary
+            )
+            if (!gridStyle.hideLocation && model.course.position.isNotBlank()) {
                 Text(
-                    text = todayTimeRange(model),
+                    text = " · ",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                    color = colors.divider
+                )
+                Text(
+                    text = model.course.position,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 12.sp,
                         fontWeight = appType().captionWeight
                     ),
-                    color = colors.textSecondary
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                if (!gridStyle.hideLocation && model.course.position.isNotBlank()) {
-                    Text(
-                        text = " · ",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                        color = colors.divider
-                    )
-                    Text(
-                        text = model.course.position,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 12.sp,
-                            fontWeight = appType().captionWeight
-                        ),
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }
@@ -335,13 +344,8 @@ internal fun TodayGradeCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .appSurface(shape = appShapes().card, elevation = 6.dp)
             .clickable { onClick() }
-            .background(colors.cardBg)
-            .then(
-                if (style.material == TodayCardMaterial.SOFT) Modifier.softFeatherRim(RoundedCornerShape(12.dp))
-                else Modifier
-            )
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)

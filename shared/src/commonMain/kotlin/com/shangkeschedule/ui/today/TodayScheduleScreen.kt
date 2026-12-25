@@ -186,6 +186,7 @@ fun TodayScheduleScreen(
                                         onToggleTodo = viewModel::toggleTodo,
                                         onToggleEventDone = viewModel::toggleEventDone,
                                         onEditTodo = { onNavigate(Destination.Schedule) },
+                                        onOpenAgenda = { onNavigate(Destination.Schedule) },
                                         onNavigateWeekly = { onNavigate(Destination.CourseSchedule) },
                                         onEditCourse = { courseId ->
                                             onNavigate(Destination.AddEditCourse(courseId))
@@ -212,6 +213,7 @@ fun TodayContent(
     onToggleTodo: (String, Boolean) -> Unit,
     onToggleEventDone: (String, Boolean) -> Unit,
     onEditTodo: (TodoItem) -> Unit,
+    onOpenAgenda: () -> Unit = {},
     onNavigateWeekly: () -> Unit = {},
     onEditCourse: (String) -> Unit = {},
     gradeSummary: GradeSummary = GradeSummary(null, null, 0.0, 0, 0),
@@ -296,6 +298,7 @@ fun TodayContent(
             onToggleEventDone = onToggleEventDone,
             onToggleTodo = onToggleTodo,
             onEditTodo = onEditTodo,
+            onOpenAgenda = onOpenAgenda,
             gradeSummary = gradeSummary,
             onOpenGrades = onOpenGrades
         )
@@ -320,6 +323,7 @@ private fun TodayThemeContent(
     onToggleEventDone: (String, Boolean) -> Unit,
     onToggleTodo: (String, Boolean) -> Unit,
     onEditTodo: (TodoItem) -> Unit,
+    onOpenAgenda: () -> Unit,
     gradeSummary: GradeSummary,
     onOpenGrades: () -> Unit
 ) {
@@ -386,7 +390,7 @@ private fun TodayThemeContent(
                 TodayNextClassCard(
                     data = eventCardData(slot.event, state.today, now, stringResource(Res.string.next_card_label_agenda)),
                     isDark = isDark,
-                    onClick = null,
+                    onClick = onOpenAgenda,
                     style = style
                 )
             }
@@ -471,7 +475,13 @@ private fun TodayThemeContent(
                 key = { _, model -> "tomorrow-${model.course.id}" }
             ) { _, model ->
                 Box(modifier = if (reduceMotion) Modifier else Modifier.animateItem()) {
-                    TodayTomorrowCard(model = model, gridStyle = gridStyle, isDark = isDark, style = style)
+                    TodayTomorrowCard(
+                        model = model,
+                        gridStyle = gridStyle,
+                        isDark = isDark,
+                        style = style,
+                        onClick = { detailCourse = model to true }
+                    )
                 }
             }
         }

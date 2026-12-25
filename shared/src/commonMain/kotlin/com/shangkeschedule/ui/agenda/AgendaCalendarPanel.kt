@@ -11,7 +11,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -201,15 +203,22 @@ internal fun AgendaDatePanel(
                             modifier = Modifier.size(16.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Row(
                         modifier = Modifier
                             .clip(shapes.capsule)
                             .background(tokens.inputBg)
-                            .padding(horizontal = 2.dp),
+                            .border(0.5.dp, tokens.divider, shapes.capsule),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = { onShiftMonth(-1) }, modifier = Modifier.size(appSpacing().touchMin)) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 34.dp)
+                                .width(34.dp)
+                                .clip(shapes.capsule)
+                                .clickable { onShiftMonth(-1) },
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = vectorResource(Res.drawable.chevron_right_24px),
                                 contentDescription = stringResource(Res.string.a11y_agenda_prev_month),
@@ -219,7 +228,20 @@ internal fun AgendaDatePanel(
                                     .graphicsLayer { rotationZ = 180f }
                             )
                         }
-                        IconButton(onClick = { onShiftMonth(1) }, modifier = Modifier.size(appSpacing().touchMin)) {
+                        Box(
+                            modifier = Modifier
+                                .width(0.5.dp)
+                                .height(16.dp)
+                                .background(tokens.divider)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 34.dp)
+                                .width(34.dp)
+                                .clip(shapes.capsule)
+                                .clickable { onShiftMonth(1) },
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = vectorResource(Res.drawable.chevron_right_24px),
                                 contentDescription = stringResource(Res.string.a11y_agenda_next_month),

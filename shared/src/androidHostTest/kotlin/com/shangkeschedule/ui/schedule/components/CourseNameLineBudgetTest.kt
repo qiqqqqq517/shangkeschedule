@@ -82,4 +82,27 @@ class CourseNameLineBudgetTest {
         val lines = CourseNameLineBudget.linesFor(contentHeightDp = 24f, fontSizeDp = 9f)
         assertTrue("长课名必须被限制在 ${lines} 行内，而不是不限行数", lines <= 4)
     }
+
+    @Test
+    fun reservedMetaBudgetAllowsExtraLineWhenTallAndNoTeacher() {
+        // 2 节高块：可用高度 96dp，无时间无教师仅地点（预留 1.4 行），释放到 5 行避免底部空 1/4
+        val lines = CourseNameLineBudget.linesFor(
+            contentHeightDp = 96f,
+            fontSizeDp = 10f,
+            metaFontSizeDp = 8f,
+            reservedMetaLines = 1.4f
+        )
+        assertEquals(CourseNameLineBudget.MAX_LINES_WITH_ROOM, lines)
+    }
+
+    @Test
+    fun reservedMetaBudgetProtectsMinimumLinesOnCompactBlock() {
+        val lines = CourseNameLineBudget.linesFor(
+            contentHeightDp = 28f,
+            fontSizeDp = 9f,
+            metaFontSizeDp = 7.5f,
+            reservedMetaLines = 3.4f
+        )
+        assertEquals(CourseNameLineBudget.MIN_LINES, lines)
+    }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -167,6 +168,7 @@ fun SettingsScreen(
                 item {
                     AppPageHeader(
                         title = stringResource(Res.string.nav_settings),
+                        bottomGapOverride = 0.dp,
                         modifier = Modifier.widthIn(max = SettingsPageMaxWidth)
                     )
                 }

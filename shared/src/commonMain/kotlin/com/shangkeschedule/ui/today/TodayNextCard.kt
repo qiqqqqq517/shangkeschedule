@@ -29,7 +29,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -377,20 +380,40 @@ internal fun TodayNextClassCard(
                     if (minutesUntil >= MINUTES_PER_HOUR) {
                         val hours = minutesUntil / MINUTES_PER_HOUR
                         val remMinutes = minutesUntil % MINUTES_PER_HOUR
-                        val text = if (remMinutes == 0) {
+                        val rawCountdown = if (remMinutes == 0) {
                             stringResource(Res.string.today_countdown_hours_format, hours)
                         } else {
                             stringResource(Res.string.today_countdown_hours_minutes_format, hours, remMinutes)
                         }
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 13.sp,
+                        val styledCountdown = buildAnnotatedString {
+                            val digitStyle = SpanStyle(
+                                fontSize = 18.sp,
                                 fontWeight = appType().emphasisWeight,
-                                lineHeight = 16.sp,
+                                color = nameColor,
                                 fontFeatureSettings = appType().timeFeature
+                            )
+                            val labelStyle = SpanStyle(
+                                fontSize = 11.sp,
+                                fontWeight = appType().captionWeight,
+                                color = labelColor
+                            )
+                            var idx = 0
+                            while (idx < rawCountdown.length) {
+                                val start = idx
+                                val isDigit = rawCountdown[idx].isDigit()
+                                while (idx < rawCountdown.length && rawCountdown[idx].isDigit() == isDigit) {
+                                    idx++
+                                }
+                                withStyle(if (isDigit) digitStyle else labelStyle) {
+                                    append(rawCountdown.substring(start, idx))
+                                }
+                            }
+                        }
+                        Text(
+                            text = styledCountdown,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                lineHeight = 20.sp
                             ),
-                            color = nameColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

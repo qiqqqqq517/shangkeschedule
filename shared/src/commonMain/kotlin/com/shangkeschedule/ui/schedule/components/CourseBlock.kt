@@ -50,6 +50,15 @@ import com.shangkeschedule.ui.theme.appType
 import com.shangkeschedule.ui.theme.softFeatherRim
 import com.shangkeschedule.ui.theme.softShadow
 
+private val LOCATION_BREAK_AFTER_REGEX = Regex("([@\\-])")
+private val LOCATION_BREAK_BEFORE_REGEX = Regex("([（(])")
+private const val META_LINE_RESERVED_TIME = 1.0f
+private const val META_LINE_RESERVED_LOCATION = 1.4f
+private const val META_LINE_RESERVED_TEACHER = 1.0f
+private const val INNER_PADDING_WIDE_WIDTH_DP = 40f
+private const val INNER_PADDING_WIDE_MAX_DP = 3f
+private const val INNER_PADDING_COMPACT_MAX_DP = 2f
+
 /**
  * 主题预设相关渲染参数：在 CourseBlock 入口统一计算一次，
  * 背景色、文字色、色条、阴影、内边距、虚化遮罩等均直接引用，避免多处重复判断主题。
@@ -113,7 +122,9 @@ fun CourseBlock(
     timeSlots: List<TimeSlot>,
     modifier: Modifier = Modifier,
     isFloating: Boolean = false, // 标记当前块是否处于长按选中/悬浮状态
-    forceTimeText: String? = null // 叠加视图作息不同时强制展示的起止时间（按课程所属表作息解析）
+    forceTimeText: String? = null, // 叠加视图作息不同时强制展示的起止时间（按课程所属表作息解析）
+    knownWidth: Dp? = null,
+    knownHeight: Dp? = null
 ) {
     val course = courseWrapper.course
     val isDarkTheme = LocalIsDarkTheme.current
@@ -217,155 +228,226 @@ fun CourseBlock(
 
     val sleepyShadowModifier = presetRender.sleepyShadowModifier
 
-    BoxWithConstraints(
-        modifier = modifier
-            .then(floatingShadowModifier)
-            .then(sleepyShadowModifier)
-            .fillMaxSize()
-            .then(borderModifier)
-            .clip(shape)
-            .background(color = presetRender.blockBackgroundColor)
-            .then(if (blockLook.featherRim) Modifier.softFeatherRim(shape) else Modifier)
-    ) {
-        // 左侧色条：宽 4dp，贯穿整个块高度
-        if (presetRender.timetableStartPadding > 0.dp) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .background(presetRender.stripColor)
-            )
-        }
+    val containerModifier = modifier
+        .then(floatingShadowModifier)
+        .then(sleepyShadowModifier)
+        .fillMaxSize()
+        .then(borderModifier)
+        .clip(shape)
+        .background(color = presetRender.blockBackgroundColor)
+        .then(if (blockLook.featherRim) Modifier.softFeatherRim(shape) else Modifier)
 
-        // 可用文字区域尺寸（扣除内边距）
-        val innerPadding = style.courseBlockInnerPadding.coerceAtMost(2.dp)
-        val timetableStartPadding = presetRender.timetableStartPadding
-        val contentWidth = maxWidth - innerPadding * 2 - timetableStartPadding
-        val contentHeight = maxHeight - innerPadding * 2
-
-        // 字号自适应：以 5 列/7 列课表的典型内容宽度(约 44dp)为基准，窄块微缩、宽块微放。
-        // 收敛缩放区间，避免「开启显示周末(7列)字变小、关闭(5列)字变大」的跳变；窄块溢出由 Ellipsis 兜底
-        val referenceWidth = 44.dp
-        val minScale = 0.82f
-        val maxScale = 1.06f
-        val widthRatio = if (contentWidth > 0.dp) contentWidth / referenceWidth else 1f
-        val adaptiveScale = widthRatio.coerceIn(minScale, maxScale)
-        val nameFontSize = (baseNameFontSize * adaptiveScale).sp
-        val metaFontSize = (baseMetaFontSize * adaptiveScale).sp
-
-        // 紧凑块判定：双排（宽度减半）或极矮块视为紧凑，隐藏教师、优先保证名称
-        val isCompact = contentWidth < 32.dp || contentHeight < 30.dp
-
-        // 课程文字内容容器
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    start = innerPadding + timetableStartPadding,
-                    top = innerPadding,
-                    end = innerPadding,
-                    bottom = innerPadding
-                ),
+    val renderContent: @Composable (Dp, Dp) -> Unit = { w, h ->
+        CourseBlockInnerContent(
+            maxWidth = w,
+            maxHeight = h,
+            course = course,
+            isDarkTheme = isDarkTheme,
+            isVisualDemoted = isVisualDemoted,
+            isFloating = isFloating,
+            style = style,
+            presetRender = presetRender,
+            timeTextToShow = timeTextToShow,
+            baseNameFontSize = baseNameFontSize,
+            baseMetaFontSize = baseMetaFontSize,
             horizontalAlignment = horizontalAlignment,
-            verticalArrangement = verticalArrangement
-        ) {
-            if (timeTextToShow != null) {
-                Text(
-                    text = timeTextToShow,
-                    fontSize = metaFontSize,
-                    color = presetRender.textColor.copy(alpha = 0.8f),
-                    fontWeight = appType().titleWeight,
-                    textAlign = textAlign,
-                    style = TextStyle(lineHeight = 1.em)
-                )
-            }
-
-            // 课程名称：行数按「可用高度 ÷ 行高」预算并硬性钳制在 [2, 4]（见 CourseNameLineBudget）。
-            //
-            // v4.67.39 修正：此前**行数不限**、只靠 Ellipsis 兜底，
-            // 于是「毛泽东思想和中国特色社会主义理论体系概论」这类长课名在单列窄格里
-            // 一路折到 7 行，把地点与教师整段挤出可视区（真机截图实测）。
-            // 现在长课名会在预算行数内截断，**腾出的空间留给地点与教师** ——
-            // 「课名 + 地点 + 教师」三件套齐全，比「课名占满但看不到地点」信息密度更高。
-            //
-            // 预算里**先扣掉**地点/教师大致占用的行数，避免它们被顶出可视区。
-            val nameMaxLines = CourseNameLineBudget.linesFor(
-                contentHeightDp = contentHeight.value,
-                fontSizeDp = nameFontSize.value,
-            )
-            Text(
-                text = course.name,
-                fontSize = nameFontSize,
-                fontWeight = appType().emphasisWeight,
-                color = presetRender.textColor,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = nameMaxLines,
-                textAlign = textAlign,
-                modifier = Modifier.weight(1f, fill = false),
-                style = TextStyle(lineHeight = 1.2.em)
-            )
-
-            // 地点：最多 2 行内展示（v4.67.39 由 4 行下调）。
-                    // 真机实测「@未排地点」这类占位文本在窄格里会折成 3 行，
-                    // 3 行位置文本的信息量远不如 1 行（多数地点是「@楼-房」这种短串），
-                    // 却要多占两行高度，把教师顶出可视区。2 行是「够用且不挤」的平衡点。
-                    // 仍在 @、-、（、） 等符号前后提供换行机会，其余字符尽量保持不换行。
-                    if (!style.hideLocation) {
-                val position = course.position
-                if (position.isNotBlank()) {
-                    val prefix = if (style.removeLocationAt) "" else "@\u200B"
-                    // 在 @、-、全角/半角括号前后插入零宽空格，作为换行机会点
-                    val breakablePosition = position.replace(Regex("([@\\-（(）)])"), "\u200B$1\u200B")
-                    Text(
-                        text = "$prefix$breakablePosition",
-                        fontSize = metaFontSize,
-                        color = presetRender.textColor.copy(alpha = 0.88f),
-                        textAlign = textAlign,
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 2,
-                        style = TextStyle(lineHeight = 1.1.em)
-                    )
-                }
-            }
-
-            // 教师：权重最低，置于最后；紧凑块（双排/极矮）下隐藏，否则单行展示
-            if (!style.hideTeacher && !isCompact) {
-                val teacher = course.teacher
-                if (teacher.isNotBlank()) {
-                    Text(
-                        text = teacher,
-                        fontSize = metaFontSize,
-                        color = presetRender.textColor.copy(alpha = 0.88f),
-                        textAlign = textAlign,
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 1,
-                        style = TextStyle(lineHeight = 1.1.em)
-                    )
-                }
-            }
+            verticalArrangement = verticalArrangement,
+            textAlign = textAlign
+        )
+    }
+    if (knownWidth != null && knownHeight != null) {
+        Box(modifier = containerModifier) {
+            renderContent(knownWidth, knownHeight)
         }
+    } else {
+        BoxWithConstraints(modifier = containerModifier) {
+            renderContent(maxWidth, maxHeight)
+        }
+    }
+}
 
-        // 当单课不是当前周时，进行干净的全局遮罩染色与虚化斜线绘制
-        if (isVisualDemoted && !isFloating) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        color = (if (isDarkTheme) Color.Black else Color.White)
-                            .copy(alpha = presetRender.demotedOverlayAlpha)
-                    )
-                    .drawBehind {
-                        val stripeWidth = 5.dp.toPx()
-                        val stripeColor = (if (isDarkTheme) Color.White else Color.Black).copy(alpha = 0.06f)
-                        val brush = Brush.linearGradient(
-                            0.0f to stripeColor, 0.45f to stripeColor,
-                            0.55f to Color.Transparent, 1.0f to Color.Transparent,
-                            start = Offset(0f, 0f), end = Offset(stripeWidth, stripeWidth), tileMode = TileMode.Repeated
-                        )
-                        drawRect(brush = brush)
-                    }
+private data class CourseBlockMetrics(
+    val innerPadding: Dp,
+    val timetableStartPadding: Dp,
+    val nameFontSize: androidx.compose.ui.unit.TextUnit,
+    val metaFontSize: androidx.compose.ui.unit.TextUnit,
+    val nameMaxLines: Int,
+    val showLocation: Boolean,
+    val showTeacher: Boolean
+)
+
+private fun computeCourseBlockMetrics(
+    maxWidth: Dp,
+    maxHeight: Dp,
+    course: com.shangkeschedule.data.db.main.Course,
+    style: ScheduleGridStyleComposed,
+    timetableStartPadding: Dp,
+    hasTimeText: Boolean,
+    baseNameFontSize: Float,
+    baseMetaFontSize: Float
+): CourseBlockMetrics {
+    val maxInnerPadding = if (maxWidth.value >= INNER_PADDING_WIDE_WIDTH_DP) {
+        INNER_PADDING_WIDE_MAX_DP.dp
+    } else {
+        INNER_PADDING_COMPACT_MAX_DP.dp
+    }
+    val innerPadding = style.courseBlockInnerPadding.coerceAtMost(maxInnerPadding)
+    val contentWidth = maxWidth - innerPadding * 2 - timetableStartPadding
+    val contentHeight = maxHeight - innerPadding * 2
+    val referenceWidth = 44.dp
+    val minScale = 0.82f
+    val maxScale = 1.06f
+    val widthRatio = if (contentWidth > 0.dp) contentWidth / referenceWidth else 1f
+    val adaptiveScale = widthRatio.coerceIn(minScale, maxScale)
+    val nameFontSize = (baseNameFontSize * adaptiveScale).sp
+    val metaFontSize = (baseMetaFontSize * adaptiveScale).sp
+    val isCompact = contentWidth < 32.dp || contentHeight < 30.dp
+    val showLocation = !style.hideLocation && course.position.isNotBlank()
+    val showTeacher = !style.hideTeacher && !isCompact && course.teacher.isNotBlank()
+    val reservedMetaLines =
+        (if (hasTimeText) META_LINE_RESERVED_TIME else 0f) +
+            (if (showLocation) META_LINE_RESERVED_LOCATION else 0f) +
+            (if (showTeacher) META_LINE_RESERVED_TEACHER else 0f)
+    val nameMaxLines = CourseNameLineBudget.linesFor(
+        contentHeightDp = contentHeight.value,
+        fontSizeDp = nameFontSize.value,
+        metaFontSizeDp = metaFontSize.value,
+        reservedMetaLines = reservedMetaLines
+    )
+    return CourseBlockMetrics(
+        innerPadding = innerPadding,
+        timetableStartPadding = timetableStartPadding,
+        nameFontSize = nameFontSize,
+        metaFontSize = metaFontSize,
+        nameMaxLines = nameMaxLines,
+        showLocation = showLocation,
+        showTeacher = showTeacher
+    )
+}
+
+@Composable
+private fun CourseBlockInnerContent(
+    maxWidth: Dp,
+    maxHeight: Dp,
+    course: com.shangkeschedule.data.db.main.Course,
+    isDarkTheme: Boolean,
+    isVisualDemoted: Boolean,
+    isFloating: Boolean,
+    style: ScheduleGridStyleComposed,
+    presetRender: CourseBlockPresetRender,
+    timeTextToShow: String?,
+    baseNameFontSize: Float,
+    baseMetaFontSize: Float,
+    horizontalAlignment: Alignment.Horizontal,
+    verticalArrangement: Arrangement.Vertical,
+    textAlign: TextAlign
+) {
+    if (presetRender.timetableStartPadding > 0.dp) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .fillMaxHeight()
+                .background(presetRender.stripColor)
+        )
+    }
+    val metrics = computeCourseBlockMetrics(
+        maxWidth = maxWidth,
+        maxHeight = maxHeight,
+        course = course,
+        style = style,
+        timetableStartPadding = presetRender.timetableStartPadding,
+        hasTimeText = timeTextToShow != null,
+        baseNameFontSize = baseNameFontSize,
+        baseMetaFontSize = baseMetaFontSize
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(
+                start = metrics.innerPadding + metrics.timetableStartPadding,
+                top = metrics.innerPadding,
+                end = metrics.innerPadding,
+                bottom = metrics.innerPadding
+            ),
+        horizontalAlignment = horizontalAlignment,
+        verticalArrangement = verticalArrangement
+    ) {
+        if (timeTextToShow != null) {
+            Text(
+                text = timeTextToShow,
+                fontSize = metrics.metaFontSize,
+                color = presetRender.textColor.copy(alpha = 0.8f),
+                fontWeight = appType().titleWeight,
+                textAlign = textAlign,
+                style = TextStyle(lineHeight = 1.em)
+            )
+        }
+        Text(
+            text = course.name,
+            fontSize = metrics.nameFontSize,
+            fontWeight = appType().emphasisWeight,
+            color = presetRender.textColor,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = metrics.nameMaxLines,
+            textAlign = textAlign,
+            modifier = Modifier.weight(1f, fill = false),
+            style = TextStyle(lineHeight = 1.2.em)
+        )
+        if (metrics.showLocation) {
+            val prefix = if (style.removeLocationAt) "" else "@\u200B"
+            val breakablePosition = course.position
+                .replace(LOCATION_BREAK_AFTER_REGEX, "$1\u200B")
+                .replace(LOCATION_BREAK_BEFORE_REGEX, "\u200B$1")
+            Text(
+                text = "$prefix$breakablePosition",
+                fontSize = metrics.metaFontSize,
+                color = presetRender.textColor.copy(alpha = 0.88f),
+                textAlign = textAlign,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 2,
+                style = TextStyle(lineHeight = 1.1.em)
+            )
+        }
+        if (metrics.showTeacher) {
+            Text(
+                text = course.teacher,
+                fontSize = metrics.metaFontSize,
+                color = presetRender.textColor.copy(alpha = 0.88f),
+                textAlign = textAlign,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                style = TextStyle(lineHeight = 1.1.em)
             )
         }
     }
+    if (isVisualDemoted && !isFloating) {
+        DemotedCourseStripeOverlay(
+            isDarkTheme = isDarkTheme,
+            overlayAlpha = presetRender.demotedOverlayAlpha
+        )
+    }
+}
+
+@Composable
+private fun DemotedCourseStripeOverlay(
+    isDarkTheme: Boolean,
+    overlayAlpha: Float
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                color = (if (isDarkTheme) Color.Black else Color.White).copy(alpha = overlayAlpha)
+            )
+            .drawBehind {
+                val stripeWidth = 5.dp.toPx()
+                val stripeColor = (if (isDarkTheme) Color.White else Color.Black).copy(alpha = 0.06f)
+                val brush = Brush.linearGradient(
+                    0.0f to stripeColor, 0.45f to stripeColor,
+                    0.55f to Color.Transparent, 1.0f to Color.Transparent,
+                    start = Offset(0f, 0f), end = Offset(stripeWidth, stripeWidth), tileMode = TileMode.Repeated
+                )
+                drawRect(brush = brush)
+            }
+    )
 }

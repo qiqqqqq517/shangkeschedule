@@ -32,14 +32,20 @@ object CourseNameLineBudget {
     /** 至少给几行：短课名（4–6 字）在窄格里也要能完整显示。 */
     const val MIN_LINES = 2
 
-    /** 至多给几行：再多就会把地点/教师顶出可视区。 */
+    /** 至多给几行（默认无元信息扣减口径，供既有调用方与回归测试保持一致）。 */
     const val MAX_LINES = 4
+
+    /** 可用高度充足且扣完元信息后，高课程块允许的最大行数。 */
+    const val MAX_LINES_WITH_ROOM = 5
 
     /** 行高倍数（与 CourseBlock 里 courseName 的 lineHeight 保持一致）。 */
     private const val LINE_HEIGHT_EM = 1.2f
 
+    /** 元信息行高倍数（与 CourseBlock 里地点/教师/时间 text 的 lineHeight 保持一致）。 */
+    private const val META_LINE_HEIGHT_EM = 1.15f
+
     /**
-     * 按可用高度算课程名的行数上限。
+     * 按可用高度算课程名的行数上限（兼容旧签名）。
      *
      * @param contentHeightDp 课程块内**文字可用**高度（已扣内边距），单位 dp
      * @param fontSizeDp      课程名字号（已含 fontScale 与宽度自适应缩放），单位 dp
@@ -52,5 +58,27 @@ object CourseNameLineBudget {
         if (lineHeightDp <= 0f) return MIN_LINES
         val affordable = (contentHeightDp / lineHeightDp).toInt()
         return affordable.coerceIn(MIN_LINES, MAX_LINES)
+    }
+
+    /**
+     * 按「总可用高度 - 实际展示元信息预留高度」计算课程名行数上限：
+     * 当 2 节课程块底部仍有充足空间（或无教师/无地点）时，允许释放至 [MAX_LINES_WITH_ROOM] 行，
+     * 避免出现「块底余 1/4 空白却提前截断课名」；小块仍严格保底 [MIN_LINES] 行并留足元信息空间。
+     */
+    fun linesFor(
+        contentHeightDp: Float,
+        fontSizeDp: Float,
+        metaFontSizeDp: Float,
+        reservedMetaLines: Float
+    ): Int {
+        if (contentHeightDp <= 0f || fontSizeDp <= 0f) return MIN_LINES
+        val safeMetaFont = if (metaFontSizeDp > 0f) metaFontSizeDp else 0f
+        val safeReservedLines = if (reservedMetaLines > 0f) reservedMetaLines else 0f
+        val reservedHeightDp = safeReservedLines * safeMetaFont * META_LINE_HEIGHT_EM
+        val remainingHeightDp = contentHeightDp - reservedHeightDp
+        val lineHeightDp = fontSizeDp * LINE_HEIGHT_EM
+        if (lineHeightDp <= 0f) return MIN_LINES
+        val affordable = (remainingHeightDp / lineHeightDp).toInt()
+        return affordable.coerceIn(MIN_LINES, MAX_LINES_WITH_ROOM)
     }
 }

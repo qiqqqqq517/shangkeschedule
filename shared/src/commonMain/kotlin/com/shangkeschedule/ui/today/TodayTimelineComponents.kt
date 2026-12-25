@@ -44,6 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -345,79 +349,26 @@ internal fun TodayTimelineItem(
         horizontalArrangement = Arrangement.spacedBy(appSpacing().cardGap)
     ) {
         Box(modifier = Modifier.widthIn(min = 56.dp, max = 104.dp).fillMaxHeight()) {
-            Text(
-                text = startTime,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 13.sp,
-                    fontWeight = appType().titleWeight,
-                    lineHeight = 17.sp,
-                    fontFeatureSettings = appType().timeFeature
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp)
+            val endTime = model.endTime?.takeIf { it.isNotBlank() }
+                ?: todayTimeRange(model).substringAfter(" - ", missingDelimiterValue = "")
+            TodayTimelineAxisTime(
+                startTime = startTime,
+                endTime = endTime,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 1.dp, end = 10.dp)
             )
-            if (!isLast) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 6.dp, y = 18.dp)
-                        .width(2.dp)
-                        .fillMaxHeight()
-                        .background(colors.divider)
-                )
-            }
-            val dotMotion = LocalAppMotion.current
-            val dotColor by animateColorAsState(
-                targetValue = if (isCurrent) palette.dot else palette.dot.copy(alpha = 0.72f),
-                animationSpec = tween(
-                    dotMotion.tokens.colorDurationMs,
-                    easing = dotMotion.tokens.entranceEasing
-                ),
-                label = "currentDotColor"
-            )
-            val dotPulseState: State<Float>? = if (isCurrent && !dotMotion.reduceMotion) {
-                rememberInfiniteTransition(label = "currentDotPulse").animateFloat(
-                    initialValue = 1f,
-                    targetValue = 0.55f,
-                    animationSpec = infiniteRepeatable(
-                        tween(dotMotion.tokens.pulseDurationMs.coerceAtLeast(1)),
-                        RepeatMode.Reverse
-                    ),
-                    label = "currentDotPulseAlpha"
-                )
-            } else {
-                null
-            }
-            val nodeShape = when (style.material) {
-                TodayCardMaterial.PAPER -> RoundedCornerShape(2.dp)
-                else -> CircleShape
-            }
-            val nodeSize = when (style.material) {
-                TodayCardMaterial.SOFT -> 12.dp
-                TodayCardMaterial.PAPER -> 8.dp
-                TodayCardMaterial.GLASS -> 10.dp
-            }
-            val nodeOffsetX = when (style.material) {
-                TodayCardMaterial.SOFT -> 11.dp
-                TodayCardMaterial.PAPER -> 9.dp
-                TodayCardMaterial.GLASS -> 10.dp
-            }
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = nodeOffsetX, y = 5.dp)
-                    .graphicsLayer {
-                        alpha = dotPulseState?.value ?: 1f
-                        if (style.material == TodayCardMaterial.PAPER) {
-                            rotationZ = 45f
-                        }
-                    }
-                    .size(nodeSize)
-                    .clip(nodeShape)
-                    .background(dotColor)
+                    .offset(x = 1.dp, y = 18.dp)
+                    .width(2.dp)
+                    .fillMaxHeight()
+                    .background(if (isLast) colors.divider.copy(alpha = 0.4f) else colors.divider)
+            )
+            TodayTimelineNodeDot(
+                isCurrent = isCurrent,
+                dotBaseColor = palette.dot,
+                material = style.material,
+                modifier = Modifier.align(Alignment.TopEnd)
             )
         }
 
@@ -433,6 +384,104 @@ internal fun TodayTimelineItem(
             modifier = Modifier.weight(1f)
         )
     }
+}
+
+@Composable
+private fun TodayTimelineAxisTime(
+    startTime: String,
+    endTime: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = appColors()
+    Column(modifier = modifier, horizontalAlignment = Alignment.End) {
+        Text(
+            text = startTime,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 13.sp,
+                fontWeight = appType().titleWeight,
+                lineHeight = 16.sp,
+                fontFeatureSettings = appType().timeFeature
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (endTime.isNotBlank() && endTime != startTime) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = endTime,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = appType().captionWeight,
+                    lineHeight = 13.sp,
+                    fontFeatureSettings = appType().timeFeature
+                ),
+                color = colors.textSecondary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun TodayTimelineNodeDot(
+    isCurrent: Boolean,
+    dotBaseColor: Color,
+    material: TodayCardMaterial,
+    modifier: Modifier = Modifier
+) {
+    val dotMotion = LocalAppMotion.current
+    val dotColor by animateColorAsState(
+        targetValue = if (isCurrent) dotBaseColor else dotBaseColor.copy(alpha = 0.72f),
+        animationSpec = tween(
+            dotMotion.tokens.colorDurationMs,
+            easing = dotMotion.tokens.entranceEasing
+        ),
+        label = "currentDotColor"
+    )
+    val dotPulseState: State<Float>? = if (isCurrent && !dotMotion.reduceMotion) {
+        rememberInfiniteTransition(label = "currentDotPulse").animateFloat(
+            initialValue = 1f,
+            targetValue = 0.55f,
+            animationSpec = infiniteRepeatable(
+                tween(dotMotion.tokens.pulseDurationMs.coerceAtLeast(1)),
+                RepeatMode.Reverse
+            ),
+            label = "currentDotPulseAlpha"
+        )
+    } else {
+        null
+    }
+    val nodeShape = when (material) {
+        TodayCardMaterial.PAPER -> RoundedCornerShape(2.dp)
+        else -> CircleShape
+    }
+    val nodeSize = when (material) {
+        TodayCardMaterial.SOFT -> 12.dp
+        TodayCardMaterial.PAPER -> 8.dp
+        TodayCardMaterial.GLASS -> 10.dp
+    }
+    val nodeOffsetX = when (material) {
+        TodayCardMaterial.SOFT -> 6.dp
+        TodayCardMaterial.PAPER -> 4.dp
+        TodayCardMaterial.GLASS -> 5.dp
+    }
+    Box(
+        modifier = modifier
+            .offset(x = nodeOffsetX, y = 5.dp)
+            .graphicsLayer {
+                alpha = dotPulseState?.value ?: 1f
+                if (material == TodayCardMaterial.PAPER) {
+                    rotationZ = 45f
+                }
+            }
+            .size(nodeSize)
+            .clip(nodeShape)
+            .background(dotColor)
+    )
 }
 
 /** 时间轴课程卡：圆角统一读 appShapes().card，与顶部 Hero 卡片拉开主次层级。 */
@@ -465,7 +514,6 @@ internal fun TodayTimelineCard(
 
     Row(
         modifier = modifier
-            .height(IntrinsicSize.Min)
             .graphicsLayer(
                 alpha = cardMotion.alpha,
                 scaleX = cardMotion.scale,
@@ -506,18 +554,21 @@ internal fun TodayTimelineCard(
                 indication = LocalIndication.current,
                 onClick = onClick
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .drawBehind {
+                val barW = 3.dp.toPx()
+                val padX = 14.dp.toPx()
+                val padY = 14.dp.toPx()
+                val barH = (size.height - padY * 2).coerceAtLeast(0f)
+                drawRoundRect(
+                    color = palette.dot,
+                    topLeft = Offset(padX, padY),
+                    size = Size(barW, barH),
+                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                )
+            }
+            .padding(start = 29.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .fillMaxHeight()
-                .padding(vertical = 2.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(palette.dot)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

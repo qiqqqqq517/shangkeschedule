@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,7 +45,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.shangkeschedule.data.db.main.TimeSlot
 import com.shangkeschedule.data.model.schedule_style.ScheduleModeProto
+import com.shangkeschedule.data.time.currentTimeFlow
 import com.shangkeschedule.ui.components.rememberAppHaptics
 import com.shangkeschedule.ui.theme.AnimationGroup
 import com.shangkeschedule.ui.theme.MotionPressMode
@@ -54,6 +58,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringArrayResource
 import shangkeschedule.shared.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
@@ -64,7 +71,18 @@ import shangkeschedule.shared.generated.resources.a11y_course_teacher_fmt
 import shangkeschedule.shared.generated.resources.a11y_list_separator
 import shangkeschedule.shared.generated.resources.week_days_short_names
 import kotlin.math.roundToInt
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+
+private const val GRID_LINE_ALPHA_WALLPAPER = 0.18f
+private const val GRID_LINE_ALPHA_LIGHT = 0.65f
+private const val GRID_LINE_ALPHA_DARK = 0.45f
+private const val NOW_LINE_FAINT_ALPHA = 0.28f
+private const val NOW_LINE_STROKE_DP = 1.5f
+private const val NOW_LINE_FAINT_STROKE_DP = 0.8f
+private const val NOW_LINE_DOT_RADIUS_DP = 3f
+private const val MINUTES_PER_HOUR = 60
+private const val MIN_COURSE_HEIGHT_DP = 30f
 
 /** 节次文本：整数节显示整数（"1"），24 小时制的 0.25 步长保留小数（"6.25"） */
 private fun Float.toA11ySectionText(): String =
@@ -109,13 +127,21 @@ fun ScheduleGrid(
         val maxGridSections = if (is24HourMode) 24 else (viewState.timeSlots.maxOfOrNull { it.number } ?: 0)
 
         val totalGridHeight = style.sectionHeight * maxGridSections
-        // 网格线：壁纸模式下改为**跟随文字色**——原实现固定用主题 divider，深色壁纸上
-        // 浅灰线会糊进背景、浅色壁纸上深灰线又过重；跟随文字色可保证与自动切换的黑/白同向，
-        // 在任意照片上都保持"若隐若现"的分隔感。无壁纸时维持原主题色不变。
-        val gridLineColor = if (style.backgroundImagePath.isNotEmpty()) {
-            pageTextColor.copy(alpha = 0.18f)
-        } else {
-            appColors().divider.copy(alpha = 0.2f)
+        // 网格线：壁纸模式下跟随文字色保证明暗图上都清晰；
+        // 无壁纸时适当提高浅/深色分界对比度（原 divider * 0.2 实际 alpha 仅 ~0.03 几乎隐形）。
+        val isDark = LocalIsDarkTheme.current
+        val gridLineColor = when {
+            style.backgroundImagePath.isNotEmpty() -> pageTextColor.copy(alpha = GRID_LINE_ALPHA_WALLPAPER)
+            isDark -> appColors().divider.copy(alpha = GRID_LINE_ALPHA_DARK)
+            else -> appColors().divider.copy(alpha = GRID_LINE_ALPHA_LIGHT)
+        }
+        val nowLineColor = appColors().primary
+        val currentLocalTime by produceState<LocalTime?>(
+            initialValue = runCatching {
+                Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).time
+            }.getOrNull()
+        ) {
+            currentTimeFlow().collect { value = it }
         }
         val strokeWidthPx = 1f
 
@@ -123,6 +149,15 @@ fun ScheduleGrid(
             calculateSingleSchedulables(viewState.mergedCourses, viewState.firstDayOfWeek, viewState.showWeekends)
         }
         val sectionHeightPx = with(density) { style.sectionHeight.toPx() }
+        val minGapPx = if (is24HourMode) 0f else with(density) { MIN_COURSE_HEIGHT_DP.dp.toPx() }
+        val currentSectionProgress = remember(currentLocalTime, viewState.timeSlots, is24HourMode, maxGridSections) {
+            computeCurrentSectionProgress(
+                now = currentLocalTime,
+                timeSlots = viewState.timeSlots,
+                is24HourMode = is24HourMode,
+                maxGridSections = maxGridSections
+            )
+        }
 
         val expandedSnapshot = state.expandedItem
         val (activeDragHour, activeDragMinuteStr) = if (is24HourMode && expandedSnapshot != null) {
@@ -155,68 +190,128 @@ fun ScheduleGrid(
                     activeDragMinuteStr = activeDragMinuteStr
                 )
 
-                Layout(
-                    content = {
-                        singleSchedulables.forEachIndexed { blockIndex, item ->
-                            ScheduleGridCourseItem(
-                                item = item,
-                                blockIndex = blockIndex,
-                                state = state,
-                                viewState = viewState,
-                                actions = actions,
-                                style = style,
-                                displayDaysCount = displayDaysCount,
-                                is24HourMode = is24HourMode,
-                                maxGridSections = maxGridSections,
-                                sectionHeightPx = sectionHeightPx,
-                                onLongPressHaptic = { haptics.longPress() },
-                                snapScope = snapScope
-                            )
-                        }
-                    },
+                // 仅用 1 个 BoxWithConstraints 获取整张网格宽度并下发给全部课程块，
+                // 彻底消除原先每个 CourseBlock 各自的 SubcomposeLayout 测量开销。
+                BoxWithConstraints(
                     modifier = Modifier
-                        .height(totalGridHeight).weight(1f)
-                        .onSizeChanged { state.gridWidthPx = it.width.toFloat() }
-                        .drawBehind {
-                            if (!style.hideGridLines) {
-                                val cellWidth = size.width / displayDaysCount
-                                for (i in 1..displayDaysCount) {
-                                    val x = i * cellWidth
-                                    drawLine(gridLineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokeWidthPx)
-                                }
-                                for (i in 1..maxGridSections) {
-                                    val y = i * sectionHeightPx
-                                    drawLine(gridLineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = strokeWidthPx)
+                        .height(totalGridHeight)
+                        .weight(1f)
+                ) {
+                    val gridWidthDp = maxWidth
+                    val cellWidthDp = if (displayDaysCount > 0) gridWidthDp / displayDaysCount else 0.dp
+                    val outerPaddingDp = style.courseBlockOuterPadding
+
+                    Layout(
+                        content = {
+                            singleSchedulables.forEachIndexed { blockIndex, item ->
+                                val isExpanded = state.expandedItem != null &&
+                                    state.expandedItem?.parentBlock === item.parentBlock
+                                val rawWidthDp = cellWidthDp / if (isExpanded) 1 else item.subColumnCount
+                                val rawHeightPx = computeCourseItemHeightPx(
+                                    item,
+                                    isExpanded,
+                                    state,
+                                    sectionHeightPx,
+                                    minGapPx
+                                )
+                                val rawHeightDp = with(density) { rawHeightPx.toDp() }
+                                val knownBlockWidth = (rawWidthDp - outerPaddingDp * 2).coerceAtLeast(0.dp)
+                                val knownBlockHeight = (rawHeightDp - outerPaddingDp * 2).coerceAtLeast(0.dp)
+
+                                ScheduleGridCourseItem(
+                                    item = item,
+                                    blockIndex = blockIndex,
+                                    state = state,
+                                    viewState = viewState,
+                                    actions = actions,
+                                    style = style,
+                                    displayDaysCount = displayDaysCount,
+                                    is24HourMode = is24HourMode,
+                                    maxGridSections = maxGridSections,
+                                    sectionHeightPx = sectionHeightPx,
+                                    knownBlockWidth = knownBlockWidth,
+                                    knownBlockHeight = knownBlockHeight,
+                                    onLongPressHaptic = { haptics.longPress() },
+                                    snapScope = snapScope
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onSizeChanged { state.gridWidthPx = it.width.toFloat() }
+                            .drawBehind {
+                                if (!style.hideGridLines) {
+                                    val cellWidth = size.width / displayDaysCount
+                                    for (i in 1..displayDaysCount) {
+                                        val x = i * cellWidth
+                                        drawLine(gridLineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = strokeWidthPx)
+                                    }
+                                    for (i in 1..maxGridSections) {
+                                        val y = i * sectionHeightPx
+                                        drawLine(gridLineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = strokeWidthPx)
+                                    }
                                 }
                             }
-                        }
-                        .pointerInput(displayDaysCount, sectionHeightPx, viewState.firstDayOfWeek, maxGridSections, is24HourMode, state.expandedItem) {
-                            detectTapGestures { offset ->
-                                if (state.expandedItem != null) {
-                                    state.expandedItem = null
-                                    actions.onHoldStateChanged(false)
-                                    return@detectTapGestures
+                            .drawWithContent {
+                                drawContent()
+                                val progress = currentSectionProgress
+                                if (progress != null && viewState.todayIndex in 0 until displayDaysCount) {
+                                    val y = (progress * sectionHeightPx).coerceIn(0f, size.height)
+                                    val cellWidth = size.width / displayDaysCount
+                                    val startX = viewState.todayIndex * cellWidth
+                                    val endX = startX + cellWidth
+                                    drawLine(
+                                        color = nowLineColor.copy(alpha = NOW_LINE_FAINT_ALPHA),
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                        strokeWidth = NOW_LINE_FAINT_STROKE_DP.dp.toPx()
+                                    )
+                                    drawLine(
+                                        color = nowLineColor,
+                                        start = Offset(startX, y),
+                                        end = Offset(endX, y),
+                                        strokeWidth = NOW_LINE_STROKE_DP.dp.toPx()
+                                    )
+                                    drawCircle(
+                                        color = nowLineColor,
+                                        radius = NOW_LINE_DOT_RADIUS_DP.dp.toPx(),
+                                        center = Offset(startX, y)
+                                    )
                                 }
-                                val dayIdx = (offset.x / (size.width / displayDaysCount)).toInt().coerceIn(0, displayDaysCount - 1)
-                                val secIdx = (offset.y / sectionHeightPx).toInt().coerceIn(0, maxGridSections - 1)
-                                actions.onGridCellClicked(mapDisplayIndexToDay(dayIdx, viewState.firstDayOfWeek), if (is24HourMode) secIdx else (secIdx + 1))
                             }
-                        }
-                ) { measurables, constraints ->
-                    val cellWidth = constraints.maxWidth / displayDaysCount
-                    val minGapPx = if (is24HourMode) 0f else with(density) { 30.dp.toPx() }
-                    val placeables = measurables.mapIndexed { index, measurable ->
-                        val item = singleSchedulables[index]
-                        val isExpanded = state.expandedItem != null && state.expandedItem?.parentBlock === item.parentBlock
-                        val heightPx = computeCourseItemHeightPx(item, isExpanded, state, sectionHeightPx, minGapPx)
-                        val widthPx = cellWidth / if (isExpanded) 1 else item.subColumnCount
-                        measurable.measure(Constraints.fixed(widthPx, heightPx))
-                    }
-                    layout(constraints.maxWidth, constraints.maxHeight) {
-                        placeables.forEachIndexed { index, placeable ->
+                            .pointerInput(displayDaysCount, sectionHeightPx, viewState.firstDayOfWeek, maxGridSections, is24HourMode, state.expandedItem) {
+                                detectTapGestures { offset ->
+                                    if (state.expandedItem != null) {
+                                        state.expandedItem = null
+                                        actions.onHoldStateChanged(false)
+                                        return@detectTapGestures
+                                    }
+                                    val dayIdx = (offset.x / (size.width / displayDaysCount)).toInt().coerceIn(0, displayDaysCount - 1)
+                                    val secIdx = (offset.y / sectionHeightPx).toInt().coerceIn(0, maxGridSections - 1)
+                                    actions.onGridCellClicked(mapDisplayIndexToDay(dayIdx, viewState.firstDayOfWeek), if (is24HourMode) secIdx else (secIdx + 1))
+                                }
+                            }
+                    ) { measurables, constraints ->
+                        val cellWidth = constraints.maxWidth / displayDaysCount
+                        val placeables = measurables.mapIndexed { index, measurable ->
                             val item = singleSchedulables[index]
-                            val (x, y) = computeCourseItemPosition(item, state, cellWidth, sectionHeightPx, minGapPx)
-                            placeable.placeRelative(x, y)
+                            val isExpanded = state.expandedItem != null && state.expandedItem?.parentBlock === item.parentBlock
+                            val heightPx = computeCourseItemHeightPx(item, isExpanded, state, sectionHeightPx, minGapPx)
+                            val widthPx = cellWidth / if (isExpanded) 1 else item.subColumnCount
+                            measurable.measure(Constraints.fixed(widthPx, heightPx))
+                        }
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeables.forEachIndexed { index, placeable ->
+                                val item = singleSchedulables[index]
+                                val (x, y) = computeCourseItemPosition(
+                                    item = item,
+                                    state = state,
+                                    cellWidth = cellWidth,
+                                    sectionHeightPx = sectionHeightPx,
+                                    minGapPx = minGapPx
+                                )
+                                placeable.placeRelative(x, y)
+                            }
                         }
                     }
                 }
@@ -263,8 +358,46 @@ private fun computeActiveDragTime(
 
     val hour = kotlin.math.floor(currentTargetSection).toInt().coerceIn(0, maxGridSections - 1)
     val minuteFraction = currentTargetSection - kotlin.math.floor(currentTargetSection)
-    val minute = (minuteFraction * 60).roundToInt() % 60
+    val minute = (minuteFraction * MINUTES_PER_HOUR).roundToInt() % MINUTES_PER_HOUR
     return hour to minute.toString().padStart(2, '0')
+}
+
+private fun parseMinutesOfDay(text: String): Int? =
+    runCatching { LocalTime.parse(text) }.getOrNull()?.let { it.hour * MINUTES_PER_HOUR + it.minute }
+
+private fun computeCurrentSectionProgress(
+    now: LocalTime?,
+    timeSlots: List<TimeSlot>,
+    is24HourMode: Boolean,
+    maxGridSections: Int
+): Float? {
+    val validNow = now?.takeIf { maxGridSections > 0 } ?: return null
+    val nowMinutes = validNow.hour * MINUTES_PER_HOUR + validNow.minute
+    return if (is24HourMode) {
+        (nowMinutes / MINUTES_PER_HOUR.toFloat()).coerceIn(0f, maxGridSections.toFloat())
+    } else {
+        computeSlotSectionProgress(nowMinutes, timeSlots)
+    }
+}
+
+private fun computeSlotSectionProgress(nowMinutes: Int, timeSlots: List<TimeSlot>): Float? {
+    val intervals = timeSlots
+        .sortedBy { it.number }
+        .mapNotNull { slot ->
+            val start = parseMinutesOfDay(slot.startTime)
+            val end = parseMinutesOfDay(slot.endTime)
+            if (start != null && end != null && end > start) Triple(slot.number, start, end) else null
+        }
+    val inside = intervals.firstOrNull { (_, start, end) -> nowMinutes in start..end }
+    if (inside != null) {
+        val (number, start, end) = inside
+        return (number - 1) + (nowMinutes - start).toFloat() / (end - start).toFloat()
+    }
+    return intervals.zipWithNext().firstOrNull { (_, next) ->
+        nowMinutes < next.second
+    }?.takeIf { (prev, _) ->
+        nowMinutes >= prev.third
+    }?.first?.first?.toFloat()
 }
 
 @Composable
@@ -361,6 +494,8 @@ private fun ScheduleGridCourseItem(
     is24HourMode: Boolean,
     maxGridSections: Int,
     sectionHeightPx: Float,
+    knownBlockWidth: Dp,
+    knownBlockHeight: Dp,
     onLongPressHaptic: () -> Unit,
     snapScope: CoroutineScope
 ) {
@@ -495,6 +630,8 @@ private fun ScheduleGridCourseItem(
             timeSlots = viewState.timeSlots,
             isFloating = isExpanded,
             forceTimeText = item.parentBlock.displayTimeRange,
+            knownWidth = knownBlockWidth,
+            knownHeight = knownBlockHeight,
             modifier = if (isExpanded && !item.parentBlock.isVisualDemoted) {
                 Modifier.expandedCourseDragModifier(
                     item = item,

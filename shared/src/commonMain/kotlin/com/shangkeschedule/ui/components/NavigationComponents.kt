@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInParent
@@ -99,6 +100,10 @@ import shangkeschedule.shared.generated.resources.view_agenda_24px
 import shangkeschedule.shared.generated.resources.view_agenda_filled_24px
 import shangkeschedule.shared.generated.resources.view_week_24px
 import shangkeschedule.shared.generated.resources.view_week_filled_24px
+
+private const val NAV_SCRIM_EXTRA_HEIGHT_DP = 44f
+private const val NAV_SCRIM_MID_STOP = 0.55f
+private const val NAV_SCRIM_MID_ALPHA = 0.72f
 
 private data class NavItemData(
     val label: String,
@@ -408,6 +413,25 @@ fun AdaptiveNavigationScaffold(
                                 )
                             )
                         }
+                    }
+                    if (!isTransparent) {
+                        val scrimColor = appColors().pageBg
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(navInsetBottom + NAV_SCRIM_EXTRA_HEIGHT_DP.dp)
+                                .graphicsLayer {
+                                    alpha = (1f - hideFraction).coerceIn(0f, 1f)
+                                }
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Transparent,
+                                        NAV_SCRIM_MID_STOP to scrimColor.copy(alpha = NAV_SCRIM_MID_ALPHA),
+                                        1f to scrimColor
+                                    )
+                                )
+                        )
                     }
                     Box(
                         modifier = Modifier

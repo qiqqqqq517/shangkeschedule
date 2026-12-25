@@ -10,7 +10,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -185,8 +184,8 @@ fun DayHeader(
     // A1/V2 第二批（v3.69.0）：今天列淡底浓度 + 圆角形态收口为角色 token
     // （原为 LocalIsSoftTheme.current + if (isSoft)）。
     val highlight = appScheduleHighlight()
-    BoxWithConstraints(Modifier.fillMaxWidth().height(style.dayHeaderHeight)) {
-        val shouldShowDate = !style.hideDateUnderDay && maxHeight >= 42.dp
+    val shouldShowDate = !style.hideDateUnderDay && style.dayHeaderHeight >= 42.dp
+    Box(Modifier.fillMaxWidth().height(style.dayHeaderHeight)) {
 
         Row(Modifier.fillMaxSize()) {
             Box(
@@ -256,9 +255,10 @@ fun DayHeader(
                             .padding(horizontal = if (isToday) 2.dp else 0.dp, vertical = if (isToday) 3.dp else 0.dp)
                             .clip(if (isToday) RoundedCornerShape(8.dp) else RectangleShape)
                             .background(
-                                // 今天列：主色淡底圆角块标记，与全站圆角语言保持一致。
+                                // 今天列：主色淡底圆角块标记，略提浓度保证浅色底上清晰可辨。
                                 if (isToday) {
-                                    appColors().primarySoft.copy(alpha = highlight.todayColumnAlpha)
+                                    val todayAlpha = (highlight.todayColumnAlpha * 1.4f).coerceAtMost(1f)
+                                    appColors().primarySoft.copy(alpha = todayAlpha)
                                 } else {
                                     Color.Transparent
                                 }
@@ -347,6 +347,8 @@ fun TimeColumn(
     val activeSectionBackground = appColors().primarySoft.copy(alpha = highlight.activeSectionAlpha)
     val activeLeftBorderColor = MaterialTheme.colorScheme.primary
     val motion = LocalAppMotion.current
+    val slotByNumber = remember(timeSlots) { timeSlots.associateBy { it.number } }
+    val slotHeight = style.sectionHeight
 
     Column(modifier.width(style.timeColumnWidth)) {
         for (index in 0 until maxGridSections) {
@@ -357,8 +359,7 @@ fun TimeColumn(
             }
 
             // v3.43.0（《交互动效审查》P2）：当前节次高亮由「整块瞬切」改为令牌化渐变——
-            // 淡底、节次数字颜色、字重、柔绘内侧竖条浓度四者同步补间，时长取
-            // [MotionTokens.colorDurationMs]。跨节次的那一分钟不再是一帧硬跳。
+            // 淡底、字重、柔绘内侧竖条浓度同步补间；文字色随壁纸口径恒定，不再创建恒定色动画。
             val highlightFraction by animateFloatAsState(
                 targetValue = if (isCurrentHourActive) 1f else 0f,
                 animationSpec = tween(motion.tokens.colorDurationMs, easing = motion.tokens.expandEasing),
@@ -369,19 +370,12 @@ fun TimeColumn(
                 animationSpec = tween(motion.tokens.colorDurationMs, easing = motion.tokens.expandEasing),
                 label = "currentSlotBackground"
             )
-            val slotTextColor by animateColorAsState(
-                // 当前节次原先用固定主色，壁纸模式下会与自动切换的黑/白文字色不一致
-                // （同列里其余时间已跟随壁纸，当前节次却仍是主题色）⇒ 改为跟随传入的 textColor，
-                // 高亮语义改由淡底 + 字重承担，颜色不再承担「区分当前节次」的职责。
-                targetValue = textColor,
-                animationSpec = tween(motion.tokens.colorDurationMs, easing = motion.tokens.expandEasing),
-                label = "currentSlotTextColor"
-            )
+            val slotTextColor = textColor
 
-            BoxWithConstraints(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(style.sectionHeight)
+                    .height(slotHeight)
                     .clickable { onTimeSlotClicked() }
                     // 柔绘：当前节次淡底块换成 10dp（appShapes().chipSmall）虚化圆角薄涂块；
                     // 其它主题保持直角通栏淡底（未选中时不加任何图层装饰）
@@ -426,7 +420,7 @@ fun TimeColumn(
                     },
                 contentAlignment = if (is24HourMode) Alignment.TopCenter else Alignment.Center
             ) {
-                val h = maxHeight
+                val h = slotHeight
                 if (is24HourMode && activeDragMinuteStr != null && index == activeDragHour) {
                     Box(
                         modifier = Modifier.matchParentSize(),
@@ -457,7 +451,7 @@ fun TimeColumn(
                             color = slotTextColor
                         )
                     } else {
-                        val slot = timeSlots.find { it.number == index + 1 }
+                        val slot = slotByNumber[index + 1]
                         if (slot != null) {
                             Text(
                                 text = slot.alias ?: slot.number.toString(),
